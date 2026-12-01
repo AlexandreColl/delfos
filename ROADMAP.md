@@ -39,7 +39,7 @@ Leyenda: ✅ hecho · 🟡 en curso · ⬜ pendiente · 🔬 requiere investigac
 | ✅ | Calidad: clippy `pedantic` sin avisos, rustfmt, ESLint, Prettier, svelte-check; 12 tests de Rust y 14 de la UI ([ADR 0009](docs/adr/0009-calidad-de-ingenieria.md)) |
 | ✅ | Documentación: README en castellano e inglés, caso de arquitectura, ADR, flujo de git, CONTRIBUTING y CHANGELOG |
 | ✅ | Primer commit en `main` y rama `develop` |
-| ⬜ | Repositorio en GitHub y `scripts/github-setup.sh` (rulesets) |
+| ✅ | Repositorio público en GitHub, `scripts/github-setup.sh` (rulesets de `main` y `develop`), Dependabot y escaneo de secretos con protección al hacer push |
 | ⬜ | CI en verde en GitHub (UI en Ubuntu, Rust e instalador en Windows) |
 | ⬜ | Release `v0.1.0` con el instalador NSIS |
 
