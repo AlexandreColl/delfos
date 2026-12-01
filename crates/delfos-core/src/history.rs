@@ -1,5 +1,6 @@
 use std::collections::HashMap;
 
+use crate::branches::{Branches, Place};
 use crate::graph;
 use crate::model::{CommitInfo, Head, RefLabel, Row};
 use crate::order::date_order;
@@ -10,9 +11,33 @@ pub struct History {
     pub rows: Vec<Row>,
     pub max_lanes: usize,
     pub head: Option<Head>,
+    /// Branch sidebar; empty unless the history was read with [`crate::load`].
+    pub branches: Branches,
 }
 
 impl History {
+    /// Row and color of a commit in the graph, by full id. Linear in the number of rows: meant for
+    /// a single lookup, such as `HEAD`.
+    #[must_use]
+    pub fn place_of(&self, id: &str) -> Option<Place> {
+        self.rows.iter().position(|r| r.id == id).map(|row| Place {
+            row,
+            color: self.rows[row].color,
+        })
+    }
+
+    /// Fills the graph position of every sidebar entry.
+    pub(crate) fn place_branches(&mut self, mut branches: Branches) {
+        let index: HashMap<&str, Place> = self
+            .rows
+            .iter()
+            .enumerate()
+            .map(|(row, r)| (r.id.as_str(), Place { row, color: r.color }))
+            .collect();
+        branches.place(|id| index.get(id).copied());
+        self.branches = branches;
+    }
+
     /// Orders the commits, computes the lane layout and attaches references to their rows.
     ///
     /// Parents missing from `commits` (e.g. in a shallow clone) are ignored.
@@ -78,6 +103,7 @@ impl History {
             rows,
             max_lanes: layout.max_lanes,
             head,
+            branches: Branches::default(),
         }
     }
 }

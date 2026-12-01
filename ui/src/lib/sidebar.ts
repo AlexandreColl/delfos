@@ -1,0 +1,49 @@
+import type { Branches, LocalBranch, RemoteBranch } from './api';
+
+/** A local branch shown on its own, or a folder (`feature/`) with its branches. */
+export type LocalItem =
+  { type: 'branch'; branch: LocalBranch } | { type: 'folder'; name: string; branches: LocalBranch[] };
+
+/**
+ * Groups local branches by folder, keeping the order the core gives (main, develop, branches
+ * without folder, then folders). A folder with a single branch is still a folder: it says which kind
+ * of branch it is.
+ */
+export function groupLocal(branches: LocalBranch[]): LocalItem[] {
+  const items: LocalItem[] = [];
+  for (const branch of branches) {
+    if (branch.folder === null) {
+      items.push({ type: 'branch', branch });
+      continue;
+    }
+    const last = items[items.length - 1];
+    if (last?.type === 'folder' && last.name === branch.folder) last.branches.push(branch);
+    else items.push({ type: 'folder', name: branch.folder, branches: [branch] });
+  }
+  return items;
+}
+
+const matches = (query: string, ...texts: (string | null | undefined)[]) =>
+  texts.some((t) => t?.toLowerCase().includes(query));
+
+/** Keeps only the entries whose name contains `query` (case-insensitive). Empty sections stay empty. */
+export function filterBranches(branches: Branches, query: string): Branches {
+  const q = query.trim().toLowerCase();
+  if (!q) return branches;
+  return {
+    ...branches,
+    local: branches.local.filter((b) => matches(q, b.name)),
+    remotes: branches.remotes
+      .map((g) => ({ ...g, branches: g.branches.filter((b: RemoteBranch) => matches(q, b.name)) }))
+      .filter((g) => g.branches.length > 0),
+    worktrees: branches.worktrees.filter((w) => matches(q, w.name, w.branch)),
+    tags: branches.tags.filter((t) => matches(q, t.name)),
+  };
+}
+
+/** `↑2 ↓1`, or an empty string when the branch is up to date or has no upstream. */
+export function aheadBehind(branch: LocalBranch): string {
+  const up = branch.upstream;
+  if (!up || up.gone) return '';
+  return [up.ahead > 0 ? `↑${up.ahead}` : '', up.behind > 0 ? `↓${up.behind}` : ''].filter(Boolean).join(' ');
+}
