@@ -9,10 +9,12 @@
 [English](README.en.md) · **Español**
 
 Visor de ramas de git **limpio y rápido**. Abre un repositorio y dibuja su grafo de commits, con cada rama en su carril
-y su color, los merges, las ramas locales y remotas, los tags y el `HEAD`. Sin clientes completos ni extras: solo la
-vista central de un cliente como GitKraken, en una aplicación de escritorio ligera.
+y su color, los merges, las ramas locales y remotas, los tags y el `HEAD`. A la izquierda, un menú con todas las
+ramas (locales, remotas, worktrees y tags, agrupadas como en gitflow) para saltar a cualquiera y cambiar de rama con un
+doble clic. Sin clientes completos ni extras: solo la vista central de un cliente como GitKraken, en una aplicación de
+escritorio ligera.
 
-![Delfos mostrando un repositorio con ramas de feature, un hotfix, merges, tags y una rama remota](docs/img/grafo.png)
+![Delfos con el menú lateral de ramas: locales agrupadas por gitflow con su seguimiento, remotas, worktrees y tags, junto al grafo](docs/img/grafo.png)
 
 ```powershell
 pnpm install
@@ -37,9 +39,9 @@ La aplicación tiene tres piezas. Cada una solo conoce a la de su izquierda.
 
 | Pieza | Dónde | Qué hace |
 |---|---|---|
-| **Núcleo** | [`crates/delfos-core`](crates/delfos-core) | Lee el repositorio con [gitoxide](https://github.com/GitoxideLabs/gitoxide), ordena los commits y calcula el layout de carriles. No sabe nada de Tauri ni de la UI: se prueba con tests de Rust y repositorios reales creados con `git` |
-| **App** | [`src-tauri`](src-tauri) | Tauri 2. Carga el historial en un hilo aparte, lo guarda en memoria y lo sirve a la UI por ventanas de filas (`open_repo`, `get_rows`, `initial_path`) |
-| **UI** | [`ui`](ui) | Svelte 5 + canvas 2D. Solo existen en el DOM las filas visibles (y 20 de margen); el grafo de esas filas se pinta en un `<canvas>` |
+| **Núcleo** | [`crates/delfos-core`](crates/delfos-core) | Lee el repositorio con [gitoxide](https://github.com/GitoxideLabs/gitoxide), ordena los commits, calcula el layout de carriles y arma el menú de ramas. Cambia de rama con `git switch`. No sabe nada de Tauri ni de la UI: se prueba con tests de Rust y repositorios reales creados con `git` |
+| **App** | [`src-tauri`](src-tauri) | Tauri 2. Carga el historial en un hilo aparte, lo guarda en memoria y lo sirve a la UI por ventanas de filas (`open_repo`, `get_rows`, `get_branches`, `switch_branch`, `initial_path`) |
+| **UI** | [`ui`](ui) | Svelte 5 + canvas 2D. Menú lateral de ramas; en el grafo solo existen en el DOM las filas visibles (y 20 de margen), y el grafo de esas filas se pinta en un `<canvas>` |
 
 ### Decisiones de diseño
 
@@ -62,8 +64,10 @@ la que se rechazó. En resumen:
   ([ADR 0006](docs/adr/0006-ventanas-de-filas.md)).
 - **Svelte 5 y canvas.** El texto (mensajes, autores, etiquetas) va en el DOM; las líneas y los nodos, en un canvas
   del tamaño de la ventana visible ([ADR 0007](docs/adr/0007-svelte-y-canvas.md)).
-- **Solo lectura.** Delfos nunca escribe en el repositorio: ni refs, ni índice, ni configuración
-  ([ADR 0008](docs/adr/0008-solo-lectura.md)).
+- **Cambiar de rama es la única escritura, y la hace `git switch`.** Nunca se fuerza: si se perderían cambios, Delfos
+  lo dice y no hace nada. Todo lo demás es de solo lectura
+  ([ADR 0011](docs/adr/0011-cambiar-de-rama.md), que sustituye a la de solo lectura,
+  [ADR 0008](docs/adr/0008-solo-lectura.md)).
 
 ## Puesta en marcha
 
@@ -87,7 +91,29 @@ pnpm tauri build                          # instalador NSIS en target/release/bu
 | `pnpm test` · `pnpm test:rust` | Vitest · tests del núcleo, incluidos los de repositorios reales |
 | `pnpm format` | Aplica Prettier y los arreglos de ESLint |
 
-La app recuerda el último repositorio abierto y lo vuelve a abrir al arrancar.
+La app recuerda el último repositorio abierto y lo vuelve a abrir al arrancar. Cambiar de rama necesita `git`
+instalado; para ver el grafo no hace falta.
+
+## Menú lateral de ramas
+
+| Sección | Qué muestra | De dónde sale |
+|---|---|---|
+| **Local** | Las ramas locales. `main` y `develop` arriba; el resto agrupado en carpetas por su prefijo (`feature/`, `hotfix/`…). La actual con ✓. Las que siguen a una remota llevan una nube y `↑2 ↓1` (commits por delante y por detrás); si la remota ya no existe, "remota borrada". Un icono de carpetas indica que la rama está abierta en otro worktree | `refs/heads`, y `branch.<rama>.remote` / `.merge` de la configuración |
+| **gitflow** | Etiqueta en la cabecera de Local cuando el repositorio usa gitflow | `gitflow.*` en `.git/config` (lo escribe `git flow init`); si no hay, una rama `develop` y los prefijos de siempre |
+| **Remotas** | Las ramas de cada remoto, agrupadas por remoto (`origin`, `upstream`…). Las que ya tienen rama local, atenuadas | `refs/remotes` |
+| **Worktrees** | Cada worktree con su carpeta y su rama, si hay más de uno | `.git/worktrees` |
+| **Tags** | Los tags, de la versión más nueva a la más vieja (`v0.10` después de `v0.9`), anotados o ligeros; el mensaje de los anotados en el tooltip | `refs/tags` |
+
+Un **clic** salta a su commit en el grafo y lo selecciona. Un **doble clic** (o Ctrl+Enter):
+
+- en una rama local, cambia a ella con `git switch`;
+- en una remota sin rama local, crea la local que la sigue y cambia a ella; si ya hay una local, cambia a la local;
+- en una rama abierta en otro worktree, o en un worktree, abre ese worktree en Delfos (git no deja tener la misma
+  rama en dos sitios);
+- si hay cambios sin guardar que se perderían, no cambia y dice qué ficheros son.
+
+La barra de color de cada fila es la del carril de su commit en el grafo. El filtro de arriba busca en todas las
+secciones a la vez.
 
 ## Cómo se dibuja el grafo
 
@@ -137,12 +163,13 @@ scroll solo pinta las filas visibles, así que no depende del tamaño del reposi
 ## Estructura
 
 ```
-├── crates/delfos-core/   # núcleo: lectura con gitoxide, orden, layout de carriles, History
-│   ├── src/              # graph.rs (carriles), order.rs (orden), repo.rs (lectura), history.rs, model.rs
-│   ├── tests/            # carga de repositorios reales creados con git
+├── crates/delfos-core/   # núcleo: lectura con gitoxide, orden, layout de carriles, menú de ramas, cambio de rama
+│   ├── src/              # graph.rs (carriles), order.rs (orden), repo.rs (lectura), branches.rs (menú de ramas),
+│   │                     # switch.rs (git switch), history.rs, model.rs
+│   ├── tests/            # repositorios reales creados con git: carga, menú de ramas y cambio de rama
 │   └── examples/load.rs  # mide la carga de un repositorio
 ├── src-tauri/            # app Tauri: comandos, estado, configuración, permisos e iconos
-├── ui/                   # Svelte 5: App, GraphView (lista virtualizada), canvas, etiquetas y sus tests
+├── ui/                   # Svelte 5: App, Sidebar (ramas), GraphView (lista virtualizada), canvas y sus tests
 ├── assets/logo.svg       # logo; los iconos salen de aquí con `pnpm tauri icon`
 ├── docs/                 # arquitectura, ADR, flujo de git e imágenes
 └── .github/              # CI, título de los PR, release, dependabot y plantillas

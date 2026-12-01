@@ -29,6 +29,7 @@ cambio.
 | [0005](0005-layout-de-carriles-por-filas.md) | Layout de carriles por filas, puro y en el núcleo | Aceptada | 2026-12-01 |
 | [0006](0006-ventanas-de-filas.md) | El historial vive en el backend y la UI pide ventanas de filas | Aceptada | 2026-12-01 |
 | [0007](0007-svelte-y-canvas.md) | Svelte 5 y canvas 2D para la vista del grafo | Aceptada | 2026-12-01 |
-| [0008](0008-solo-lectura.md) | Delfos nunca escribe en el repositorio | Aceptada | 2026-12-01 |
+| [0008](0008-solo-lectura.md) | Delfos nunca escribe en el repositorio | Sustituida por [0011](0011-cambiar-de-rama.md) | 2026-12-01 |
 | [0009](0009-calidad-de-ingenieria.md) | Calidad de ingeniería y entrega | Aceptada | 2026-12-01 |
 | [0010](0010-pnpm-como-gestor-de-paquetes.md) | pnpm como gestor de paquetes de la UI | Aceptada | 2026-12-01 |
+| [0011](0011-cambiar-de-rama.md) | Cambiar de rama es la única escritura, y la hace `git switch` | Aceptada | 2026-12-01 |

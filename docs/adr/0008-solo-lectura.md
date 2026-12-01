@@ -1,6 +1,6 @@
 # 0008 · Delfos nunca escribe en el repositorio
 
-- **Estado:** Aceptada
+- **Estado:** Sustituida por [0011](0011-cambiar-de-rama.md)
 - **Fecha:** 2026-12-01
 
 ## Contexto
