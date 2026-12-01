@@ -1,0 +1,29 @@
+name: Error
+description: Algo no funciona o el grafo se dibuja mal
+labels: ['bug']
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: Qué pasa
+      description: Si el grafo se ve mal, una captura ayuda mucho.
+    validations: { required: true }
+  - type: textarea
+    id: repro
+    attributes:
+      label: Cómo reproducirlo
+      description: Un repositorio público donde pase, o los comandos de git que crean uno parecido.
+      placeholder: |
+        git init demo && cd demo
+        git commit --allow-empty -m "first"
+    validations: { required: true }
+  - type: input
+    id: version
+    attributes:
+      label: Versión de Delfos y de Windows
+      placeholder: 'v0.1.0 · Windows 11 24H2'
+  - type: textarea
+    id: logs
+    attributes:
+      label: Mensaje de error o logs
+      render: shell

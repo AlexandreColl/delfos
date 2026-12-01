@@ -1,0 +1,4 @@
+# Same toolchain locally and in CI. Bump it in its own PR (⬆️ build(deps): ...).
+[toolchain]
+channel = "1.100.1"
+components = ["rustfmt", "clippy"]

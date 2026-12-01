@@ -1,0 +1,71 @@
+name: CI
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  ui:
+    name: UI (lint, types, tests, build)
+    runs-on: ubuntu-26.04
+    steps:
+      - uses: actions/checkout@v7
+      # Version from "packageManager" in package.json; before setup-node so its pnpm cache works.
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm lint
+      - run: pnpm check
+      - run: pnpm test
+      - run: pnpm build
+
+  rust:
+    name: Rust (fmt, clippy, tests)
+    # Windows is the platform the app ships for; the core tests also create real repositories with git.
+    runs-on: windows-2025
+    steps:
+      - uses: actions/checkout@v7
+      # Installs the toolchain and components pinned in rust-toolchain.toml.
+      - run: rustup show active-toolchain
+      - uses: Swatinem/rust-cache@v2
+      # tauri::generate_context! checks that the frontend folder exists; the UI is built in its own job.
+      - run: New-Item -ItemType Directory -Force dist
+      - run: cargo fmt --all --check
+      - run: cargo clippy --workspace --all-targets --locked -- -D warnings
+      - run: cargo test --workspace --locked
+
+  installer:
+    name: Windows installer
+    # Slow (release build with LTO): only for what goes to main.
+    if: github.ref == 'refs/heads/main' || github.base_ref == 'main'
+    needs: [ui, rust]
+    runs-on: windows-2025
+    steps:
+      - uses: actions/checkout@v7
+      # Version from "packageManager" in package.json; before setup-node so its pnpm cache works.
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: rustup show active-toolchain
+      - uses: Swatinem/rust-cache@v2
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm tauri build --ci
+      - uses: actions/upload-artifact@v7
+        with:
+          name: delfos-installer
+          path: target/release/bundle/nsis/*.exe
+          if-no-files-found: error

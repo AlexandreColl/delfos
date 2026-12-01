@@ -1,0 +1,8 @@
+# Generated or managed by other tools
+dist/
+target/
+src-tauri/
+pnpm-lock.yaml
+Cargo.lock
+# Markdown is wrapped by hand at 120 columns (tables included)
+*.md

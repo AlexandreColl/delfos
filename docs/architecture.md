@@ -1,0 +1,117 @@
+# Caso de arquitectura: Delfos
+
+Este documento cuenta Delfos como un caso de arquitectura: qué problema resuelve, con qué restricciones, cómo está
+montado y, sobre todo, **por qué** se eligió cada pieza y qué se descartó. El uso y los comandos están en el
+[README](../README.md); cada decisión, con más detalle, en su [ADR](adr/README.md).
+
+## 1. Contexto
+
+**Problema.** Los clientes de git con interfaz gráfica (GitKraken, SourceTree, Fork) dibujan muy bien el grafo de
+ramas, pero vienen con todo lo demás: operaciones, integraciones, cuentas, paneles. Pesan cientos de megas y tardan
+en arrancar. `git log --graph` es inmediato, pero en la terminal un historial con varias ramas en paralelo se lee
+mal. Delfos es solo la vista central: abrir un repositorio y ver sus ramas, limpio y rápido.
+
+**Restricciones**, que explican casi todas las decisiones:
+
+| Restricción | Consecuencia |
+|---|---|
+| Solo ver, nunca modificar | La aplicación es de solo lectura; no hay estado que guardar ni operaciones que deshacer ([ADR 0008](adr/0008-solo-lectura.md)) |
+| Repositorios de cientos de miles de commits | Leer y calcular en código nativo; nunca serializar ni pintar el historial entero ([ADR 0006](adr/0006-ventanas-de-filas.md)) |
+| Que se vea tan bien como GitKraken | Interfaz en HTML y CSS, donde el texto nítido, las etiquetas y los temas cuestan poco ([ADR 0002](adr/0002-tauri-con-nucleo-en-rust.md)) |
+| Windows primero, sin cerrar la puerta a Linux y macOS | Tauri y Rust compilan en los tres; el instalador de Windows es el único que se publica de momento |
+| Una sola persona | Un algoritmo de layout probado sin ventanas, CI desde el primer día y cada decisión documentada |
+
+## 2. Vista general
+
+```mermaid
+flowchart LR
+    REPO[(".git")] -->|gitoxide| CORE
+    subgraph CORE["delfos-core"]
+        direction TB
+        R["repo.rs<br/>refs, HEAD, commits"] --> O["order.rs<br/>date order"]
+        O --> G["graph.rs<br/>carriles"]
+        G --> H["history.rs<br/>filas con etiquetas"]
+    end
+    CORE --> APP["src-tauri<br/>Mutex&lt;Arc&lt;History&gt;&gt;"]
+    APP <-->|IPC: open_repo, get_rows| UI
+    subgraph UI["ui (WebView2)"]
+        direction TB
+        S["RowStore<br/>bloques de 256"] --> V["GraphView<br/>filas visibles"]
+        V --> C["canvas<br/>grafo"]
+    end
+```
+
+### Abrir un repositorio, paso a paso
+
+1. La UI llama a `open_repo(ruta)`. El comando lanza la carga en un hilo aparte (`spawn_blocking`) para no bloquear
+   el bucle de eventos.
+2. `repo.rs` busca el repositorio hacia arriba desde la ruta (`gix::discover`), lee `HEAD` y todas las referencias
+   de `refs/heads`, `refs/remotes` y `refs/tags`, y pela los tags anotados hasta su commit.
+3. Recorre todos los commits alcanzables desde esas puntas y decodifica de cada uno los padres, el autor, las dos
+   fechas y la primera línea del mensaje.
+4. `order.rs` los ordena: hijos antes que padres y, entre los disponibles, el más reciente primero.
+5. `graph.rs` recorre las filas y asigna carril, color y segmentos a cada una (ver el
+   [README](../README.md#cómo-se-dibuja-el-grafo)).
+6. `history.rs` une cada fila con su commit y sus etiquetas (rama actual primero, luego locales, remotas y tags).
+7. El comando guarda el `History` en el estado y devuelve un resumen: número de filas, ancho del grafo en carriles y
+   `HEAD`.
+8. La UI crea un `RowStore` y, según el scroll, pide con `get_rows` los bloques de 256 filas que cubren lo visible
+   más 20 filas de margen. Las filas que aún no han llegado se ven como esqueleto.
+9. Cada vez que cambia la ventana visible, el canvas (del alto de esa ventana, no del historial) se repinta.
+
+## 3. Decisiones
+
+| ADR | Decisión | Por qué, en una línea |
+|---|---|---|
+| [0001](adr/0001-app-nativa-con-dotnet-y-avalonia.md) | App nativa con .NET y Avalonia — **rechazada** | Buena opción nativa, pero pulirla como GitKraken cuesta más que en CSS |
+| [0002](adr/0002-tauri-con-nucleo-en-rust.md) | Tauri 2 con el núcleo en Rust y la interfaz web | Rust para lo pesado, la web para lo visual; instalador de 2,5 MB |
+| [0003](adr/0003-leer-el-repositorio-con-gitoxide.md) | Leer el repositorio con gitoxide | Sin procesos ni parseo de texto, y al ritmo de `git log` |
+| [0004](adr/0004-orden-de-los-commits-en-el-nucleo.md) | El núcleo ordena los commits | El layout necesita hijos antes que padres, garantizado y probado |
+| [0005](adr/0005-layout-de-carriles-por-filas.md) | Layout de carriles por filas | Cada fila se pinta sola; el algoritmo es puro y tiene un test por caso |
+| [0006](adr/0006-ventanas-de-filas.md) | El historial vive en el backend; la UI pide ventanas | El coste del IPC no crece con el repositorio |
+| [0007](adr/0007-svelte-y-canvas.md) | Svelte 5 y canvas 2D | Texto en el DOM, líneas en un canvas pequeño |
+| [0008](adr/0008-solo-lectura.md) | Solo lectura | Un visor nunca debe poner en riesgo un repositorio |
+| [0009](adr/0009-calidad-de-ingenieria.md) | Calidad de ingeniería y entrega | Lint estricto, tests del layout y CI en Windows desde el primer commit |
+| [0010](adr/0010-pnpm-como-gestor-de-paquetes.md) | pnpm como gestor de paquetes de la UI | `node_modules` estricto y sin scripts de instalación sin permiso |
+
+## 4. Atributos de calidad
+
+| Atributo | Cómo se consigue | Cómo se comprueba |
+|---|---|---|
+| **Rendimiento** | Lectura y layout en Rust (release con LTO); virtualización; canvas del tamaño de la ventana | `examples/load.rs`: 50.000 commits en ~0,7 s |
+| **Corrección del grafo** | Orden topológico garantizado por el núcleo; layout puro | 9 tests unitarios del orden y del layout, 3 sobre repositorios reales creados con `git` |
+| **Seguridad** | Solo lectura; CSP estricta en la WebView; permisos de Tauri mínimos (`core:default` y abrir el diálogo); `unsafe` prohibido | Revisión de `capabilities/default.json` y de los comandos en cada PR |
+| **Mantenibilidad** | Núcleo sin UI; lógica de la UI en módulos `.ts` con tests; ADR por decisión | clippy `pedantic`, ESLint, svelte-check y tests en la CI |
+| **Portabilidad** | Tauri y gitoxide son multiplataforma; sin APIs de Windows en el código | La CI compila la UI en Linux; los builds de Linux y macOS están en la Fase 5 del roadmap |
+
+## 5. Rendimiento y escalado
+
+### Volumen de hoy
+
+Repositorio sintético de 50.000 commits, compilación release, en el equipo de desarrollo:
+
+| Paso | Tiempo |
+|---|---|
+| Carga completa (leer, ordenar, carriles) | ~0,7 s |
+| Con commit-graph | ~0,6 s |
+| `git log --all` de referencia | ~0,65 s |
+| Primera lectura con la caché de disco fría | ~9 s |
+
+Casi todo el tiempo está en descomprimir y decodificar los commits (lo mismo que hace `git log`). El orden y el layout
+son lineales en el número de commits por el número de carriles activos, que en la práctica es pequeño.
+
+### Qué se rompe primero al crecer
+
+| Escala | Qué se nota | Qué haría falta |
+|---|---|---|
+| 10× (500.000 commits) | ~7 s de carga con la ventana vacía (extrapolado); cientos de MB de filas en memoria, porque cada fila guarda sus textos y segmentos (estimado, sin medir) | Carga incremental (mostrar las primeras filas mientras se lee el resto), filas más compactas (índices en vez de cadenas repetidas) |
+| Muchas ramas abiertas a la vez | El grafo pasa de 28 carriles y se corta en el tope de 480 px | Compactar carriles y ancho ajustable (Fase 3) |
+| Monorepos con miles de refs | Muchas etiquetas por fila y carga de refs lenta | Filtro de ramas y leer solo las refs elegidas |
+
+## 6. Limitaciones y siguientes pasos
+
+- No hay panel de detalle ni ficheros cambiados: es la Fase 2 del [roadmap](../ROADMAP.md).
+- No se actualiza sola cuando el repositorio cambia; hay un botón de recargar (Fase 4).
+- Los stashes, las notas y los worktrees no se muestran.
+- La fecha relativa y la interfaz están solo en castellano.
+- Solo se publica el instalador de Windows.

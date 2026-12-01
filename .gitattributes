@@ -1,0 +1,8 @@
+# Always LF, also when edited on Windows: CI runs on Linux and Windows and rustfmt/Prettier expect LF.
+* text=auto eol=lf
+*.png binary
+*.ico binary
+*.icns binary
+# Lock files: collapsed in diffs.
+pnpm-lock.yaml linguist-generated=true
+Cargo.lock linguist-generated=true

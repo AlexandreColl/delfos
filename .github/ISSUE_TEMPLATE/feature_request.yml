@@ -1,0 +1,21 @@
+name: Propuesta
+description: Una idea para Delfos
+labels: ['enhancement']
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Qué problema resuelve
+      description: Qué querías ver o hacer y no puedes.
+    validations: { required: true }
+  - type: textarea
+    id: idea
+    attributes:
+      label: Cómo te lo imaginas
+  - type: checkboxes
+    id: scope
+    attributes:
+      label: Alcance
+      options:
+        - label: Es de solo lectura (Delfos no modifica repositorios, ver docs/adr/0008-solo-lectura.md)
+          required: true

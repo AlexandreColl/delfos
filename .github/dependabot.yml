@@ -1,0 +1,34 @@
+version: 2
+# The scope is written in the prefix, not added with `include: scope`: that would give development dependencies
+# `deps-dev`, which the PR-title check (pr-title.yml) does not accept.
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    target-branch: develop
+    schedule: { interval: monthly }
+    commit-message: { prefix: '⬆️ ci(deps)' }
+  # gix is 0.x: every minor may break the API, so it comes in its own PR and the real-repository tests check it.
+  # The Tauri crates move together.
+  - package-ecosystem: cargo
+    directory: /
+    target-branch: develop
+    schedule: { interval: monthly }
+    commit-message: { prefix: '⬆️ build(deps)' }
+    groups:
+      tauri:
+        patterns: ['tauri*']
+  # Dependabot handles pnpm through the npm ecosystem (it reads pnpm-lock.yaml). Minors and patches of the UI and its
+  # tooling come together in one monthly PR; each major comes on its own.
+  - package-ecosystem: npm
+    directory: /
+    target-branch: develop
+    schedule: { interval: monthly }
+    commit-message: { prefix: '⬆️ build(deps)' }
+    groups:
+      ui:
+        update-types: [minor, patch]
+    ignore:
+      # TypeScript waits for its tooling: svelte-check 4.7 and typescript-eslint 8.74 accept up to 6.0.x (the TS 7
+      # native compiler changes the API they load). Remove this when both support a newer TypeScript.
+      - dependency-name: typescript
+        update-types: ['version-update:semver-major', 'version-update:semver-minor']

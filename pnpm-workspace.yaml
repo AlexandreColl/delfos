@@ -1,0 +1,3 @@
+minimumReleaseAgeExclude:
+  - '@tauri-apps/plugin-dialog@2.9.0'
+  - svelte-check@4.7.9

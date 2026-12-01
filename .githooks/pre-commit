@@ -1,0 +1,11 @@
+#!/usr/bin/env sh
+# Formats and checks before each commit. Enable once per clone: git config core.hooksPath .githooks
+# Fast checks only (no clippy or tests): CI runs the full `pnpm verify`.
+set -e
+
+cargo fmt --all
+pnpm exec prettier --write --log-level warn .
+pnpm exec eslint .
+
+# Re-stage what the formatters changed, only among the files already staged.
+git diff --name-only --cached --diff-filter=ACMR | xargs -r git add

@@ -1,0 +1,19 @@
+[package]
+name = "delfos-core"
+description = "Reads a git repository and lays out its commit graph in lanes"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+gix = "0.91"
+serde.workspace = true
+thiserror.workspace = true
+
+[dev-dependencies]
+tempfile = "3"
+
+[lints]
+workspace = true

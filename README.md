@@ -1,0 +1,166 @@
+# Delfos
+
+[![CI](https://github.com/AlexandreColl/delfos/actions/workflows/ci.yml/badge.svg?branch=develop)](https://github.com/AlexandreColl/delfos/actions/workflows/ci.yml)
+![Rust](https://img.shields.io/badge/rust-1.100-CE422B)
+![Tauri](https://img.shields.io/badge/tauri-2-24C8DB)
+![Svelte](https://img.shields.io/badge/svelte-5-FF3E00)
+![Licencia](https://img.shields.io/badge/licencia-MIT-blue)
+
+[English](README.en.md) · **Español**
+
+Visor de ramas de git **limpio y rápido**. Abre un repositorio y dibuja su grafo de commits, con cada rama en su carril
+y su color, los merges, las ramas locales y remotas, los tags y el `HEAD`. Sin clientes completos ni extras: solo la
+vista central de un cliente como GitKraken, en una aplicación de escritorio ligera.
+
+![Delfos mostrando un repositorio con ramas de feature, un hotfix, merges, tags y una rama remota](docs/img/grafo.png)
+
+```powershell
+pnpm install
+pnpm tauri dev -- -- C:\ruta\a\un\repo
+```
+
+## Arquitectura
+
+```mermaid
+flowchart LR
+    REPO[(".git<br/>refs + objetos")] -->|gitoxide| LOAD["load()<br/>refs, HEAD, commits"]
+    subgraph CORE["delfos-core (Rust, sin UI)"]
+        LOAD --> ORDER["date_order()<br/>hijos antes que padres"]
+        ORDER --> LAYOUT["layout()<br/>carriles y segmentos por fila"]
+        LAYOUT --> HIST["History<br/>filas listas para pintar"]
+    end
+    HIST --> STATE["src-tauri<br/>estado en memoria"]
+    STATE -->|"get_rows(desde, cuántas)<br/>bloques de 256"| UI["ui (Svelte 5)<br/>lista virtualizada + canvas"]
+```
+
+La aplicación tiene tres piezas. Cada una solo conoce a la de su izquierda.
+
+| Pieza | Dónde | Qué hace |
+|---|---|---|
+| **Núcleo** | [`crates/delfos-core`](crates/delfos-core) | Lee el repositorio con [gitoxide](https://github.com/GitoxideLabs/gitoxide), ordena los commits y calcula el layout de carriles. No sabe nada de Tauri ni de la UI: se prueba con tests de Rust y repositorios reales creados con `git` |
+| **App** | [`src-tauri`](src-tauri) | Tauri 2. Carga el historial en un hilo aparte, lo guarda en memoria y lo sirve a la UI por ventanas de filas (`open_repo`, `get_rows`, `initial_path`) |
+| **UI** | [`ui`](ui) | Svelte 5 + canvas 2D. Solo existen en el DOM las filas visibles (y 20 de margen); el grafo de esas filas se pinta en un `<canvas>` |
+
+### Decisiones de diseño
+
+El caso completo, con el contexto, las restricciones, el rendimiento medido y lo que se rompe primero al crecer:
+[docs/architecture.md](docs/architecture.md). Cada decisión tiene su ADR en [docs/adr](docs/adr/README.md), incluida
+la que se rechazó. En resumen:
+
+- **Tauri con el núcleo en Rust, no una app nativa en .NET.** El trabajo pesado (leer el repositorio y calcular los
+  carriles) va en Rust; la interfaz, en HTML y CSS, donde dejarla pulida cuesta poco
+  ([ADR 0002](docs/adr/0002-tauri-con-nucleo-en-rust.md); la opción .NET + Avalonia está en la
+  [ADR 0001](docs/adr/0001-app-nativa-con-dotnet-y-avalonia.md), rechazada).
+- **gitoxide en vez de lanzar `git`.** Sin procesos ni parseo de texto, con tipos y errores de Rust
+  ([ADR 0003](docs/adr/0003-leer-el-repositorio-con-gitoxide.md)).
+- **El núcleo decide el orden y los carriles.** Ordena los commits como `git log --date-order` y asigna carriles con
+  un algoritmo puro que trabaja fila a fila. Así la UI solo pinta segmentos y el layout se prueba sin abrir ventanas
+  ([ADR 0004](docs/adr/0004-orden-de-los-commits-en-el-nucleo.md),
+  [ADR 0005](docs/adr/0005-layout-de-carriles-por-filas.md)).
+- **El historial no cruza el puente entero.** El backend guarda todas las filas y la UI pide bloques de 256 según
+  hace scroll. Un repositorio de cientos de miles de commits nunca se serializa de golpe
+  ([ADR 0006](docs/adr/0006-ventanas-de-filas.md)).
+- **Svelte 5 y canvas.** El texto (mensajes, autores, etiquetas) va en el DOM; las líneas y los nodos, en un canvas
+  del tamaño de la ventana visible ([ADR 0007](docs/adr/0007-svelte-y-canvas.md)).
+- **Solo lectura.** Delfos nunca escribe en el repositorio: ni refs, ni índice, ni configuración
+  ([ADR 0008](docs/adr/0008-solo-lectura.md)).
+
+## Puesta en marcha
+
+Requisitos: Rust (se instala solo la versión de [`rust-toolchain.toml`](rust-toolchain.toml)), Node 20.19 o
+superior, [pnpm](https://pnpm.io) 12 (`npm install -g pnpm`; la versión exacta está en `packageManager` de
+`package.json`), git y WebView2. En Windows 10/11 WebView2 suele venir instalado; en las ediciones LTSC puede faltar y
+el instalador de Delfos lo descarga.
+
+```powershell
+pnpm install                              # dependencias de la UI y la CLI de Tauri
+pnpm tauri dev                            # app con recarga en caliente
+pnpm tauri dev -- -- C:\ruta\al\repo      # abriendo ya un repositorio
+pnpm tauri build                          # instalador NSIS en target/release/bundle/nsis/
+```
+
+| Comando | Qué hace |
+|---|---|
+| `pnpm verify` | Todo lo que comprueba la CI: lint, tipos y tests de la UI y de Rust |
+| `pnpm lint` · `pnpm lint:rust` | ESLint + Prettier · rustfmt + clippy (`pedantic`, avisos como errores) |
+| `pnpm check` | svelte-check sobre la UI (TypeScript estricto) |
+| `pnpm test` · `pnpm test:rust` | Vitest · tests del núcleo, incluidos los de repositorios reales |
+| `pnpm format` | Aplica Prettier y los arreglos de ESLint |
+
+La app recuerda el último repositorio abierto y lo vuelve a abrir al arrancar.
+
+## Cómo se dibuja el grafo
+
+**1. Orden.** Los commits alcanzables desde las ramas locales, las remotas, los tags y `HEAD` se ordenan con un
+orden topológico que prioriza los más recientes (como `git log --date-order`): un hijo siempre va antes que sus
+padres, aunque el reloj de quien hizo el commit estuviera mal.
+
+**2. Carriles.** Se recorren las filas de arriba abajo. Un carril es una columna que espera a un commit concreto más
+abajo. En cada fila:
+
+- los carriles que esperaban a este commit terminan en él; el nodo ocupa el primero;
+- el carril del nodo sigue hacia el primer padre, aunque otro carril ya lo espere: las dos líneas se juntan en la
+  fila del padre, que es donde se separó la rama;
+- cada padre más (un merge) se une a un carril que ya lo espere, o abre uno nuevo con un color nuevo;
+- los carriles libres se reutilizan, así que dos ramas cortas seguidas no ensanchan el grafo.
+
+**3. Segmentos.** Cada fila se parte en dos mitades alrededor del nodo, y cada arista se guarda como segmentos de una
+sola fila:
+
+```text
+  arriba  ──  top:    del carril que llega (arriba) al nodo (centro)
+  centro  ●   pass:   un carril que cruza la fila sin tocar el nodo
+  abajo   ──  bottom: del nodo (centro) al carril que sale (abajo)
+```
+
+Así la UI puede pintar cualquier ventana de filas sin conocer el resto del grafo. El algoritmo está en
+[`graph.rs`](crates/delfos-core/src/graph.rs), con un test por cada caso (fork, merge, merge a un carril existente,
+carriles reutilizados, historias sin relación).
+
+## Rendimiento
+
+Medido en el equipo de desarrollo (Windows 10), compilación release, con un repositorio sintético de 50.000 commits
+(`cargo run --release --example load -p delfos-core -- <repo>`):
+
+| Caso | Tiempo |
+|---|---|
+| Leer, ordenar y calcular los carriles de 50.000 commits | ~0,7 s |
+| Lo mismo con el fichero commit-graph (`git commit-graph write --reachable`) | ~0,6 s |
+| `git log --all --format=…` de los mismos commits, como referencia | ~0,65 s |
+| Primera lectura con la caché de disco del sistema fría | ~9 s |
+
+El instalador de Windows (NSIS) ocupa 2,5 MB: usa la WebView del sistema en vez de traer un navegador.
+
+El núcleo va al ritmo de `git log`: el coste está en descomprimir los objetos, no en el layout. Después de cargar, el
+scroll solo pinta las filas visibles, así que no depende del tamaño del repositorio.
+
+## Estructura
+
+```
+├── crates/delfos-core/   # núcleo: lectura con gitoxide, orden, layout de carriles, History
+│   ├── src/              # graph.rs (carriles), order.rs (orden), repo.rs (lectura), history.rs, model.rs
+│   ├── tests/            # carga de repositorios reales creados con git
+│   └── examples/load.rs  # mide la carga de un repositorio
+├── src-tauri/            # app Tauri: comandos, estado, configuración, permisos e iconos
+├── ui/                   # Svelte 5: App, GraphView (lista virtualizada), canvas, etiquetas y sus tests
+├── assets/logo.svg       # logo; los iconos salen de aquí con `pnpm tauri icon`
+├── docs/                 # arquitectura, ADR, flujo de git e imágenes
+└── .github/              # CI, título de los PR, release, dependabot y plantillas
+```
+
+## Calidad y CI/CD
+
+| Workflow | Cuándo | Qué hace |
+|---|---|---|
+| `ci.yml` | push a `main`/`develop`, PRs | **UI**: ESLint, Prettier, svelte-check, Vitest y build. **Rust** (Windows): rustfmt, clippy `pedantic` con avisos como errores y tests. **Instalador**: `tauri build` en los PR y pushes a `main`, con el instalador como artefacto |
+| `pr-title.yml` | PRs | gitmoji + Conventional Commits en el título (`✨ feat(ui): ...`) |
+| `release.yml` | tag `vX.Y.Z` | comprueba que el tag coincide con las tres versiones del proyecto, compila el instalador y crea la Release con las notas del CHANGELOG |
+
+Las dependencias (Cargo, pnpm y las actions) las propone Dependabot una vez al mes contra `develop`.
+
+Ramas, commits y releases: [docs/git-workflow.md](docs/git-workflow.md) · Cómo contribuir:
+[CONTRIBUTING.md](CONTRIBUTING.md) · Plan: [ROADMAP.md](ROADMAP.md) · Cambios: [CHANGELOG.md](CHANGELOG.md)
+
+## Licencia
+
+MIT. Ver [LICENSE](LICENSE).

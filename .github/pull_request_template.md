@@ -1,0 +1,21 @@
+## Qué cambia
+
+<!-- Resumen en 1-3 frases. Título: gitmoji + Conventional Commits, p. ej. "✨ feat(ui): show commit details" -->
+<!-- Tabla de emojis en docs/git-workflow.md -->
+
+## Tipo
+
+- [ ] Núcleo (lectura, orden, carriles)
+- [ ] App (Tauri: comandos, permisos, configuración)
+- [ ] UI (Svelte, canvas)
+- [ ] CI / dependencias
+- [ ] Docs
+
+## Checklist
+
+- [ ] `pnpm verify` en verde (lint, tipos y tests de la UI y de Rust)
+- [ ] Si cambia el orden o el layout: test del grafo que lo motiva en `order.rs` o `graph.rs`
+- [ ] Si cambia la interfaz: captura antes / después
+- [ ] Si es una decisión de arquitectura: ADR nueva en `docs/adr`, enlazada en su índice
+- [ ] Delfos sigue sin escribir en el repositorio (ADR 0008)
+- [ ] `CHANGELOG.md` actualizado en la sección *Unreleased*
