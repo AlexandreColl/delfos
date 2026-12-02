@@ -34,11 +34,22 @@ pub fn load(path: impl AsRef<Path>) -> Result<History, Error> {
     if let Some(h) = &head {
         tips.extend(gix::ObjectId::from_hex(h.target.as_bytes()).ok());
     }
+    let branches = crate::branches::read(&repo);
+    // A worktree with a detached HEAD may point at commits no reference reaches.
+    tips.extend(
+        branches
+            .worktrees
+            .iter()
+            .filter_map(|w| w.target.as_deref())
+            .filter_map(|t| gix::ObjectId::from_hex(t.as_bytes()).ok()),
+    );
     tips.sort();
     tips.dedup();
 
     let commits = read_commits(&repo, tips)?;
-    Ok(History::build(commits, refs, head))
+    let mut history = History::build(commits, refs, head);
+    history.place_branches(branches);
+    Ok(history)
 }
 
 fn read_head(repo: &gix::Repository) -> Option<Head> {

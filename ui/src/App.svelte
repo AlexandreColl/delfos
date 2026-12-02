@@ -1,30 +1,69 @@
 <script lang="ts">
   import { open } from '@tauri-apps/plugin-dialog';
-  import { initialPath, openRepo, type RepoSummary } from './lib/api';
+  import { tick } from 'svelte';
+  import { getBranches, initialPath, openRepo, switchBranch, type Branches, type RepoSummary } from './lib/api';
   import { RowStore } from './lib/rows.svelte';
   import GraphView from './lib/GraphView.svelte';
+  import Sidebar from './lib/Sidebar.svelte';
   import * as storage from './lib/storage';
 
   const LAST_PATH_KEY = 'delfos.lastRepo';
 
   let repo = $state<RepoSummary | null>(null);
   let store = $state<RowStore | null>(null);
+  let branches = $state<Branches | null>(null);
   let loading = $state(false);
   let error = $state<string | null>(null);
+  let notice = $state<string | null>(null);
+  let busy = $state<string | null>(null);
+  let graph = $state<ReturnType<typeof GraphView> | null>(null);
+  let noticeTimer: ReturnType<typeof setTimeout> | undefined;
 
-  async function load(path: string) {
+  function showNotice(text: string) {
+    notice = text;
+    clearTimeout(noticeTimer);
+    noticeTimer = setTimeout(() => (notice = null), 4000);
+  }
+
+  /** Opens a repository; with `jumpToHead`, the view lands on `HEAD` instead of the top. */
+  async function load(path: string, jumpToHead = false) {
     loading = true;
     error = null;
     try {
       const summary = await openRepo(path);
       repo = summary;
       store = new RowStore(summary.totalRows);
+      branches = await getBranches();
       storage.save(LAST_PATH_KEY, path);
+      if (jumpToHead && summary.headRow !== null) {
+        await tick();
+        graph?.jumpTo(summary.headRow);
+      }
     } catch (e) {
       error = String(e);
     } finally {
       loading = false;
     }
+  }
+
+  async function onswitch(kind: 'local' | 'remote', name: string) {
+    if (!repo || busy) return;
+    busy = name;
+    error = null;
+    try {
+      const result = await switchBranch(kind, name);
+      await load(repo.path, true);
+      showNotice(result.created ? `Rama ${result.branch} creada desde ${name}` : `Cambiado a ${result.branch}`);
+    } catch (e) {
+      error = String(e);
+    } finally {
+      busy = null;
+    }
+  }
+
+  async function onopenworktree(path: string) {
+    await load(path, true);
+    if (!error) showNotice(`Abierto el worktree ${path}`);
   }
 
   async function pick() {
@@ -85,15 +124,23 @@
       <button class="ghost" onclick={() => (error = null)} aria-label="Cerrar">✕</button>
     </div>
   {/if}
+  {#if notice}
+    <div class="notice" role="status">{notice}</div>
+  {/if}
 
   {#if repo && store}
-    {#if repo.totalRows === 0}
-      <div class="empty"><p>Este repositorio todavía no tiene commits.</p></div>
-    {:else}
-      {#key store}
-        <GraphView {repo} {store} />
-      {/key}
-    {/if}
+    <div class="body">
+      {#if branches}
+        <Sidebar {branches} {busy} onjump={(row) => graph?.jumpTo(row)} {onswitch} {onopenworktree} />
+      {/if}
+      {#if repo.totalRows === 0}
+        <div class="empty"><p>Este repositorio todavía no tiene commits.</p></div>
+      {:else}
+        {#key store}
+          <GraphView bind:this={graph} {repo} {store} />
+        {/key}
+      {/if}
+    </div>
   {:else}
     <div class="empty">
       {#if loading}
@@ -202,6 +249,17 @@
     stroke-width: 1.6;
     stroke-linecap: round;
     stroke-linejoin: round;
+  }
+  .body {
+    flex: 1;
+    display: flex;
+    min-height: 0;
+  }
+  .notice {
+    padding: 6px 16px;
+    background: color-mix(in srgb, var(--accent) 15%, var(--bg));
+    border-bottom: 1px solid color-mix(in srgb, var(--accent) 40%, transparent);
+    color: var(--text-strong);
   }
   .error {
     display: flex;
