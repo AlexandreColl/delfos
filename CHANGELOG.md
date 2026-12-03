@@ -5,6 +5,8 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-03
+
 ### Added
 
 - Core (`delfos-core`): reads a repository with gitoxide: local branches, remote branches (without the symbolic

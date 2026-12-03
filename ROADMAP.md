@@ -41,9 +41,11 @@ Leyenda: ✅ hecho · 🟡 en curso · ⬜ pendiente · 🔬 requiere investigac
 | ✅ | Primer commit en `main` y rama `develop` |
 | ✅ | Repositorio público en GitHub, `scripts/github-setup.sh` (rulesets de `main` y `develop`), Dependabot y escaneo de secretos con protección al hacer push |
 | ✅ | CI en verde en GitHub (UI en Ubuntu, Rust e instalador en Windows) |
-| ⬜ | Release `v0.1.0` con el instalador NSIS |
+| ✅ | [Release `v0.1.0`](https://github.com/AlexandreColl/delfos/releases/tag/v0.1.0) con el instalador NSIS: el grafo y lo ya hecho de la Fase 2 |
 
-## Fase 2 · v0.2.0 — Menú lateral de ramas y cambiar de rama
+## Fase 2 · v0.1.0 y v0.2.0 — Menú lateral de ramas y cambiar de rama
+
+Lo hecho (✅) sale en la `v0.1.0`, junto con el grafo; lo pendiente, en la `v0.2.0`.
 
 | Estado | Tarea |
 |---|---|
