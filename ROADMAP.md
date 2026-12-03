@@ -40,7 +40,7 @@ Leyenda: ✅ hecho · 🟡 en curso · ⬜ pendiente · 🔬 requiere investigac
 | ✅ | Documentación: README en castellano e inglés, caso de arquitectura, ADR, flujo de git, CONTRIBUTING y CHANGELOG |
 | ✅ | Primer commit en `main` y rama `develop` |
 | ✅ | Repositorio público en GitHub, `scripts/github-setup.sh` (rulesets de `main` y `develop`), Dependabot y escaneo de secretos con protección al hacer push |
-| ⬜ | CI en verde en GitHub (UI en Ubuntu, Rust e instalador en Windows) |
+| ✅ | CI en verde en GitHub (UI en Ubuntu, Rust e instalador en Windows) |
 | ⬜ | Release `v0.1.0` con el instalador NSIS |
 
 ## Fase 2 · v0.2.0 — Menú lateral de ramas y cambiar de rama
