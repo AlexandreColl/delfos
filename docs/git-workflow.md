@@ -61,14 +61,26 @@ git switch -c release/v0.2.0
 # 1. sube la versión en Cargo.toml, package.json y src-tauri/tauri.conf.json (y pnpm install para el lock)
 # 2. mueve lo de [Unreleased] a [0.2.0] - AAAA-MM-DD en CHANGELOG.md
 git commit -am "🔖 chore(release): v0.2.0"
-git push -u origin release/v0.2.0      # PR a main; tras mergear:
+git push -u origin release/v0.2.0
+gh pr create --base main --title "🔖 chore(release): v0.2.0"
+# probar el instalador del PR (artefacto delfos-installer) y mergear con merge commit, no squash:
+gh pr merge --merge --subject "🔀 Merge branch 'release/v0.2.0' into main"
 git switch main; git pull
 git tag -a v0.2.0 -m "v0.2.0"; git push origin v0.2.0
-git switch develop; git merge --no-ff main; git push
 ```
 
 El tag dispara `release.yml`: compila el instalador NSIS en Windows y crea la Release con las notas del CHANGELOG y
 el instalador adjunto.
+
+Después, `main` vuelve a `develop`. Las reglas de `develop` no dejan hacer push directo, así que va por PR y se
+mergea con merge commit (un squash perdería la relación con `main` y el siguiente PR de release saldría con
+conflictos):
+
+```powershell
+git switch -c backmerge/v0.2.0 main; git push -u origin backmerge/v0.2.0
+gh pr create --base develop --title "🔖 chore(release): bring v0.2.0 back to develop"
+gh pr merge --merge --subject "🔀 Merge branch 'main' into develop"
+```
 
 ## Configuración inicial en GitHub (una vez)
 
