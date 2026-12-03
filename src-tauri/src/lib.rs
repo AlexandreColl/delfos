@@ -1,15 +1,36 @@
 use std::path::Path;
 use std::sync::{Arc, Mutex, PoisonError};
 
-use delfos_core::{Head, History, Row};
-use serde::Serialize;
+use delfos_core::{Branches, Head, History, Row, SwitchTarget};
+use serde::{Deserialize, Serialize};
 use tauri::State;
 
 /// The repository currently shown. Rows are kept here and sent to the UI in windows, so a
 /// history with hundreds of thousands of commits never crosses the IPC bridge at once.
 #[derive(Default)]
 struct AppState {
-    history: Mutex<Option<Arc<History>>>,
+    open: Mutex<Option<Open>>,
+}
+
+struct Open {
+    path: String,
+    history: Arc<History>,
+}
+
+impl AppState {
+    // A panic while holding the lock cannot leave the state half-written (it is replaced in one
+    // assignment), so a poisoned lock is still safe to use.
+    fn get(&self) -> Option<(String, Arc<History>)> {
+        let guard = self.open.lock().unwrap_or_else(PoisonError::into_inner);
+        guard.as_ref().map(|o| (o.path.clone(), Arc::clone(&o.history)))
+    }
+
+    fn set(&self, path: String, history: History) {
+        *self.open.lock().unwrap_or_else(PoisonError::into_inner) = Some(Open {
+            path,
+            history: Arc::new(history),
+        });
+    }
 }
 
 #[derive(Serialize)]
@@ -20,6 +41,8 @@ struct RepoSummary {
     total_rows: usize,
     max_lanes: usize,
     head: Option<Head>,
+    /// Row of the commit `HEAD` points at.
+    head_row: Option<usize>,
 }
 
 #[tauri::command]
@@ -37,25 +60,67 @@ async fn open_repo(path: String, state: State<'_, AppState>) -> Result<RepoSumma
         name,
         total_rows: history.rows.len(),
         max_lanes: history.max_lanes,
+        head_row: history
+            .head
+            .as_ref()
+            .and_then(|h| history.place_of(&h.target))
+            .map(|p| p.row),
         head: history.head.clone(),
-        path,
+        path: path.clone(),
     };
-    *state.history.lock().unwrap_or_else(PoisonError::into_inner) = Some(Arc::new(history));
+    state.set(path, history);
     Ok(summary)
 }
 
 #[tauri::command]
 #[expect(clippy::needless_pass_by_value, reason = "Tauri injects `State` by value")]
 fn get_rows(start: usize, count: usize, state: State<'_, AppState>) -> Vec<Row> {
-    // A panic while holding the lock cannot leave the history half-written (it is replaced in one
-    // assignment), so a poisoned lock is still safe to read.
-    let guard = state.history.lock().unwrap_or_else(PoisonError::into_inner);
-    let Some(history) = guard.as_ref() else {
+    let Some((_, history)) = state.get() else {
         return Vec::new();
     };
     let start = start.min(history.rows.len());
     let end = start.saturating_add(count).min(history.rows.len());
     history.rows[start..end].to_vec()
+}
+
+#[tauri::command]
+#[expect(clippy::needless_pass_by_value, reason = "Tauri injects `State` by value")]
+fn get_branches(state: State<'_, AppState>) -> Branches {
+    state.get().map_or_else(Branches::default, |(_, h)| h.branches.clone())
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "lowercase")]
+enum TargetKind {
+    Local,
+    Remote,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct SwitchResult {
+    branch: String,
+    created: bool,
+}
+
+/// Switches the open repository to a branch. The UI reloads the repository afterwards.
+#[tauri::command]
+async fn switch_branch(kind: TargetKind, name: String, state: State<'_, AppState>) -> Result<SwitchResult, String> {
+    let (path, _) = state.get().ok_or("no hay ningún repositorio abierto")?;
+    tauri::async_runtime::spawn_blocking(move || {
+        let target = match kind {
+            TargetKind::Local => SwitchTarget::Local(&name),
+            TargetKind::Remote => SwitchTarget::Remote(&name),
+        };
+        delfos_core::switch_branch(&path, target)
+    })
+    .await
+    .map_err(|e| e.to_string())?
+    .map(|s| SwitchResult {
+        branch: s.branch,
+        created: s.created,
+    })
+    .map_err(|e| e.to_string())
 }
 
 /// Repository path passed on the command line (`delfos <ruta>`), if any.
@@ -74,7 +139,13 @@ pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .manage(AppState::default())
-        .invoke_handler(tauri::generate_handler![open_repo, get_rows, initial_path])
+        .invoke_handler(tauri::generate_handler![
+            open_repo,
+            get_rows,
+            get_branches,
+            switch_branch,
+            initial_path
+        ])
         .run(tauri::generate_context!())
         .expect("error while running Delfos");
 }

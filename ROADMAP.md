@@ -38,11 +38,34 @@ Leyenda: ✅ hecho · 🟡 en curso · ⬜ pendiente · 🔬 requiere investigac
 | ✅ | Medido con 50.000 commits: ~0,7 s, al ritmo de `git log` |
 | ✅ | Calidad: clippy `pedantic` sin avisos, rustfmt, ESLint, Prettier, svelte-check; 12 tests de Rust y 14 de la UI ([ADR 0009](docs/adr/0009-calidad-de-ingenieria.md)) |
 | ✅ | Documentación: README en castellano e inglés, caso de arquitectura, ADR, flujo de git, CONTRIBUTING y CHANGELOG |
-| ⬜ | Primer commit, rama `develop`, repositorio en GitHub y `scripts/github-setup.sh` (rulesets) |
-| ⬜ | CI en verde en GitHub (UI en Ubuntu, Rust e instalador en Windows) |
-| ⬜ | Release `v0.1.0` con el instalador NSIS |
+| ✅ | Primer commit en `main` y rama `develop` |
+| ✅ | Repositorio público en GitHub, `scripts/github-setup.sh` (rulesets de `main` y `develop`), Dependabot y escaneo de secretos con protección al hacer push |
+| ✅ | CI en verde en GitHub (UI en Ubuntu, Rust e instalador en Windows) |
+| 🟡 | Release `v0.1.0` con el instalador NSIS: el grafo y lo ya hecho de la Fase 2 |
 
-## Fase 2 · v0.2.0 — Detalle del commit
+## Fase 2 · v0.1.0 y v0.2.0 — Menú lateral de ramas y cambiar de rama
+
+Lo hecho (✅) sale en la `v0.1.0`, junto con el grafo; lo pendiente, en la `v0.2.0`.
+
+| Estado | Tarea |
+|---|---|
+| ✅ | Cambio de alcance: cambiar de rama es la única escritura, con `git switch` y sin forzar nunca ([ADR 0011](docs/adr/0011-cambiar-de-rama.md), sustituye a la 0008) |
+| ✅ | Ramas locales con su remota, `↑ ↓` y "remota borrada"; la actual marcada |
+| ✅ | Gitflow: desde `gitflow.*` de la configuración o por convención (`develop` y los prefijos de siempre); `main` y `develop` arriba y el resto en carpetas por prefijo |
+| ✅ | Remotas agrupadas por remoto (también remotos con `/` en el nombre) |
+| ✅ | Worktrees con su carpeta y su rama; las ramas abiertas en otro worktree, marcadas. Los commits de un worktree desacoplado también salen en el grafo |
+| ✅ | Tags anotados y ligeros, ordenados por versión |
+| ✅ | `HEAD` desacoplado como primera fila del menú |
+| ✅ | Clic: saltar al commit en el grafo. Doble clic o Ctrl+Enter: cambiar de rama, crear la local de una remota o abrir el worktree donde está la rama |
+| ✅ | Cambios sin guardar que se perderían: no se cambia y se listan los ficheros |
+| ✅ | Filtro de ramas, secciones y carpetas plegables, barra con el color del carril |
+| ✅ | Tests con repositorios reales: seguimiento, gitflow, worktrees, tags, `HEAD` desacoplado y los siete casos de cambio de rama |
+| ✅ | Rutas de Windows con nombres cortos (`ALEXAN~1`) comparadas bien al detectar el worktree abierto |
+| ⬜ | Menú lateral redimensionable y plegable |
+| ⬜ | Menú contextual (clic derecho) con "Cambiar a esta rama" y "Copiar nombre" |
+| 🔬 | Checkout de un tag (deja `HEAD` desacoplado): decidir si entra en el alcance |
+
+## Fase 3 · v0.3.0 — Detalle del commit
 
 | Estado | Tarea |
 |---|---|
@@ -51,17 +74,17 @@ Leyenda: ✅ hecho · 🟡 en curso · ⬜ pendiente · 🔬 requiere investigac
 | ⬜ | Copiar el SHA y el mensaje |
 | 🔬 | Diff de un fichero: decidir si entra en el alcance o se queda fuera (el objetivo es ver ramas, no revisar código) |
 
-## Fase 3 · v0.3.0 — Navegar repositorios grandes
+## Fase 4 · v0.4.0 — Navegar repositorios grandes
 
 | Estado | Tarea |
 |---|---|
 | ⬜ | Búsqueda por mensaje, autor o SHA, con saltos entre resultados |
-| ⬜ | Lista de ramas y tags para saltar a su commit |
+| ✅ | Lista de ramas y tags para saltar a su commit (el menú lateral de la Fase 2) |
 | ⬜ | Ocultar y mostrar ramas (p. ej. solo locales, o sin remotas), recalculando el layout en el núcleo |
 | ⬜ | Columnas redimensionables y ancho del grafo ajustable (hoy tope de 480 px) |
 | 🔬 | Compactar carriles: desplazar las líneas hacia la izquierda cuando se liberan carriles, para que los repositorios con muchas ramas abiertas no se corten |
 
-## Fase 4 · v0.4.0 — Repositorios vivos
+## Fase 5 · v0.5.0 — Repositorios vivos
 
 | Estado | Tarea |
 |---|---|
@@ -71,7 +94,7 @@ Leyenda: ✅ hecho · 🟡 en curso · ⬜ pendiente · 🔬 requiere investigac
 | 🔬 | Carga incremental: mostrar las primeras filas antes de terminar de leer todo el historial |
 | 🔬 | Leer los commits en paralelo o desde el commit-graph para bajar del medio segundo en repositorios de 100.000+ commits |
 
-## Fase 5 · v1.0.0 — Distribución
+## Fase 6 · v1.0.0 — Distribución
 
 | Estado | Tarea |
 |---|---|
@@ -100,9 +123,9 @@ Leyenda: ✅ hecho · 🟡 en curso · ⬜ pendiente · 🔬 requiere investigac
 - **WebView2 en Windows LTSC** puede no estar instalado. El instalador NSIS lo descarga, pero sin conexión no
   arranca.
 - **Primera carga en frío**: con la caché de disco vacía, 50.000 commits tardan ~9 s en vez de ~0,7 s. Lo
-  mitigaría la carga incremental (Fase 4).
+  mitigaría la carga incremental (Fase 5).
 - **Grafos muy anchos**: el canvas del grafo tiene un tope de 480 px (28 carriles); los de la derecha se cortan
-  hasta que haya compactación o ancho ajustable (Fase 3).
+  hasta que haya compactación o ancho ajustable (Fase 4).
 - **TypeScript 7** (el compilador nativo en Go) ya es estable, pero svelte-check 4.7 y typescript-eslint 8.74 solo
   aceptan hasta la 6.0.x porque cargan la API del compilador, que cambia. Se queda en 6.0.3 y Dependabot ignora sus
   versiones mayores y menores hasta que las dos herramientas la soporten.

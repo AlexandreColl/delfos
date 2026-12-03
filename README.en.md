@@ -9,10 +9,11 @@
 **English** · [Español](README.md)
 
 A **clean, fast** git branch viewer. Open a repository and it draws its commit graph: each branch in its own lane and
-color, merges, local and remote branches, tags and `HEAD`. No full-blown client and no extras: just the central view
-of a client like GitKraken, in a lightweight desktop app.
+color, merges, local and remote branches, tags and `HEAD`. On the left, a menu with every branch (local, remote,
+worktrees and tags, grouped as in gitflow) to jump to any of them and switch branches with a double click. No
+full-blown client and no extras: just the central view of a client like GitKraken, in a lightweight desktop app.
 
-![Delfos showing a repository with feature branches, a hotfix, merges, tags and a remote branch](docs/img/grafo.png)
+![Delfos with the branch sidebar: local branches grouped by gitflow with their tracking, remotes, worktrees and tags, next to the graph](docs/img/grafo.png)
 
 ```powershell
 pnpm install
@@ -37,9 +38,9 @@ The app has three parts. Each one only knows the one on its left.
 
 | Part | Where | What it does |
 |---|---|---|
-| **Core** | [`crates/delfos-core`](crates/delfos-core) | Reads the repository with [gitoxide](https://github.com/GitoxideLabs/gitoxide), orders the commits and computes the lane layout. Knows nothing about Tauri or the UI: tested with Rust tests and real repositories created with `git` |
-| **App** | [`src-tauri`](src-tauri) | Tauri 2. Loads the history on a worker thread, keeps it in memory and serves it to the UI in windows of rows (`open_repo`, `get_rows`, `initial_path`) |
-| **UI** | [`ui`](ui) | Svelte 5 + 2D canvas. Only the visible rows (plus 20 of overscan) exist in the DOM; the graph of those rows is painted on a `<canvas>` |
+| **Core** | [`crates/delfos-core`](crates/delfos-core) | Reads the repository with [gitoxide](https://github.com/GitoxideLabs/gitoxide), orders the commits, computes the lane layout and builds the branch menu. Switches branches with `git switch`. Knows nothing about Tauri or the UI: tested with Rust tests and real repositories created with `git` |
+| **App** | [`src-tauri`](src-tauri) | Tauri 2. Loads the history on a worker thread, keeps it in memory and serves it to the UI in windows of rows (`open_repo`, `get_rows`, `get_branches`, `switch_branch`, `initial_path`) |
+| **UI** | [`ui`](ui) | Svelte 5 + 2D canvas. Branch sidebar; in the graph only the visible rows (plus 20 of overscan) exist in the DOM, and the graph of those rows is painted on a `<canvas>` |
 
 ### Design decisions
 
@@ -62,8 +63,10 @@ The full case, with the context, the constraints, the measured performance and w
   ([ADR 0006](docs/adr/0006-ventanas-de-filas.md)).
 - **Svelte 5 and canvas.** Text (messages, authors, labels) lives in the DOM; lines and nodes on a canvas the size of
   the visible window ([ADR 0007](docs/adr/0007-svelte-y-canvas.md)).
-- **Read-only.** Delfos never writes to the repository: no refs, no index, no config
-  ([ADR 0008](docs/adr/0008-solo-lectura.md)).
+- **Switching branches is the only write, and `git switch` does it.** Nothing is ever forced: if changes would be
+  lost, Delfos says so and does nothing. Everything else is read-only
+  ([ADR 0011](docs/adr/0011-cambiar-de-rama.md), which supersedes the read-only one,
+  [ADR 0008](docs/adr/0008-solo-lectura.md)).
 
 ## Getting started
 
@@ -87,7 +90,29 @@ pnpm tauri build                          # NSIS installer in target/release/bun
 | `pnpm test` · `pnpm test:rust` | Vitest · core tests, including the real-repository ones |
 | `pnpm format` | Applies Prettier and ESLint fixes |
 
-The app remembers the last repository opened and reopens it on start.
+The app remembers the last repository opened and reopens it on start. Switching branches needs `git` installed;
+viewing the graph does not.
+
+## Branch sidebar
+
+| Section | What it shows | Where it comes from |
+|---|---|---|
+| **Local** | Local branches. `main` and `develop` on top; the rest grouped in folders by prefix (`feature/`, `hotfix/`…). The current one with ✓. Branches tracking a remote show a cloud and `↑2 ↓1` (commits ahead and behind); if the remote branch is gone, "remota borrada". A folders icon means the branch is checked out in another worktree | `refs/heads`, and `branch.<name>.remote` / `.merge` in the config |
+| **gitflow** | A label on the Local header when the repository uses gitflow | `gitflow.*` in `.git/config` (written by `git flow init`); otherwise a `develop` branch and the usual prefixes |
+| **Remotes** | The branches of each remote, grouped by remote (`origin`, `upstream`…). Those that already have a local branch are dimmed | `refs/remotes` |
+| **Worktrees** | Each worktree with its folder and branch, when there is more than one | `.git/worktrees` |
+| **Tags** | Tags from newest to oldest version (`v0.10` after `v0.9`), annotated or lightweight; the message of annotated ones in the tooltip | `refs/tags` |
+
+A **click** jumps to the commit in the graph and selects it. A **double click** (or Ctrl+Enter):
+
+- on a local branch, switches to it with `git switch`;
+- on a remote branch without a local one, creates the local branch tracking it and switches to it; if there is a local
+  one, switches to that;
+- on a branch checked out in another worktree, or on a worktree, opens that worktree in Delfos (git does not allow the
+  same branch in two places);
+- if uncommitted changes would be lost, does not switch and lists the files.
+
+Each row's color bar is the lane color of its commit in the graph. The filter on top searches every section at once.
 
 ## How the graph is drawn
 
@@ -137,12 +162,13 @@ only paints the visible rows, so it does not depend on the size of the repositor
 ## Layout
 
 ```
-├── crates/delfos-core/   # core: gitoxide reading, ordering, lane layout, History
-│   ├── src/              # graph.rs (lanes), order.rs (ordering), repo.rs (reading), history.rs, model.rs
-│   ├── tests/            # loading real repositories created with git
+├── crates/delfos-core/   # core: gitoxide reading, ordering, lane layout, branch menu, branch switching
+│   ├── src/              # graph.rs (lanes), order.rs (ordering), repo.rs (reading), branches.rs (branch menu),
+│   │                     # switch.rs (git switch), history.rs, model.rs
+│   ├── tests/            # real repositories created with git: loading, branch menu and branch switching
 │   └── examples/load.rs  # times loading a repository
 ├── src-tauri/            # Tauri app: commands, state, config, permissions and icons
-├── ui/                   # Svelte 5: App, GraphView (virtualized list), canvas, labels and their tests
+├── ui/                   # Svelte 5: App, Sidebar (branches), GraphView (virtualized list), canvas and their tests
 ├── assets/logo.svg       # logo; icons are generated from it with `pnpm tauri icon`
 ├── docs/                 # architecture, ADRs, git workflow and images
 └── .github/              # CI, PR titles, release, dependabot and templates

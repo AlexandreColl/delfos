@@ -17,5 +17,5 @@ body:
     attributes:
       label: Alcance
       options:
-        - label: Es de solo lectura (Delfos no modifica repositorios, ver docs/adr/0008-solo-lectura.md)
+        - label: No modifica el repositorio, o es solo cambiar de rama (ver docs/adr/0011-cambiar-de-rama.md)
           required: true

@@ -48,6 +48,13 @@
     else if (top + ROW_H > scroller.scrollTop + visibleH) scroller.scrollTop = top + ROW_H - visibleH;
   }
 
+  /** Selects a row and scrolls so it sits in the middle of the view (used by the sidebar). */
+  export function jumpTo(index: number) {
+    selected = Math.max(0, Math.min(repo.totalRows - 1, index));
+    const visibleH = scroller.clientHeight - ROW_H;
+    scroller.scrollTop = Math.max(0, selected * ROW_H - visibleH / 2 + ROW_H / 2);
+  }
+
   function onKeydown(e: KeyboardEvent) {
     const page = Math.max(1, Math.floor(scroller.clientHeight / ROW_H) - 1);
     const current = selected ?? -1;
