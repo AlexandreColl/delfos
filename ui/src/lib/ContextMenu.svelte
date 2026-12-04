@@ -1,0 +1,149 @@
+<script lang="ts">
+  import { onMount, tick } from 'svelte';
+  import { nextEnabled, placeMenu, type MenuAction, type MenuItem } from './contextmenu';
+
+  let {
+    items,
+    x,
+    y,
+    label,
+    onselect,
+    onclose,
+  }: {
+    items: MenuItem[];
+    /** Where it was opened, in window coordinates. */
+    x: number;
+    y: number;
+    /** Accessible name: what the menu is about. */
+    label: string;
+    onselect: (action: MenuAction) => void;
+    /** `refocus`: give the focus back to what opened the menu (Escape), not when clicking elsewhere. */
+    onclose: (refocus: boolean) => void;
+  } = $props();
+
+  let menu = $state<HTMLDivElement | null>(null);
+  const buttons: HTMLButtonElement[] = $state([]);
+  let width = $state(0);
+  let height = $state(0);
+  let innerWidth = $state(window.innerWidth);
+  let innerHeight = $state(window.innerHeight);
+  const place = $derived(placeMenu(x, y, width, height, innerWidth, innerHeight));
+
+  onMount(async () => {
+    await tick();
+    focusAt(nextEnabled(items, -1, 1));
+  });
+
+  function focusAt(i: number) {
+    if (i >= 0) buttons[i]?.focus();
+  }
+
+  function onKey(e: KeyboardEvent) {
+    const current = buttons.indexOf(document.activeElement as HTMLButtonElement);
+    const moves: Record<string, () => number> = {
+      ArrowDown: () => nextEnabled(items, current, 1),
+      ArrowUp: () => nextEnabled(items, current < 0 ? items.length : current, -1),
+      Home: () => nextEnabled(items, -1, 1),
+      End: () => nextEnabled(items, items.length, -1),
+    };
+    if (e.key in moves) {
+      e.preventDefault();
+      focusAt(moves[e.key]());
+    } else if (e.key === 'Escape') {
+      e.preventDefault();
+      e.stopPropagation();
+      onclose(true);
+    } else if (e.key === 'Tab') {
+      e.preventDefault();
+      onclose(true);
+    }
+  }
+
+  function onOutside(e: PointerEvent) {
+    if (menu && !menu.contains(e.target as Node)) onclose(false);
+  }
+</script>
+
+<svelte:window
+  bind:innerWidth
+  bind:innerHeight
+  onpointerdowncapture={onOutside}
+  onblur={() => onclose(false)}
+  onresize={() => onclose(false)}
+  onscrollcapture={() => onclose(false)}
+/>
+
+<div
+  bind:this={menu}
+  bind:offsetWidth={width}
+  bind:offsetHeight={height}
+  class="menu"
+  role="menu"
+  tabindex="-1"
+  aria-label={label}
+  style:left="{place.x}px"
+  style:top="{place.y}px"
+  style:visibility={width ? 'visible' : 'hidden'}
+  onkeydown={onKey}
+  oncontextmenu={(e) => e.preventDefault()}
+>
+  {#each items as item, i (i)}
+    {#if item.separator}<div class="separator" role="separator"></div>{/if}
+    <button
+      bind:this={buttons[i]}
+      role="menuitem"
+      disabled={item.disabled}
+      onclick={() => onselect(item.action)}
+      onpointerenter={() => !item.disabled && buttons[i]?.focus()}
+    >
+      {item.label}
+    </button>
+  {/each}
+</div>
+
+<style>
+  .menu {
+    position: fixed;
+    z-index: 50;
+    min-width: 190px;
+    max-width: 360px;
+    padding: 4px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--bg-elev);
+    box-shadow: 0 8px 24px rgb(0 0 0 / 0.35);
+  }
+  .menu:focus {
+    outline: none;
+  }
+  button {
+    display: block;
+    width: 100%;
+    height: 28px;
+    padding: 0 10px;
+    border: none;
+    border-radius: 5px;
+    background: transparent;
+    color: var(--text);
+    text-align: left;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    cursor: pointer;
+  }
+  button:focus {
+    outline: none;
+    background: var(--row-selected);
+    color: var(--text-strong);
+  }
+  button:disabled {
+    color: var(--text-dim);
+    opacity: 0.6;
+    cursor: default;
+  }
+  .separator {
+    height: 1px;
+    margin: 4px 6px;
+    background: var(--border);
+  }
+</style>
