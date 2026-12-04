@@ -114,6 +114,12 @@ A **click** jumps to the commit in the graph and selects it. A **double click** 
 
 Each row's color bar is the lane color of its commit in the graph. The filter on top searches every section at once.
 
+**Drag** the sidebar's right edge to make it wider or narrower (180 to 560 px, always leaving room for the graph); a
+double click on the edge brings back the default width. With the edge focused, the arrows move it (further with
+Shift), Home and End go to the limits and Enter hides it. **Hide and show** it with the toolbar button, **Ctrl+B** or
+by dragging the edge almost all the way left. Hiding it keeps the filter and the open folders, and the app remembers
+the width and whether it was hidden.
+
 ## How the graph is drawn
 
 **1. Order.** Commits reachable from local branches, remote branches, tags and `HEAD` are put in a topological order

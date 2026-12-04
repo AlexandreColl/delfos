@@ -5,6 +5,14 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y
 
 ## [Unreleased]
 
+### Added
+
+- Resizable branch sidebar: drag its edge (180 to 560 px, always leaving 360 px to the graph, also when the window
+  gets narrower), double click it for the default width, or move it from the keyboard (arrows, Shift, Home, End),
+  following the WAI-ARIA window splitter pattern.
+- Hide and show the sidebar with a toolbar button, Ctrl+B, Enter on its edge or by dragging the edge almost all the way
+  left. Hiding it keeps the filter and the open folders; the width and whether it is hidden are remembered.
+
 ## [0.1.0] - 2026-12-03
 
 ### Added

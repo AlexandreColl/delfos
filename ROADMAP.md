@@ -61,7 +61,7 @@ Lo hecho (✅) sale en la `v0.1.0`, junto con el grafo; lo pendiente, en la `v0.
 | ✅ | Filtro de ramas, secciones y carpetas plegables, barra con el color del carril |
 | ✅ | Tests con repositorios reales: seguimiento, gitflow, worktrees, tags, `HEAD` desacoplado y los siete casos de cambio de rama |
 | ✅ | Rutas de Windows con nombres cortos (`ALEXAN~1`) comparadas bien al detectar el worktree abierto |
-| ⬜ | Menú lateral redimensionable y plegable |
+| ✅ | Menú lateral redimensionable (arrastrando el borde o con el teclado) y plegable (botón, Ctrl+B o arrastrando hasta el borde); recuerda el ancho y si estaba oculto |
 | ⬜ | Menú contextual (clic derecho) con "Cambiar a esta rama" y "Copiar nombre" |
 | 🔬 | Checkout de un tag (deja `HEAD` desacoplado): decidir si entra en el alcance |
 

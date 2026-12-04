@@ -115,6 +115,12 @@ Un **clic** salta a su commit en el grafo y lo selecciona. Un **doble clic** (o 
 La barra de color de cada fila es la del carril de su commit en el grafo. El filtro de arriba busca en todas las
 secciones a la vez.
 
+El menú se **ensancha o estrecha** arrastrando su borde derecho (entre 180 y 560 px, dejando siempre sitio al grafo);
+doble clic en el borde vuelve al ancho por defecto. Con el foco en el borde, las flechas lo mueven (más con
+Mayús), Inicio y Fin lo llevan a los extremos e Intro lo oculta. Se **oculta y se muestra** con el botón de la barra
+de arriba, con **Ctrl+B** o arrastrando el borde casi hasta el final. Al ocultarlo se conservan el filtro y las
+carpetas abiertas, y la aplicación recuerda el ancho y si estaba oculto.
+
 ## Cómo se dibuja el grafo
 
 **1. Orden.** Los commits alcanzables desde las ramas locales, las remotas, los tags y `HEAD` se ordenan con un
