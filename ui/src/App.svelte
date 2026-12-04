@@ -5,9 +5,12 @@
   import { RowStore } from './lib/rows.svelte';
   import GraphView from './lib/GraphView.svelte';
   import Sidebar from './lib/Sidebar.svelte';
+  import { SIDEBAR, clampWidth, dragTo, keyWidth, maxWidth, parseWidth } from './lib/layout';
   import * as storage from './lib/storage';
 
   const LAST_PATH_KEY = 'delfos.lastRepo';
+  const SIDEBAR_WIDTH_KEY = 'delfos.sidebarWidth';
+  const SIDEBAR_COLLAPSED_KEY = 'delfos.sidebarCollapsed';
 
   let repo = $state<RepoSummary | null>(null);
   let store = $state<RowStore | null>(null);
@@ -18,6 +21,79 @@
   let busy = $state<string | null>(null);
   let graph = $state<ReturnType<typeof GraphView> | null>(null);
   let noticeTimer: ReturnType<typeof setTimeout> | undefined;
+
+  // Branch sidebar: its width and whether it is collapsed are remembered between sessions. The
+  // Sidebar stays mounted while collapsed, so the filter and the open folders survive.
+  let innerWidth = $state(window.innerWidth);
+  let sidebarWidth = $state(parseWidth(storage.load(SIDEBAR_WIDTH_KEY)));
+  let sidebarCollapsed = $state(storage.load(SIDEBAR_COLLAPSED_KEY) === '1');
+  let drag = $state<{ startX: number; startWidth: number; collapsed: boolean } | null>(null);
+  let sidebarToggle = $state<HTMLButtonElement | null>(null);
+  const width = $derived(clampWidth(sidebarWidth, innerWidth));
+  const sidebarHidden = $derived(drag ? drag.collapsed : sidebarCollapsed);
+
+  function setCollapsed(value: boolean) {
+    sidebarCollapsed = value;
+    storage.save(SIDEBAR_COLLAPSED_KEY, value ? '1' : '0');
+  }
+
+  function setWidth(value: number) {
+    sidebarWidth = value;
+    storage.save(SIDEBAR_WIDTH_KEY, String(value));
+  }
+
+  function onSplitterDown(e: PointerEvent) {
+    if (e.button !== 0) return;
+    e.preventDefault();
+    (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+    drag = { startX: e.clientX, startWidth: width, collapsed: false };
+  }
+
+  function onSplitterMove(e: PointerEvent) {
+    if (!drag) return;
+    const next = dragTo(drag.startWidth, e.clientX - drag.startX, innerWidth);
+    drag.collapsed = next.collapsed;
+    if (!next.collapsed) sidebarWidth = next.width;
+  }
+
+  function onSplitterUp() {
+    if (!drag) return;
+    if (drag.collapsed) {
+      // Reopening brings back the width it had before the drag.
+      sidebarWidth = drag.startWidth;
+      setCollapsed(true);
+    } else {
+      setWidth(sidebarWidth);
+    }
+    drag = null;
+  }
+
+  async function collapseFromKeyboard() {
+    setCollapsed(true);
+    // The splitter that had the focus is gone; the toolbar button brings the sidebar back.
+    await tick();
+    sidebarToggle?.focus();
+  }
+
+  function onSplitterKey(e: KeyboardEvent) {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      collapseFromKeyboard();
+      return;
+    }
+    const next = keyWidth(width, e.key, e.shiftKey, innerWidth);
+    if (next !== null) {
+      e.preventDefault();
+      setWidth(next);
+    }
+  }
+
+  /** Ctrl+B shows or hides the sidebar, as in VS Code. */
+  function onWindowKey(e: KeyboardEvent) {
+    if (!repo || !(e.ctrlKey || e.metaKey) || e.shiftKey || e.altKey || e.key.toLowerCase() !== 'b') return;
+    e.preventDefault();
+    setCollapsed(!sidebarCollapsed);
+  }
 
   function showNotice(text: string) {
     notice = text;
@@ -79,6 +155,8 @@
   start();
 </script>
 
+<svelte:window bind:innerWidth onkeydown={onWindowKey} />
+
 <main>
   <header class="toolbar">
     <div class="brand">
@@ -99,6 +177,20 @@
     </div>
 
     {#if repo}
+      <button
+        bind:this={sidebarToggle}
+        class="ghost"
+        aria-pressed={!sidebarCollapsed}
+        aria-label="Menú de ramas"
+        title={sidebarCollapsed ? 'Mostrar el menú de ramas (Ctrl+B)' : 'Ocultar el menú de ramas (Ctrl+B)'}
+        onclick={() => setCollapsed(!sidebarCollapsed)}
+      >
+        <svg viewBox="0 0 16 16" aria-hidden="true">
+          <rect x="1.75" y="2.75" width="12.5" height="10.5" rx="1.5" />
+          <path d="M6.25 2.75v10.5" />
+          {#if !sidebarCollapsed}<path class="filled" d="M2.5 3.5h3v9h-3z" />{/if}
+        </svg>
+      </button>
       <div class="repo" title={repo.path}>
         <span class="repo-name">{repo.name}</span>
         {#if repo.head}
@@ -129,9 +221,33 @@
   {/if}
 
   {#if repo && store}
-    <div class="body">
+    <div class="body" class:resizing={drag !== null}>
       {#if branches}
-        <Sidebar {branches} {busy} onjump={(row) => graph?.jumpTo(row)} {onswitch} {onopenworktree} />
+        <div class="side" class:hidden={sidebarHidden} style:width="{width}px">
+          <Sidebar {branches} {busy} onjump={(row) => graph?.jumpTo(row)} {onswitch} {onopenworktree} />
+        </div>
+        {#if !sidebarHidden || drag}
+          <!-- A focusable separator is an interactive widget in WAI-ARIA (the window splitter pattern),
+               but Svelte's a11y rules treat the separator role as non-interactive. -->
+          <!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions -->
+          <div
+            class="splitter"
+            role="separator"
+            aria-orientation="vertical"
+            aria-label="Ancho del menú de ramas"
+            aria-valuemin={SIDEBAR.min}
+            aria-valuemax={maxWidth(innerWidth)}
+            aria-valuenow={width}
+            tabindex="0"
+            title="Arrastra para cambiar el ancho, o hasta el borde para ocultarlo. Doble clic: ancho por defecto"
+            onpointerdown={onSplitterDown}
+            onpointermove={onSplitterMove}
+            onpointerup={onSplitterUp}
+            onlostpointercapture={onSplitterUp}
+            ondblclick={() => setWidth(SIDEBAR.default)}
+            onkeydown={onSplitterKey}
+          ></div>
+        {/if}
       {/if}
       {#if repo.totalRows === 0}
         <div class="empty"><p>Este repositorio todavía no tiene commits.</p></div>
@@ -250,10 +366,61 @@
     stroke-linecap: round;
     stroke-linejoin: round;
   }
+  .ghost svg .filled {
+    fill: currentColor;
+    stroke: none;
+    opacity: 0.45;
+  }
+  .ghost[aria-pressed='true'] {
+    color: var(--text-strong);
+  }
   .body {
     flex: 1;
     display: flex;
     min-height: 0;
+  }
+  .body.resizing {
+    cursor: col-resize;
+    user-select: none;
+  }
+  .side {
+    flex: none;
+    display: flex;
+    min-height: 0;
+  }
+  .side.hidden {
+    display: none;
+  }
+  /* A 7 px grab area centred on the sidebar's border; it takes no room in the layout. */
+  .splitter {
+    flex: none;
+    position: relative;
+    z-index: 1;
+    width: 7px;
+    margin: 0 -4px 0 -3px;
+    cursor: col-resize;
+    touch-action: none;
+  }
+  .splitter::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 2px;
+    width: 3px;
+    background: transparent;
+    transition: background 0.1s ease 0.15s;
+  }
+  .splitter:hover::after,
+  .resizing .splitter::after {
+    background: var(--accent);
+  }
+  .splitter:focus-visible {
+    outline: none;
+  }
+  .splitter:focus-visible::after {
+    background: var(--accent);
+    transition: none;
   }
   .notice {
     padding: 6px 16px;

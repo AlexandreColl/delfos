@@ -235,9 +235,10 @@
 </aside>
 
 <style>
+  /* The width is set by the container in App (resizable); the sidebar fills it. */
   .sidebar {
-    flex: none;
-    width: 260px;
+    flex: 1;
+    min-width: 0;
     display: flex;
     flex-direction: column;
     min-height: 0;
