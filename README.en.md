@@ -67,6 +67,9 @@ The full case, with the context, the constraints, the measured performance and w
   lost, Delfos says so and does nothing. Everything else is read-only
   ([ADR 0011](docs/adr/0011-cambiar-de-rama.md), which supersedes the read-only one,
   [ADR 0008](docs/adr/0008-solo-lectura.md)).
+- **Switching to a tag detaches `HEAD`, and no commit is ever left behind.** Before leaving a detached `HEAD`, Delfos
+  checks that every commit on it is in some branch or tag; if not, it does not switch
+  ([ADR 0012](docs/adr/0012-checkout-de-un-tag.md)).
 
 ## Getting started
 
@@ -101,7 +104,7 @@ viewing the graph does not.
 | **gitflow** | A label on the Local header when the repository uses gitflow | `gitflow.*` in `.git/config` (written by `git flow init`); otherwise a `develop` branch and the usual prefixes |
 | **Remotes** | The branches of each remote, grouped by remote (`origin`, `upstream`…). Those that already have a local branch are dimmed | `refs/remotes` |
 | **Worktrees** | Each worktree with its folder and branch, when there is more than one | `.git/worktrees` |
-| **Tags** | Tags from newest to oldest version (`v0.10` after `v0.9`), annotated or lightweight; the message of annotated ones in the tooltip | `refs/tags` |
+| **Tags** | Tags from newest to oldest version (`v0.10` after `v0.9`), annotated or lightweight; the message of annotated ones in the tooltip. When `HEAD` is detached at one, that one with ✓ | `refs/tags` |
 
 A **click** jumps to the commit in the graph and selects it. A **double click** (or Ctrl+Enter):
 
@@ -110,7 +113,10 @@ A **click** jumps to the commit in the graph and selects it. A **double click** 
   one, switches to that;
 - on a branch checked out in another worktree, or on a worktree, opens that worktree in Delfos (git does not allow the
   same branch in two places);
+- on a tag, detaches `HEAD` at its commit (`git switch --detach`), to look at that version;
 - if uncommitted changes would be lost, does not switch and lists the files.
+- if `HEAD` is detached and has commits that are in no branch or tag, does not switch: they would vanish from view.
+  Create a branch on them first (`git branch <name>`).
 
 A **right click** (or the Menu key, or Shift+F10) opens a menu with what can be done with that entry:
 
@@ -119,9 +125,10 @@ A **right click** (or the Menu key, or Shift+F10) opens a menu with what can be 
 | Local branch | Switch to it (or open the worktree that has it), Go to the commit, Copy name |
 | Remote branch | Switch to the local branch or create it, Go to the commit, Copy name (`origin/…`) |
 | Worktree | Open it, Go to the commit, Copy path, Copy branch name |
-| Tag | Go to the commit, Copy name |
+| Tag | Switch to this tag (detached HEAD), Go to the commit, Copy name |
 
-What cannot be done right now is disabled: switching to the current branch, or switching while another switch runs.
+What cannot be done right now is disabled: switching to the current branch or to the tag `HEAD` is already at, or
+switching while another switch runs.
 Arrows, Home and End move through it; Enter chooses and Escape closes it. The labels are in Spanish, like the rest of
 the interface.
 

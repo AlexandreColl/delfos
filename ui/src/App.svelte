@@ -1,11 +1,20 @@
 <script lang="ts">
   import { open } from '@tauri-apps/plugin-dialog';
   import { tick } from 'svelte';
-  import { getBranches, initialPath, openRepo, switchBranch, type Branches, type RepoSummary } from './lib/api';
+  import {
+    getBranches,
+    initialPath,
+    openRepo,
+    switchBranch,
+    type Branches,
+    type RepoSummary,
+    type SwitchKind,
+  } from './lib/api';
   import { RowStore } from './lib/rows.svelte';
   import GraphView from './lib/GraphView.svelte';
   import Sidebar from './lib/Sidebar.svelte';
   import { SIDEBAR, clampWidth, dragTo, keyWidth, maxWidth, parseWidth } from './lib/layout';
+  import { detachedTag } from './lib/sidebar';
   import * as storage from './lib/storage';
 
   const LAST_PATH_KEY = 'delfos.lastRepo';
@@ -21,6 +30,7 @@
   let busy = $state<string | null>(null);
   let graph = $state<ReturnType<typeof GraphView> | null>(null);
   let noticeTimer: ReturnType<typeof setTimeout> | undefined;
+  const headTag = $derived(branches ? detachedTag(branches) : null);
 
   // Branch sidebar: its width and whether it is collapsed are remembered between sessions. The
   // Sidebar stays mounted while collapsed, so the filter and the open folders survive.
@@ -122,14 +132,20 @@
     }
   }
 
-  async function onswitch(kind: 'local' | 'remote', name: string) {
+  async function onswitch(kind: SwitchKind, name: string) {
     if (!repo || busy) return;
     busy = name;
     error = null;
     try {
       const result = await switchBranch(kind, name);
       await load(repo.path, true);
-      showNotice(result.created ? `Rama ${result.branch} creada desde ${name}` : `Cambiado a ${result.branch}`);
+      showNotice(
+        result.detached
+          ? `HEAD desacoplado en el tag ${result.name}`
+          : result.created
+            ? `Rama ${result.name} creada desde ${name}`
+            : `Cambiado a ${result.name}`,
+      );
     } catch (e) {
       error = String(e);
     } finally {
@@ -203,7 +219,9 @@
       <div class="repo" title={repo.path}>
         <span class="repo-name">{repo.name}</span>
         {#if repo.head}
-          <span class="pill">{repo.head.branch ?? `HEAD ${repo.head.target.slice(0, 7)}`}</span>
+          <span class="pill">
+            {repo.head.branch ?? (headTag ? `HEAD en ${headTag}` : `HEAD ${repo.head.target.slice(0, 7)}`)}
+          </span>
         {/if}
         <span class="dim">{repo.totalRows.toLocaleString('es-ES')} commits</span>
       </div>

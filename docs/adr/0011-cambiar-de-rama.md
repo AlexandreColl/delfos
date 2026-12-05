@@ -57,3 +57,8 @@ ramas abiertas en otro worktree, repositorios con hooks, sparse checkout o LFS.
 Si gitoxide llega a cubrir el cambio de rama con las mismas comprobaciones que git (cambios locales, hooks, sparse
 checkout), se podría quitar la dependencia de `git` instalado. Si se pide otra operación de escritura, tendrá su propia
 ADR.
+
+## Revisiones
+
+- **2026-12-05.** Cambiar a un tag, que deja `HEAD` desacoplado, también es esta escritura, y antes de cambiar desde
+  un `HEAD` desacoplado se comprueba que no se dejan commits sin rama: ver [0012](0012-checkout-de-un-tag.md).

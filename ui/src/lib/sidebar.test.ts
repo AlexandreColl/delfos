@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Branches, LocalBranch } from './api';
-import { aheadBehind, filterBranches, groupLocal } from './sidebar';
+import { aheadBehind, detachedTag, filterBranches, groupLocal } from './sidebar';
 
 const local = (name: string, extra: Partial<LocalBranch> = {}): LocalBranch => {
   const slash = name.indexOf('/');
@@ -53,7 +53,7 @@ describe('filterBranches', () => {
       { name: 'fork', branches: [{ name: 'fork/main', short: 'main', hasLocal: false, place: null }] },
     ],
     worktrees: [{ path: 'C:\\w', name: 'w', branch: 'feature/login', current: false, main: false, place: null }],
-    tags: [{ name: 'v1.0.0', annotated: true, message: null, place: null }],
+    tags: [{ name: 'v1.0.0', annotated: true, message: null, current: false, place: null }],
   });
 
   it('matches names case-insensitively and drops empty remotes', () => {
@@ -79,5 +79,17 @@ describe('aheadBehind', () => {
   it('shows nothing without upstream or when it is gone', () => {
     expect(aheadBehind(local('x'))).toBe('');
     expect(aheadBehind(local('x', { upstream: up(1, 1, true) }))).toBe('');
+  });
+});
+
+describe('detachedTag', () => {
+  const tag = (name: string, current: boolean) => ({ name, annotated: false, message: null, current, place: null });
+  it('names the newest tag HEAD is detached at', () => {
+    const b = branches({ detached: 'abc', tags: [tag('v2', false), tag('v1.1', true), tag('v1', true)] });
+    expect(detachedTag(b)).toBe('v1.1');
+  });
+  it('is null on a branch, or detached at a commit without tags', () => {
+    expect(detachedTag(branches({ tags: [tag('v1', false)] }))).toBeNull();
+    expect(detachedTag(branches({ detached: 'abc', tags: [tag('v1', false)] }))).toBeNull();
   });
 });

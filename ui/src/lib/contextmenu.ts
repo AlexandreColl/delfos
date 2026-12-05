@@ -4,6 +4,7 @@ import type { LocalBranch, Place, RemoteBranch, TagInfo, WorktreeInfo } from './
 export type MenuAction =
   | { kind: 'switch-local'; name: string }
   | { kind: 'switch-remote'; name: string }
+  | { kind: 'switch-tag'; name: string }
   | { kind: 'open-worktree'; path: string }
   | { kind: 'jump'; row: number }
   | { kind: 'copy'; text: string };
@@ -76,8 +77,22 @@ export function worktreeMenu(w: WorktreeInfo, busy: boolean): MenuItem[] {
   return items;
 }
 
-export function tagMenu(t: TagInfo): MenuItem[] {
-  return [jumpItem(t.place), { label: 'Copiar nombre', action: { kind: 'copy', text: t.name }, separator: true }];
+/** What a double click on a tag does: detach `HEAD` at it (ADR 0012). Nothing when `HEAD` is already there. */
+export function primaryTag(t: TagInfo): MenuAction | null {
+  return t.current ? null : { kind: 'switch-tag', name: t.name };
+}
+
+export function tagMenu(t: TagInfo, busy: boolean): MenuItem[] {
+  const primary = primaryTag(t);
+  return [
+    {
+      label: primary ? 'Cambiar a este tag (HEAD desacoplado)' : 'HEAD está en este tag',
+      action: primary ?? { kind: 'switch-tag', name: t.name },
+      disabled: !primary || busy,
+    },
+    jumpItem(t.place),
+    { label: 'Copiar nombre', action: { kind: 'copy', text: t.name }, separator: true },
+  ];
 }
 
 /**

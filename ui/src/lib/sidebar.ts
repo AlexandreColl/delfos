@@ -47,3 +47,12 @@ export function aheadBehind(branch: LocalBranch): string {
   if (!up || up.gone) return '';
   return [up.ahead > 0 ? `↑${up.ahead}` : '', up.behind > 0 ? `↓${up.behind}` : ''].filter(Boolean).join(' ');
 }
+
+/**
+ * The tag a detached `HEAD` sits on, to say «HEAD desacoplado en v1.0.0» instead of a bare commit id.
+ * With several tags on that commit, the newest version (tags come sorted newest first).
+ */
+export function detachedTag(branches: Branches): string | null {
+  if (!branches.detached) return null;
+  return branches.tags.find((t) => t.current)?.name ?? null;
+}

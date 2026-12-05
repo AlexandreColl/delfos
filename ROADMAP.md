@@ -63,7 +63,7 @@ Lo hecho (✅) sale en la `v0.1.0`, junto con el grafo; lo pendiente, en la `v0.
 | ✅ | Rutas de Windows con nombres cortos (`ALEXAN~1`) comparadas bien al detectar el worktree abierto |
 | ✅ | Menú lateral redimensionable (arrastrando el borde o con el teclado) y plegable (botón, Ctrl+B o arrastrando hasta el borde); recuerda el ancho y si estaba oculto |
 | ✅ | Menú contextual (clic derecho, tecla de menú o Mayús+F10) en ramas, remotas, worktrees y tags: cambiar de rama o abrir el worktree, ir al commit y copiar el nombre o la ruta |
-| 🔬 | Checkout de un tag (deja `HEAD` desacoplado): decidir si entra en el alcance |
+| ✅ | Cambiar a un tag (doble clic, Ctrl+Enter o menú contextual), que deja `HEAD` desacoplado; nunca se sale de un `HEAD` desacoplado con commits sin rama ([ADR 0012](docs/adr/0012-checkout-de-un-tag.md)) |
 
 ## Fase 3 · v0.3.0 — Detalle del commit
 

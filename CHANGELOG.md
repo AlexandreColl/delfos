@@ -16,6 +16,12 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y
   that has it, create the local branch of a remote one, go to the commit, and copy a branch, tag or worktree name or
   path. Unavailable actions are disabled (the current branch, or while a switch runs); arrows, Home, End, Enter and
   Escape work in it, it flips to stay inside the window, and the entry it belongs to stays highlighted.
+- Switch to a tag from the sidebar (double click, Ctrl+Enter or the context menu), which leaves `HEAD` detached at its
+  commit: `git switch --detach refs/tags/<tag>`, never forced. The sidebar and the toolbar say which tag a detached
+  `HEAD` is at, and that tag is marked as the current one (ADR 0012).
+- Leaving a detached `HEAD`, for a tag or a branch, is refused while it has commits that no branch, remote branch or
+  tag reaches, since they would vanish from the graph (git only warns). The message says how many there are and to
+  create a branch on them first.
 
 ## [0.1.0] - 2026-12-03
 

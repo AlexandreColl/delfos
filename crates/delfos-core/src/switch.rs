@@ -1,8 +1,10 @@
-//! Switching branches: the only operation of Delfos that writes to a repository (ADR 0011).
+//! Switching to a branch or a tag: the only operation of Delfos that writes to a repository (ADR 0011
+//! and 0012).
 //!
 //! Reading uses gitoxide, but the switch itself runs `git switch`: it updates the working tree,
 //! respects hooks, sparse checkouts and LFS, and refuses to overwrite local changes. Delfos never
-//! passes `--force`, `--discard-changes` or `--merge`.
+//! passes `--force`, `--discard-changes` or `--merge`, and never leaves the commits of a detached
+//! `HEAD` behind without a branch.
 
 use std::path::Path;
 
@@ -19,6 +21,8 @@ pub enum SwitchTarget<'a> {
     /// A remote-tracking branch, by short name (`origin/feature/login`). Switches to the local branch
     /// with the same name if there is one, otherwise creates it tracking the remote one.
     Remote(&'a str),
+    /// A tag, by short name (`v1.0.0`). Leaves `HEAD` detached at its commit.
+    Tag(&'a str),
 }
 
 #[derive(Debug, thiserror::Error, PartialEq, Eq)]
@@ -29,31 +33,51 @@ pub enum SwitchError {
     Bare,
     #[error("la rama {0} no existe")]
     NotFound(String),
+    #[error("el tag {0} no existe")]
+    TagNotFound(String),
     #[error("la rama {branch} está abierta en otro worktree: {path}")]
     InOtherWorktree { branch: String, path: String },
     #[error("tienes cambios sin guardar que se perderían al cambiar de rama: {}", .0.join(", "))]
     LocalChanges(Vec<String>),
+    /// `HEAD` is detached and has this many commits that no branch or tag reaches.
+    #[error("{}", unreferenced_message(*.0))]
+    WouldLeaveCommits(usize),
     #[error("no se encontró git; hace falta tenerlo instalado para cambiar de rama")]
     GitNotFound,
     #[error("git no pudo cambiar de rama: {0}")]
     Git(String),
 }
 
+fn unreferenced_message(count: usize) -> String {
+    let commits = if count == 1 {
+        "1 commit que no está".to_owned()
+    } else {
+        format!("{count} commits que no están")
+    };
+    format!(
+        "HEAD está desacoplado y tiene {commits} en ninguna rama ni tag: dejarías de verlos al cambiar. \
+         Crea antes una rama en HEAD (git branch <nombre>)"
+    )
+}
+
 /// What happened.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Switched {
-    /// Local branch checked out now.
-    pub branch: String,
+    /// Local branch checked out now, or the tag `HEAD` is detached at.
+    pub name: String,
     /// A new local branch was created to track the remote one.
     pub created: bool,
+    /// `HEAD` is detached at the tag `name`.
+    pub detached: bool,
 }
 
 /// Switches the worktree containing `path` to `target`.
 ///
 /// # Errors
 ///
-/// If the branch does not exist, is checked out in another worktree, local changes would be
-/// overwritten, or `git` is missing or fails.
+/// If the branch or tag does not exist, the branch is checked out in another worktree, a detached
+/// `HEAD` would leave commits behind, local changes would be overwritten, or `git` is missing or
+/// fails.
 pub fn switch_branch(path: impl AsRef<Path>, target: SwitchTarget<'_>) -> Result<Switched, SwitchError> {
     let repo = gix::discover(path.as_ref()).map_err(|e| SwitchError::Discover(e.to_string()))?;
     let workdir = repo.workdir().ok_or(SwitchError::Bare)?.to_path_buf();
@@ -80,6 +104,7 @@ pub fn switch_branch(path: impl AsRef<Path>, target: SwitchTarget<'_>) -> Result
                 (short, Some(name.to_owned()))
             }
         }
+        SwitchTarget::Tag(tag) => return switch_to_tag(&repo, &workdir, tag),
     };
 
     if create_from.is_none()
@@ -87,6 +112,7 @@ pub fn switch_branch(path: impl AsRef<Path>, target: SwitchTarget<'_>) -> Result
     {
         return Err(SwitchError::InOtherWorktree { branch, path });
     }
+    guard_detached_head(&repo)?;
 
     let mut args = vec!["switch".to_owned()];
     match &create_from {
@@ -100,9 +126,75 @@ pub fn switch_branch(path: impl AsRef<Path>, target: SwitchTarget<'_>) -> Result
     }
     run_git(&workdir, &args)?;
     Ok(Switched {
-        branch,
+        name: branch,
         created: create_from.is_some(),
+        detached: false,
     })
+}
+
+/// Detaches `HEAD` at the commit of `tag` (ADR 0012).
+fn switch_to_tag(repo: &gix::Repository, workdir: &Path, tag: &str) -> Result<Switched, SwitchError> {
+    let full = format!("refs/tags/{tag}");
+    if !matches!(repo.try_find_reference(full.as_str()), Ok(Some(_))) {
+        return Err(SwitchError::TagNotFound(tag.to_owned()));
+    }
+    guard_detached_head(repo)?;
+    // The full name, so git never takes it for a branch with the same name.
+    run_git(workdir, &["switch".into(), "--detach".into(), full])?;
+    Ok(Switched {
+        name: tag.to_owned(),
+        created: false,
+        detached: true,
+    })
+}
+
+/// Refuses to switch away from a detached `HEAD` that has commits no reference reaches: git would
+/// only warn and leave them behind, out of the graph (ADR 0012).
+fn guard_detached_head(repo: &gix::Repository) -> Result<(), SwitchError> {
+    match unreferenced_commits(repo) {
+        Ok(0) => Ok(()),
+        Ok(count) => Err(SwitchError::WouldLeaveCommits(count)),
+        Err(e) => Err(SwitchError::Git(format!(
+            "no se pudo comprobar si HEAD desacoplado tiene commits sin rama: {e}"
+        ))),
+    }
+}
+
+type BoxError = Box<dyn std::error::Error + Send + Sync>;
+
+/// Commits reachable from a detached `HEAD` but from no branch, remote branch or tag, the references
+/// the graph is drawn from (so `refs/stash` does not count). Zero when `HEAD` is on a branch or unborn.
+fn unreferenced_commits(repo: &gix::Repository) -> Result<usize, BoxError> {
+    if repo.head_name()?.is_some() {
+        return Ok(0);
+    }
+    let Ok(head) = repo.head_id().map(gix::Id::detach) else {
+        return Ok(0);
+    };
+    let mut tips = Vec::new();
+    for mut reference in repo.references()?.all()?.flatten() {
+        if !matches!(
+            reference.name().category(),
+            Some(Category::LocalBranch | Category::RemoteBranch | Category::Tag)
+        ) {
+            continue;
+        }
+        // References to trees or blobs hold no commits.
+        let Ok(commit) = reference.peel_to_commit() else {
+            continue;
+        };
+        if commit.id == head {
+            // The usual case: `HEAD` sits right on a tag or a branch.
+            return Ok(0);
+        }
+        tips.push(commit.id);
+    }
+    let mut count = 0;
+    for info in repo.rev_walk([head]).with_hidden(tips).all()? {
+        info?;
+        count += 1;
+    }
+    Ok(count)
 }
 
 /// Local branch names and (remote-tracking full short name, name without the remote).
@@ -215,6 +307,20 @@ mod tests {
                       \tnotes.txt\n\
                       Please move or remove them before you switch branches.\nAborting\n";
         assert_eq!(overwritten_files(stderr), ["src/a.rs", "README.md", "notes.txt"]);
+    }
+
+    #[test]
+    fn says_how_many_commits_would_be_left_behind() {
+        assert!(
+            SwitchError::WouldLeaveCommits(1)
+                .to_string()
+                .contains("1 commit que no está en ninguna")
+        );
+        assert!(
+            SwitchError::WouldLeaveCommits(3)
+                .to_string()
+                .contains("3 commits que no están en ninguna")
+        );
     }
 
     #[test]
