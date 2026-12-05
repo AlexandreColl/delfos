@@ -1,10 +1,11 @@
 <script lang="ts">
   import { SvelteSet } from 'svelte/reactivity';
-  import type { Branches, LocalBranch, Place } from './api';
+  import type { Branches, LocalBranch, Place, SwitchKind, TagInfo } from './api';
   import ContextMenu from './ContextMenu.svelte';
   import {
     localMenu,
     primaryLocal,
+    primaryTag,
     remoteMenu,
     tagMenu,
     worktreeMenu,
@@ -12,7 +13,7 @@
     type MenuItem,
   } from './contextmenu';
   import { laneColor } from './palette';
-  import { aheadBehind, filterBranches, groupLocal } from './sidebar';
+  import { aheadBehind, detachedTag, filterBranches, groupLocal } from './sidebar';
 
   let {
     branches,
@@ -23,10 +24,10 @@
     oncopy,
   }: {
     branches: Branches;
-    /** Name of the branch being checked out, while git runs. */
+    /** Name of the branch or tag being checked out, while git runs. */
     busy: string | null;
     onjump: (row: number) => void;
-    onswitch: (kind: 'local' | 'remote', name: string) => void;
+    onswitch: (kind: SwitchKind, name: string) => void;
     onopenworktree: (path: string) => void;
     oncopy: (text: string) => void;
   } = $props();
@@ -36,6 +37,7 @@
   const view = $derived(filterBranches(branches, query));
   const localItems = $derived(groupLocal(view.local));
   const remoteCount = $derived(view.remotes.reduce((n, g) => n + g.branches.length, 0));
+  const headTag = $derived(detachedTag(branches));
   const flowLabel = $derived(
     branches.flow.source === 'config'
       ? 'gitflow'
@@ -61,6 +63,8 @@
         return onswitch('local', action.name);
       case 'switch-remote':
         return onswitch('remote', action.name);
+      case 'switch-tag':
+        return onswitch('tag', action.name);
       case 'open-worktree':
         return onopenworktree(action.path);
       case 'jump':
@@ -72,6 +76,11 @@
 
   function activateLocal(b: LocalBranch) {
     const action = primaryLocal(b);
+    if (action) run(action);
+  }
+
+  function activateTag(t: TagInfo) {
+    const action = primaryTag(t);
     if (action) run(action);
   }
 
@@ -121,6 +130,15 @@
     if (b.current) lines.push('Rama actual');
     else if (b.worktree) lines.push(`Abierta en otro worktree: ${b.worktree}`, 'Doble clic para abrir ese worktree');
     else lines.push('Doble clic (o Ctrl+Enter) para cambiar a esta rama');
+    return lines.join('\n');
+  }
+
+  function tagTitle(t: TagInfo): string {
+    const lines = [t.name, t.annotated ? 'Anotado' : 'Ligero'];
+    if (t.message) lines.push(t.message);
+    lines.push(
+      t.current ? 'HEAD está en este tag' : 'Doble clic (o Ctrl+Enter) para cambiar a este tag (HEAD desacoplado)',
+    );
     return lines.join('\n');
   }
 </script>
@@ -193,9 +211,16 @@
 
   <div class="scroll">
     {#if branches.detached}
-      <div class="item current static" title="HEAD apunta a un commit, no a una rama">
+      <div
+        class="item current static"
+        title={headTag
+          ? `HEAD apunta al commit del tag ${headTag} (${branches.detached.slice(0, 7)}), no a una rama`
+          : 'HEAD apunta a un commit, no a una rama'}
+      >
         {@render icon('detached')}
-        <span class="name">HEAD desacoplado ({branches.detached.slice(0, 7)})</span>
+        <span class="name">
+          {headTag ? `HEAD desacoplado en ${headTag}` : `HEAD desacoplado (${branches.detached.slice(0, 7)})`}
+        </span>
       </div>
     {/if}
 
@@ -283,13 +308,17 @@
       {#each view.tags as t (t.name)}
         <button
           class="item"
+          class:current={t.current}
+          class:busy={busy === t.name}
           class:menu-open={menu?.key === `tag:${t.name}`}
           style:--c={t.place ? laneColor(t.place.color) : 'transparent'}
-          title={[t.name, t.annotated ? 'Anotado' : 'Ligero', t.message].filter(Boolean).join('\n')}
+          title={tagTitle(t)}
           onclick={() => jump(t.place)}
-          oncontextmenu={(e) => openMenu(e, `tag:${t.name}`, t.name, tagMenu(t))}
+          ondblclick={() => activateTag(t)}
+          onkeydown={(e) => onKey(e, () => activateTag(t))}
+          oncontextmenu={(e) => openMenu(e, `tag:${t.name}`, t.name, tagMenu(t, busy !== null))}
         >
-          {@render icon('tag')}
+          {@render icon(t.current ? 'check' : 'tag')}
           <span class="name">{t.name}</span>
           <span class="meta">{t.annotated ? 'anotado' : 'ligero'}</span>
         </button>

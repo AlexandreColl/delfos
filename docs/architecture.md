@@ -15,7 +15,7 @@ mal. Delfos es solo la vista central: abrir un repositorio, ver sus ramas y camb
 
 | Restricción | Consecuencia |
 |---|---|
-| Ver ramas y cambiar de una a otra, nada más | Todo es de solo lectura salvo cambiar de rama, que hace `git switch` sin forzar nunca ([ADR 0011](adr/0011-cambiar-de-rama.md)) |
+| Ver ramas y cambiar de una a otra, nada más | Todo es de solo lectura salvo cambiar de rama o a un tag, que hace `git switch` sin forzar nunca ([ADR 0011](adr/0011-cambiar-de-rama.md), [ADR 0012](adr/0012-checkout-de-un-tag.md)) |
 | Repositorios de cientos de miles de commits | Leer y calcular en código nativo; nunca serializar ni pintar el historial entero ([ADR 0006](adr/0006-ventanas-de-filas.md)) |
 | Que se vea tan bien como GitKraken | Interfaz en HTML y CSS, donde el texto nítido, las etiquetas y los temas cuestan poco ([ADR 0002](adr/0002-tauri-con-nucleo-en-rust.md)) |
 | Windows primero, sin cerrar la puerta a Linux y macOS | Tauri y Rust compilan en los tres; el instalador de Windows es el único que se publica de momento |
@@ -66,13 +66,17 @@ flowchart LR
 
 ### Cambiar de rama, paso a paso
 
-1. Doble clic en una rama del menú: la UI llama a `switch_branch(tipo, nombre)`.
-2. `switch.rs` abre el repositorio, comprueba que la rama existe (un nombre nunca llega a git como opción) y que no
-   está abierta en otro worktree.
-3. Lanza `git switch <rama>`, o `git switch --create <rama> --track <remoto>/<rama>` para una remota sin rama local,
-   con mensajes en inglés y sin poder pedir contraseñas. Nunca con `--force`.
-4. Si git se niega porque se perderían cambios, devuelve los ficheros afectados y la UI los muestra; nada ha cambiado.
-5. Si sale bien, la UI vuelve a abrir el repositorio y salta a la fila del nuevo `HEAD`.
+1. Doble clic en una rama o un tag del menú: la UI llama a `switch_branch(tipo, nombre)`, con tipo `local`, `remote`
+   o `tag`.
+2. `switch.rs` abre el repositorio, comprueba que la rama o el tag existe (un nombre nunca llega a git como opción) y
+   que la rama no está abierta en otro worktree.
+3. Si `HEAD` está desacoplado, cuenta sus commits a los que no llega ninguna rama, remota o tag. Si hay alguno, no
+   sigue: dejarían de verse en el grafo ([ADR 0012](adr/0012-checkout-de-un-tag.md)).
+4. Lanza `git switch <rama>`, `git switch --create <rama> --track <remoto>/<rama>` para una remota sin rama local, o
+   `git switch --detach refs/tags/<tag>` para un tag, con mensajes en inglés y sin poder pedir contraseñas. Nunca con
+   `--force`.
+5. Si git se niega porque se perderían cambios, devuelve los ficheros afectados y la UI los muestra; nada ha cambiado.
+6. Si sale bien, la UI vuelve a abrir el repositorio y salta a la fila del nuevo `HEAD`.
 
 ## 3. Decisiones
 
@@ -89,6 +93,7 @@ flowchart LR
 | [0009](adr/0009-calidad-de-ingenieria.md) | Calidad de ingeniería y entrega | Lint estricto, tests del layout y CI en Windows desde el primer commit |
 | [0010](adr/0010-pnpm-como-gestor-de-paquetes.md) | pnpm como gestor de paquetes de la UI | `node_modules` estricto y sin scripts de instalación sin permiso |
 | [0011](adr/0011-cambiar-de-rama.md) | Cambiar de rama es la única escritura, y la hace `git switch` | Las garantías de git, sin reimplementarlas; nunca se fuerza |
+| [0012](adr/0012-checkout-de-un-tag.md) | Cambiar a un tag deja `HEAD` desacoplado, y nunca se dejan commits atrás | git solo avisa al abandonar commits; Delfos no los deja atrás |
 
 ## 4. Atributos de calidad
 
@@ -96,8 +101,8 @@ flowchart LR
 |---|---|---|
 | **Rendimiento** | Lectura y layout en Rust (release con LTO); virtualización; canvas del tamaño de la ventana | `examples/load.rs`: 50.000 commits en ~0,7 s |
 | **Corrección del grafo** | Orden topológico garantizado por el núcleo; layout puro | Tests unitarios del orden y del layout, y de carga sobre repositorios reales creados con `git` |
-| **Seguridad de los datos** | Cambiar de rama solo con `git switch`, sin `--force` ni stash; el núcleo comprueba que la rama existe y no está en otro worktree antes de lanzar git | Tests sobre repositorios reales: cambios que chocan, cambios que se conservan, rama en otro worktree, rama remota que crea la local |
-| **Seguridad** | Una sola escritura, acotada (ADR 0011); CSP estricta en la WebView; permisos de Tauri mínimos (`core:default` y abrir el diálogo); `unsafe` prohibido | Revisión de `capabilities/default.json` y de los comandos en cada PR |
+| **Seguridad de los datos** | Cambiar de rama o a un tag solo con `git switch`, sin `--force` ni stash; el núcleo comprueba que la rama o el tag existe y que la rama no está en otro worktree antes de lanzar git, y no sale de un `HEAD` desacoplado con commits sin rama | Tests sobre repositorios reales: cambios que chocan, cambios que se conservan, rama en otro worktree, rama remota que crea la local, tags anotados y ligeros, tag con el nombre de una rama, commits sin rama |
+| **Seguridad** | Una sola escritura, acotada (ADR 0011 y 0012); CSP estricta en la WebView; permisos de Tauri mínimos (`core:default` y abrir el diálogo); `unsafe` prohibido | Revisión de `capabilities/default.json` y de los comandos en cada PR |
 | **Mantenibilidad** | Núcleo sin UI; lógica de la UI en módulos `.ts` con tests; ADR por decisión | clippy `pedantic`, ESLint, svelte-check y tests en la CI |
 | **Portabilidad** | Tauri y gitoxide son multiplataforma; la única API de Windows (no abrir una consola al lanzar `git`) va tras `cfg(windows)` | La CI compila la UI en Linux; los builds de Linux y macOS están en la Fase 6 del roadmap |
 
@@ -131,6 +136,6 @@ son lineales en el número de commits por el número de carriles activos, que en
 - No hay panel de detalle ni ficheros cambiados: es la Fase 3 del [roadmap](../ROADMAP.md).
 - No se actualiza sola cuando el repositorio cambia; hay un botón de recargar (Fase 5).
 - Los stashes y las notas no se muestran.
-- La única operación es cambiar de rama: no hay fetch, ni crear o borrar ramas, ni checkout de un tag.
+- La única operación es cambiar de rama o a un tag: no hay fetch, ni crear o borrar ramas.
 - La fecha relativa y la interfaz están solo en castellano.
 - Solo se publica el instalador de Windows.

@@ -100,6 +100,8 @@ export interface TagInfo {
   name: string;
   annotated: boolean;
   message: string | null;
+  /** `HEAD` is detached at the commit of this tag. */
+  current: boolean;
   place: Place | null;
 }
 
@@ -113,13 +115,16 @@ export interface Branches {
 }
 
 export interface Switched {
-  branch: string;
+  /** Branch checked out now, or the tag `HEAD` is detached at. */
+  name: string;
   created: boolean;
+  detached: boolean;
 }
+
+export type SwitchKind = 'local' | 'remote' | 'tag';
 
 export const openRepo = (path: string) => invoke<RepoSummary>('open_repo', { path });
 export const getRows = (start: number, count: number) => invoke<Row[]>('get_rows', { start, count });
 export const getBranches = () => invoke<Branches>('get_branches');
-export const switchBranch = (kind: 'local' | 'remote', name: string) =>
-  invoke<Switched>('switch_branch', { kind, name });
+export const switchBranch = (kind: SwitchKind, name: string) => invoke<Switched>('switch_branch', { kind, name });
 export const initialPath = () => invoke<string | null>('initial_path');

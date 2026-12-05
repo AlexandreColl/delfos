@@ -129,6 +129,8 @@ pub struct TagInfo {
     pub annotated: bool,
     /// First line of the message of an annotated tag.
     pub message: Option<String>,
+    /// `HEAD` is detached at the commit of this tag.
+    pub current: bool,
     pub place: Option<Place>,
     #[serde(skip)]
     pub target: String,
@@ -467,6 +469,7 @@ fn read_tag(repo: &gix::Repository, reference: &mut gix::Reference<'_>, name: St
         name,
         annotated: tag_object.is_some(),
         message,
+        current: false,
         place: None,
         target: commit.id().to_string(),
     })
@@ -542,6 +545,9 @@ pub(crate) fn read(repo: &gix::Repository) -> Branches {
 
     // Newest versions first.
     tags.sort_by(|a, b| natural_cmp(&b.name, &a.name));
+    for tag in &mut tags {
+        tag.current = detached.as_deref() == Some(tag.target.as_str());
+    }
 
     Branches {
         detached,

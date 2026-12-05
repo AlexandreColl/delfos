@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import type { LocalBranch } from './api';
+import type { LocalBranch, TagInfo } from './api';
 import {
   localMenu,
   nextEnabled,
   placeMenu,
   primaryLocal,
+  primaryTag,
   remoteMenu,
   tagMenu,
   worktreeMenu,
@@ -90,9 +91,34 @@ describe('worktreeMenu', () => {
 });
 
 describe('tagMenu', () => {
-  it('jumps and copies, but never checks out', () => {
-    const items = tagMenu({ name: 'v1.0.0', annotated: true, message: null, place: { row: 3, color: 1 } });
-    expect(items.map((i) => i.action.kind)).toEqual(['jump', 'copy']);
+  const tag = (current: boolean): TagInfo => ({
+    name: 'v1.0.0',
+    annotated: true,
+    message: null,
+    current,
+    place: { row: 3, color: 1 },
+  });
+
+  it('checks out the tag with a detached HEAD, jumps and copies', () => {
+    const items = tagMenu(tag(false), false);
+    expect(summary(items)).toEqual(['Cambiar a este tag (HEAD desacoplado)', 'Ir al commit', 'Copiar nombre']);
+    expect(items[0].action).toEqual({ kind: 'switch-tag', name: 'v1.0.0' });
+    expect(items[1].action).toEqual({ kind: 'jump', row: 3 });
+  });
+
+  it('cannot check out the tag HEAD is at, nor while another switch runs', () => {
+    expect(summary(tagMenu(tag(true), false))[0]).toBe('HEAD está en este tag (off)');
+    expect(tagMenu(tag(false), true)[0].disabled).toBe(true);
+  });
+});
+
+describe('primaryTag', () => {
+  it('detaches HEAD at the tag, or does nothing when it is already there', () => {
+    expect(primaryTag({ name: 'v1', annotated: false, message: null, current: false, place: null })).toEqual({
+      kind: 'switch-tag',
+      name: 'v1',
+    });
+    expect(primaryTag({ name: 'v1', annotated: false, message: null, current: true, place: null })).toBeNull();
   });
 });
 

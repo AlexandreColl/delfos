@@ -174,13 +174,18 @@ fn tags_annotated_lightweight_and_by_version() {
 fn detached_head_and_places() {
     let r = repo();
     let first = git(&r.path, &["rev-parse", "HEAD"]);
+    git(&r.path, &["tag", "v1"]);
     commit_file(&r.path, "a.txt", "a", "second");
+    git(&r.path, &["tag", "v2"]);
     git(&r.path, &["switch", "-q", "--detach", &first]);
 
     let history = load(&r.path).unwrap();
     let b = &history.branches;
     assert_eq!(b.detached.as_deref(), Some(first.as_str()));
     assert!(b.local.iter().all(|l| !l.current));
+    // The tag HEAD is detached at is the current one.
+    let current: Vec<(&str, bool)> = b.tags.iter().map(|t| (t.name.as_str(), t.current)).collect();
+    assert_eq!(current, [("v2", false), ("v1", true)]);
 
     // Every entry knows its row in the graph: main is the newest commit, HEAD the first one.
     let main = b.local.iter().find(|l| l.name == "main").unwrap();

@@ -17,8 +17,9 @@ fn switches_to_a_local_branch() {
     assert_eq!(
         result,
         Switched {
-            branch: "feature/a".into(),
-            created: false
+            name: "feature/a".into(),
+            created: false,
+            detached: false
         }
     );
     assert_eq!(head(&r.path), "feature/a");
@@ -35,8 +36,9 @@ fn remote_branch_creates_a_tracking_branch() {
     assert_eq!(
         result,
         Switched {
-            branch: "feature/r".into(),
-            created: true
+            name: "feature/r".into(),
+            created: true,
+            detached: false
         }
     );
     assert_eq!(head(&r.path), "feature/r");
@@ -57,8 +59,9 @@ fn remote_branch_with_a_local_one_switches_to_the_local_one() {
     assert_eq!(
         result,
         Switched {
-            branch: "dev".into(),
-            created: false
+            name: "dev".into(),
+            created: false,
+            detached: false
         }
     );
     assert_eq!(head(&r.path), "dev");
@@ -117,4 +120,119 @@ fn unknown_branches_are_rejected_before_running_git() {
         switch_branch(&r.path, SwitchTarget::Remote("origin/nope")),
         Err(SwitchError::NotFound("origin/nope".into()))
     );
+}
+
+fn head_commit(dir: &std::path::Path) -> String {
+    git(dir, &["rev-parse", "HEAD"])
+}
+
+fn is_detached(dir: &std::path::Path) -> bool {
+    git(dir, &["rev-parse", "--symbolic-full-name", "HEAD"]) == "HEAD"
+}
+
+#[test]
+fn switches_to_annotated_and_lightweight_tags() {
+    let r = repo();
+    let first = head_commit(&r.path);
+    git(&r.path, &["tag", "-a", "v1", "-m", "one"]);
+    let second = commit(&r.path, "second");
+    git(&r.path, &["tag", "v2"]);
+
+    let result = switch_branch(&r.path, SwitchTarget::Tag("v1")).unwrap();
+    assert_eq!(
+        result,
+        Switched {
+            name: "v1".into(),
+            created: false,
+            detached: true
+        }
+    );
+    assert!(is_detached(&r.path));
+    assert_eq!(head_commit(&r.path), first);
+
+    // From one tag to another, and back to a branch: nothing is left behind.
+    switch_branch(&r.path, SwitchTarget::Tag("v2")).unwrap();
+    assert_eq!(head_commit(&r.path), second);
+    switch_branch(&r.path, SwitchTarget::Local("main")).unwrap();
+    assert_eq!(head(&r.path), "main");
+}
+
+#[test]
+fn a_tag_named_like_a_branch_checks_out_the_tag() {
+    let r = repo();
+    let first = head_commit(&r.path);
+    git(&r.path, &["tag", "same"]);
+    commit(&r.path, "second");
+    git(&r.path, &["branch", "-q", "same"]);
+
+    switch_branch(&r.path, SwitchTarget::Tag("same")).unwrap();
+    assert!(is_detached(&r.path));
+    assert_eq!(head_commit(&r.path), first);
+}
+
+#[test]
+fn unknown_tags_are_rejected_before_running_git() {
+    let r = repo();
+    assert_eq!(
+        switch_branch(&r.path, SwitchTarget::Tag("--orphan")),
+        Err(SwitchError::TagNotFound("--orphan".into()))
+    );
+    // A branch is not a tag.
+    assert_eq!(
+        switch_branch(&r.path, SwitchTarget::Tag("main")),
+        Err(SwitchError::TagNotFound("main".into()))
+    );
+    assert_eq!(head(&r.path), "main");
+}
+
+#[test]
+fn keeps_local_changes_when_switching_to_a_tag() {
+    let r = repo();
+    commit_file(&r.path, "a.txt", "old version", "a");
+    git(&r.path, &["tag", "v1"]);
+    commit_file(&r.path, "a.txt", "new version", "a again");
+    std::fs::write(r.path.join("a.txt"), "unsaved work").unwrap();
+
+    let err = switch_branch(&r.path, SwitchTarget::Tag("v1")).unwrap_err();
+    assert_eq!(err, SwitchError::LocalChanges(vec!["a.txt".into()]));
+    assert_eq!(head(&r.path), "main");
+    assert_eq!(std::fs::read_to_string(r.path.join("a.txt")).unwrap(), "unsaved work");
+}
+
+#[test]
+fn never_leaves_the_commits_of_a_detached_head_behind() {
+    let r = repo();
+    git(&r.path, &["tag", "v1"]);
+    switch_branch(&r.path, SwitchTarget::Tag("v1")).unwrap();
+    commit(&r.path, "work 1");
+    let tip = commit(&r.path, "work 2");
+
+    let err = switch_branch(&r.path, SwitchTarget::Local("main")).unwrap_err();
+    assert_eq!(err, SwitchError::WouldLeaveCommits(2));
+    assert!(
+        err.to_string()
+            .contains("2 commits que no están en ninguna rama ni tag")
+    );
+    assert_eq!(
+        switch_branch(&r.path, SwitchTarget::Tag("v1")),
+        Err(SwitchError::WouldLeaveCommits(2))
+    );
+    assert_eq!(head_commit(&r.path), tip);
+
+    // Once a branch holds them, switching is allowed again.
+    git(&r.path, &["branch", "-q", "rescued"]);
+    switch_branch(&r.path, SwitchTarget::Local("main")).unwrap();
+    assert_eq!(head(&r.path), "main");
+}
+
+#[test]
+fn a_detached_head_inside_a_branch_can_leave() {
+    let r = repo();
+    let first = head_commit(&r.path);
+    commit(&r.path, "second");
+    git(&r.path, &["switch", "-q", "--detach", &first]);
+
+    // `HEAD` is on no tip, but `main` contains it.
+    switch_branch(&r.path, SwitchTarget::Local("main")).unwrap();
+    assert_eq!(head(&r.path), "main");
 }
