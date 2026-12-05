@@ -137,6 +137,15 @@
     }
   }
 
+  async function oncopy(text: string) {
+    try {
+      await navigator.clipboard.writeText(text);
+      showNotice(`Copiado: ${text}`);
+    } catch (e) {
+      error = `No se ha podido copiar al portapapeles: ${e}`;
+    }
+  }
+
   async function onopenworktree(path: string) {
     await load(path, true);
     if (!error) showNotice(`Abierto el worktree ${path}`);
@@ -224,7 +233,7 @@
     <div class="body" class:resizing={drag !== null}>
       {#if branches}
         <div class="side" class:hidden={sidebarHidden} style:width="{width}px">
-          <Sidebar {branches} {busy} onjump={(row) => graph?.jumpTo(row)} {onswitch} {onopenworktree} />
+          <Sidebar {branches} {busy} onjump={(row) => graph?.jumpTo(row)} {onswitch} {onopenworktree} {oncopy} />
         </div>
         {#if !sidebarHidden || drag}
           <!-- A focusable separator is an interactive widget in WAI-ARIA (the window splitter pattern),

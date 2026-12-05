@@ -112,6 +112,18 @@ Un **clic** salta a su commit en el grafo y lo selecciona. Un **doble clic** (o 
   rama en dos sitios);
 - si hay cambios sin guardar que se perderían, no cambia y dice qué ficheros son.
 
+Con **clic derecho** (o la tecla de menú, o Mayús+F10) sale un menú con lo que se puede hacer con esa entrada:
+
+| Entrada | Opciones |
+|---|---|
+| Rama local | Cambiar a esta rama (o abrir el worktree donde está), Ir al commit, Copiar nombre |
+| Rama remota | Cambiar a la rama local o crearla, Ir al commit, Copiar nombre (`origin/…`) |
+| Worktree | Abrir este worktree, Ir al commit, Copiar ruta, Copiar nombre de la rama |
+| Tag | Ir al commit, Copiar nombre |
+
+Lo que no se puede hacer en ese momento sale desactivado: cambiar a la rama actual, o cambiar mientras otro cambio
+está en curso. Se recorre con las flechas, Inicio y Fin; Intro elige y Escape lo cierra.
+
 La barra de color de cada fila es la del carril de su commit en el grafo. El filtro de arriba busca en todas las
 secciones a la vez.
 

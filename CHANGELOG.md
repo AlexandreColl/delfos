@@ -12,6 +12,10 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y
   following the WAI-ARIA window splitter pattern.
 - Hide and show the sidebar with a toolbar button, Ctrl+B, Enter on its edge or by dragging the edge almost all the way
   left. Hiding it keeps the filter and the open folders; the width and whether it is hidden are remembered.
+- Context menu on sidebar entries (right click, the Menu key or Shift+F10): switch to a branch or open the worktree
+  that has it, create the local branch of a remote one, go to the commit, and copy a branch, tag or worktree name or
+  path. Unavailable actions are disabled (the current branch, or while a switch runs); arrows, Home, End, Enter and
+  Escape work in it, it flips to stay inside the window, and the entry it belongs to stays highlighted.
 
 ## [0.1.0] - 2026-12-03
 

@@ -112,6 +112,19 @@ A **click** jumps to the commit in the graph and selects it. A **double click** 
   same branch in two places);
 - if uncommitted changes would be lost, does not switch and lists the files.
 
+A **right click** (or the Menu key, or Shift+F10) opens a menu with what can be done with that entry:
+
+| Entry | Options |
+|---|---|
+| Local branch | Switch to it (or open the worktree that has it), Go to the commit, Copy name |
+| Remote branch | Switch to the local branch or create it, Go to the commit, Copy name (`origin/…`) |
+| Worktree | Open it, Go to the commit, Copy path, Copy branch name |
+| Tag | Go to the commit, Copy name |
+
+What cannot be done right now is disabled: switching to the current branch, or switching while another switch runs.
+Arrows, Home and End move through it; Enter chooses and Escape closes it. The labels are in Spanish, like the rest of
+the interface.
+
 Each row's color bar is the lane color of its commit in the graph. The filter on top searches every section at once.
 
 **Drag** the sidebar's right edge to make it wider or narrower (180 to 560 px, always leaving room for the graph); a

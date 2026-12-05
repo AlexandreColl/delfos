@@ -62,7 +62,7 @@ Lo hecho (✅) sale en la `v0.1.0`, junto con el grafo; lo pendiente, en la `v0.
 | ✅ | Tests con repositorios reales: seguimiento, gitflow, worktrees, tags, `HEAD` desacoplado y los siete casos de cambio de rama |
 | ✅ | Rutas de Windows con nombres cortos (`ALEXAN~1`) comparadas bien al detectar el worktree abierto |
 | ✅ | Menú lateral redimensionable (arrastrando el borde o con el teclado) y plegable (botón, Ctrl+B o arrastrando hasta el borde); recuerda el ancho y si estaba oculto |
-| ⬜ | Menú contextual (clic derecho) con "Cambiar a esta rama" y "Copiar nombre" |
+| ✅ | Menú contextual (clic derecho, tecla de menú o Mayús+F10) en ramas, remotas, worktrees y tags: cambiar de rama o abrir el worktree, ir al commit y copiar el nombre o la ruta |
 | 🔬 | Checkout de un tag (deja `HEAD` desacoplado): decidir si entra en el alcance |
 
 ## Fase 3 · v0.3.0 — Detalle del commit
