@@ -45,7 +45,8 @@ Leyenda: ✅ hecho · 🟡 en curso · ⬜ pendiente · 🔬 requiere investigac
 
 ## Fase 2 · v0.1.0 y v0.2.0 — Menú lateral de ramas y cambiar de rama
 
-Lo hecho (✅) sale en la `v0.1.0`, junto con el grafo; lo pendiente, en la `v0.2.0`.
+La `v0.1.0` trajo, junto con el grafo, el menú y el cambio de rama; la `v0.2.0`, el menú redimensionable y plegable,
+el menú contextual y el cambio a un tag.
 
 | Estado | Tarea |
 |---|---|
@@ -64,6 +65,7 @@ Lo hecho (✅) sale en la `v0.1.0`, junto con el grafo; lo pendiente, en la `v0.
 | ✅ | Menú lateral redimensionable (arrastrando el borde o con el teclado) y plegable (botón, Ctrl+B o arrastrando hasta el borde); recuerda el ancho y si estaba oculto |
 | ✅ | Menú contextual (clic derecho, tecla de menú o Mayús+F10) en ramas, remotas, worktrees y tags: cambiar de rama o abrir el worktree, ir al commit y copiar el nombre o la ruta |
 | ✅ | Cambiar a un tag (doble clic, Ctrl+Enter o menú contextual), que deja `HEAD` desacoplado; nunca se sale de un `HEAD` desacoplado con commits sin rama ([ADR 0012](docs/adr/0012-checkout-de-un-tag.md)) |
+| 🟡 | Release `v0.2.0` con el instalador NSIS: menú redimensionable y plegable, menú contextual y cambio a un tag |
 
 ## Fase 3 · v0.3.0 — Detalle del commit
 
