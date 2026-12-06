@@ -121,10 +121,41 @@ export interface Switched {
   detached: boolean;
 }
 
+/** Who and when, as recorded in a commit; see `crates/delfos-core/src/detail.rs`. */
+export interface Signature {
+  name: string;
+  email: string;
+  /** Seconds since the Unix epoch. */
+  time: number;
+  /** Offset from UTC of the time zone it was recorded in, in seconds (`+0100` is 3600). */
+  offset: number;
+}
+
+export interface Parent {
+  id: string;
+  shortId: string;
+  summary: string;
+  /** `null` when the parent is not in the graph (a shallow clone). */
+  place: Place | null;
+}
+
+export interface CommitDetail {
+  id: string;
+  shortId: string;
+  summary: string;
+  body: string | null;
+  /** The whole message, as written. */
+  message: string;
+  author: Signature;
+  committer: Signature;
+  parents: Parent[];
+}
+
 export type SwitchKind = 'local' | 'remote' | 'tag';
 
 export const openRepo = (path: string) => invoke<RepoSummary>('open_repo', { path });
 export const getRows = (start: number, count: number) => invoke<Row[]>('get_rows', { start, count });
 export const getBranches = () => invoke<Branches>('get_branches');
+export const getCommit = (id: string) => invoke<CommitDetail>('get_commit', { id });
 export const switchBranch = (kind: SwitchKind, name: string) => invoke<Switched>('switch_branch', { kind, name });
 export const initialPath = () => invoke<string | null>('initial_path');

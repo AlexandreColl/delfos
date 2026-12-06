@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { initials, relativeTime } from './format';
+import { copiedNotice, initials, relativeTime } from './format';
 
 describe('initials', () => {
   it('takes the first letters of the first and last words', () => {
@@ -33,5 +33,19 @@ describe('relativeTime', () => {
   });
   it('uses natural words for one unit', () => {
     expect(relativeTime(ago(24 * 3600))).toBe('ayer');
+  });
+});
+
+describe('copiedNotice', () => {
+  it('shows short single-line texts whole', () => {
+    expect(copiedNotice('4c1427dc0de92d24d8c80c17a715a04d41e0d23b')).toBe(
+      'Copiado: 4c1427dc0de92d24d8c80c17a715a04d41e0d23b',
+    );
+  });
+  it('shows only the first line of a message, and says there is more', () => {
+    expect(copiedNotice('Fix the panel\n\nLong body')).toBe('Copiado: Fix the panel…');
+  });
+  it('cuts long lines', () => {
+    expect(copiedNotice('x'.repeat(100), 10)).toBe(`Copiado: ${'x'.repeat(10)}…`);
   });
 });

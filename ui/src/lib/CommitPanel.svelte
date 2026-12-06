@@ -1,0 +1,309 @@
+<script lang="ts">
+  import type { CommitDetail, Row, Signature } from './api';
+  import { recordedTime, reflow, showCommitter } from './detail';
+  import { initials, relativeTime } from './format';
+  import { hashColor } from './palette';
+  import RefBadges from './RefBadges.svelte';
+
+  let {
+    row,
+    detail,
+    error,
+    onjump,
+    oncopy,
+    onclose,
+  }: {
+    /** The selected row: shown at once, while the rest of the commit is read. */
+    row: Row;
+    /** `null` while it is being read, or when reading it failed. */
+    detail: CommitDetail | null;
+    error: string | null;
+    onjump: (row: number) => void;
+    oncopy: (text: string) => void;
+    onclose: () => void;
+  } = $props();
+
+  // The detail of another commit may still be on its way: only use it when it is this row's.
+  const d = $derived(detail?.id === row.id ? detail : null);
+  const author = $derived<Signature>(d?.author ?? { name: row.author, email: row.email, time: row.time, offset: 0 });
+
+  function onkeydown(e: KeyboardEvent) {
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      onclose();
+    }
+  }
+</script>
+
+{#snippet person(label: string, s: Signature, exact: boolean)}
+  <div class="person">
+    <span class="avatar" style:--c={hashColor(s.email || s.name)} aria-hidden="true">{initials(s.name)}</span>
+    <div class="who">
+      <span class="dim small">{label}</span>
+      <span class="name" title={s.name}>{s.name}</span>
+      {#if s.email}<span class="dim ellipsis" title={s.email}>{s.email}</span>{/if}
+      <span class="dim small" title={exact ? recordedTime(s) : undefined}>
+        {exact ? `${recordedTime(s)} · ${relativeTime(s.time)}` : relativeTime(s.time)}
+      </span>
+    </div>
+  </div>
+{/snippet}
+
+<!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
+<aside class="panel" aria-label="Detalle del commit" {onkeydown}>
+  <header>
+    <span class="title">Commit</span>
+    <button class="ghost sha" title={`Copiar el SHA completo\n${row.id}`} onclick={() => oncopy(row.id)}>
+      {row.shortId}
+      <svg viewBox="0 0 16 16" aria-hidden="true">
+        <rect x="5" y="5" width="8.5" height="8.5" rx="1.5" /><path d="M3 10.5V3.5A1 1 0 0 1 4 2.5h6.5" />
+      </svg>
+    </button>
+    <button class="ghost close" aria-label="Cerrar el detalle" title="Cerrar (Esc)" onclick={onclose}>✕</button>
+  </header>
+
+  <div class="scroll">
+    {#if row.refs.length > 0}
+      <RefBadges refs={row.refs} color={row.color} all />
+    {/if}
+
+    <h2 class="summary">{d?.summary ?? row.summary}</h2>
+    {#if d?.body}
+      <p class="body">{reflow(d.body)}</p>
+    {/if}
+    <button class="ghost copy" disabled={!d} onclick={() => d && oncopy(d.message)}>Copiar mensaje</button>
+
+    <section>
+      {@render person('Autor', author, d !== null)}
+      {#if d && showCommitter(d.author, d.committer)}
+        {@render person('Committer', d.committer, true)}
+      {/if}
+    </section>
+
+    <section>
+      <h3>{d && d.parents.length === 1 ? 'Padre' : 'Padres'}</h3>
+      {#if error}
+        <p class="error-text">{error}</p>
+      {:else if !d}
+        <p class="dim">Leyendo el commit…</p>
+      {:else if d.parents.length === 0}
+        <p class="dim">Ninguno: es el primer commit</p>
+      {:else}
+        <ul class="parents">
+          {#each d.parents as p (p.id)}
+            <li>
+              <button
+                class="parent"
+                disabled={!p.place}
+                title={p.place ? `Ir a ${p.shortId}` : 'No está en el grafo (clon superficial)'}
+                onclick={() => p.place && onjump(p.place.row)}
+              >
+                <span class="mono">{p.shortId}</span>
+                <span class="ellipsis">{p.summary}</span>
+              </button>
+            </li>
+          {/each}
+        </ul>
+      {/if}
+    </section>
+
+    <section>
+      <h3>SHA</h3>
+      <p class="mono full-sha">{row.id}</p>
+    </section>
+  </div>
+</aside>
+
+<style>
+  .panel {
+    display: flex;
+    flex-direction: column;
+    width: 340px;
+    flex: none;
+    min-height: 0;
+    border-left: 1px solid var(--border);
+    background: var(--bg-elev);
+  }
+  header {
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    height: 37px;
+    padding: 0 6px 0 14px;
+    border-bottom: 1px solid var(--border);
+  }
+  .ghost {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 28px;
+    padding: 0 8px;
+    border: 1px solid transparent;
+    border-radius: 6px;
+    background: transparent;
+    cursor: pointer;
+  }
+  .ghost:hover:not(:disabled) {
+    background: var(--bg-elev-2);
+  }
+  .ghost:disabled {
+    opacity: 0.5;
+    cursor: default;
+  }
+  .title {
+    color: var(--text-dim);
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+  .sha {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-family: var(--font-mono);
+    font-size: 12px;
+  }
+  .sha svg {
+    width: 13px;
+    height: 13px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.4;
+  }
+  .close {
+    margin-left: auto;
+  }
+  .scroll {
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .summary {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 600;
+    line-height: 1.35;
+    color: var(--text-strong);
+    overflow-wrap: anywhere;
+  }
+  .body {
+    margin: 0;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    line-height: 1.45;
+  }
+  .copy {
+    align-self: flex-start;
+    border-color: var(--border);
+  }
+  section {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding-top: 12px;
+    border-top: 1px solid var(--border);
+  }
+  h3 {
+    margin: 0;
+    color: var(--text-dim);
+    font-size: 11px;
+    font-weight: 400;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+  .person {
+    display: flex;
+    gap: 10px;
+    min-width: 0;
+  }
+  .avatar {
+    flex: none;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    font-size: 11px;
+    font-weight: 700;
+    color: #fff;
+    background: color-mix(in srgb, var(--c) 75%, #000);
+  }
+  .who {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    min-width: 0;
+  }
+  .name {
+    color: var(--text-strong);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .parents {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .parent {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    height: 28px;
+    padding: 0 8px;
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    background: var(--bg);
+    color: var(--text);
+    text-align: left;
+    cursor: pointer;
+  }
+  .parent:hover:not(:disabled) {
+    background: var(--row-hover);
+    color: var(--text-strong);
+  }
+  .parent:disabled {
+    cursor: default;
+    opacity: 0.6;
+  }
+  .mono {
+    flex: none;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--text-dim);
+  }
+  .full-sha {
+    margin: 0;
+    overflow-wrap: anywhere;
+    user-select: text;
+  }
+  .ellipsis {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .dim {
+    color: var(--text-dim);
+  }
+  p.dim {
+    margin: 0;
+  }
+  .small {
+    font-size: 12px;
+  }
+  .error-text {
+    margin: 0;
+    color: var(--danger);
+    overflow-wrap: anywhere;
+  }
+</style>

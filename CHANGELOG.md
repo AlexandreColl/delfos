@@ -5,6 +5,14 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y
 
 ## [Unreleased]
 
+### Added
+
+- Commit detail panel on the right of the graph for the selected commit: the whole message, its branches and tags,
+  the author with the date in the time zone it was recorded in, the committer when it is someone else or another
+  moment, the parents with their summary (a click jumps to them) and the full SHA. Copy the message or the SHA. Close
+  it with ✕ or Escape, which also clears the selection. The core reads the commit on demand (`get_commit`), once the
+  selection stops on a row.
+
 ## [0.2.0] - 2026-12-06
 
 ### Added

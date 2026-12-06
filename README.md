@@ -39,9 +39,9 @@ La aplicación tiene tres piezas. Cada una solo conoce a la de su izquierda.
 
 | Pieza | Dónde | Qué hace |
 |---|---|---|
-| **Núcleo** | [`crates/delfos-core`](crates/delfos-core) | Lee el repositorio con [gitoxide](https://github.com/GitoxideLabs/gitoxide), ordena los commits, calcula el layout de carriles y arma el menú de ramas. Cambia de rama con `git switch`. No sabe nada de Tauri ni de la UI: se prueba con tests de Rust y repositorios reales creados con `git` |
-| **App** | [`src-tauri`](src-tauri) | Tauri 2. Carga el historial en un hilo aparte, lo guarda en memoria y lo sirve a la UI por ventanas de filas (`open_repo`, `get_rows`, `get_branches`, `switch_branch`, `initial_path`) |
-| **UI** | [`ui`](ui) | Svelte 5 + canvas 2D. Menú lateral de ramas; en el grafo solo existen en el DOM las filas visibles (y 20 de margen), y el grafo de esas filas se pinta en un `<canvas>` |
+| **Núcleo** | [`crates/delfos-core`](crates/delfos-core) | Lee el repositorio con [gitoxide](https://github.com/GitoxideLabs/gitoxide), ordena los commits, calcula el layout de carriles, arma el menú de ramas y lee el detalle de un commit. Cambia de rama con `git switch`. No sabe nada de Tauri ni de la UI: se prueba con tests de Rust y repositorios reales creados con `git` |
+| **App** | [`src-tauri`](src-tauri) | Tauri 2. Carga el historial en un hilo aparte, lo guarda en memoria y lo sirve a la UI por ventanas de filas (`open_repo`, `get_rows`, `get_branches`, `get_commit`, `switch_branch`, `initial_path`) |
+| **UI** | [`ui`](ui) | Svelte 5 + canvas 2D. Menú lateral de ramas y panel de detalle del commit; en el grafo solo existen en el DOM las filas visibles (y 20 de margen), y el grafo de esas filas se pinta en un `<canvas>` |
 
 ### Decisiones de diseño
 
@@ -139,6 +139,21 @@ Mayús), Inicio y Fin lo llevan a los extremos e Intro lo oculta. Se **oculta y 
 de arriba, con **Ctrl+B** o arrastrando el borde casi hasta el final. Al ocultarlo se conservan el filtro y las
 carpetas abiertas, y la aplicación recuerda el ancho y si estaba oculto.
 
+## Detalle del commit
+
+Al seleccionar un commit (con un clic, las flechas o desde el menú de ramas) se abre a la derecha un panel con:
+
+- el mensaje completo, con el título y el cuerpo;
+- las ramas y tags que apuntan a él;
+- el autor y su fecha, en la zona horaria en que se hizo el commit (como `git log`), y el committer cuando es otra
+  persona u otro momento (un rebase, un cherry-pick);
+- los padres con su mensaje: un clic salta a ese commit en el grafo. Un merge tiene dos;
+- el SHA completo.
+
+**Copiar mensaje** y el SHA de la cabecera copian al portapapeles. El panel se cierra con ✕ o con **Escape**, que
+también quita la selección. El mensaje completo y los padres se leen al seleccionar el commit, no al abrir el
+repositorio: las filas del grafo solo llevan lo que se ve en la lista.
+
 ## Cómo se dibuja el grafo
 
 **1. Orden.** Los commits alcanzables desde las ramas locales, las remotas, los tags y `HEAD` se ordenan con un
@@ -189,11 +204,11 @@ scroll solo pinta las filas visibles, así que no depende del tamaño del reposi
 ```
 ├── crates/delfos-core/   # núcleo: lectura con gitoxide, orden, layout de carriles, menú de ramas, cambio de rama
 │   ├── src/              # graph.rs (carriles), order.rs (orden), repo.rs (lectura), branches.rs (menú de ramas),
-│   │                     # switch.rs (git switch), history.rs, model.rs
-│   ├── tests/            # repositorios reales creados con git: carga, menú de ramas y cambio de rama
+│   │                     # switch.rs (git switch), detail.rs (detalle de un commit), history.rs, model.rs
+│   ├── tests/            # repositorios reales creados con git: carga, menú de ramas, cambio de rama y detalle
 │   └── examples/load.rs  # mide la carga de un repositorio
 ├── src-tauri/            # app Tauri: comandos, estado, configuración, permisos e iconos
-├── ui/                   # Svelte 5: App, Sidebar (ramas), GraphView (lista virtualizada), canvas y sus tests
+├── ui/                   # Svelte 5: App, Sidebar (ramas), GraphView (lista virtualizada), CommitPanel, canvas y tests
 ├── assets/logo.svg       # logo; los iconos salen de aquí con `pnpm tauri icon`
 ├── docs/                 # arquitectura, ADR, flujo de git e imágenes
 └── .github/              # CI, título de los PR, release, dependabot y plantillas
