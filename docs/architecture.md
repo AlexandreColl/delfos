@@ -32,7 +32,7 @@ flowchart LR
         O --> G["graph.rs<br/>carriles"]
         G --> H["history.rs<br/>filas con etiquetas"]
         B["branches.rs<br/>menú de ramas"] --> H
-        D["detail.rs<br/>detalle de un commit"]
+        D["detail.rs<br/>detalle de un commit"] --> F["changes.rs<br/>ficheros cambiados"]
     end
     CORE --> APP["src-tauri<br/>Mutex&lt;Arc&lt;History&gt;&gt;"]
     APP <-->|"IPC: open_repo, get_rows,<br/>get_branches, get_commit, switch_branch"| UI
@@ -74,6 +74,9 @@ flowchart LR
    `get_commit(id)`.
 3. `detail.rs` abre el repositorio y lee ese commit con gitoxide: el mensaje completo, el autor y el committer con su
    zona horaria, y el título de cada padre. La fila de cada padre en el grafo sale del `History` en memoria.
+   `changes.rs` compara su árbol con el del primer padre (o con el árbol vacío si es el primer commit), detecta los
+   renombrados según `diff.renames` y devuelve los ficheros ordenados por ruta, como mucho 1.000, y cuántos son. Si
+   la detección falla porque un clon parcial no tiene los contenidos, los lista sin detectarlos; nunca los descarga.
 4. La UI descarta las respuestas que llegan tarde, de una fila que ya no es la seleccionada.
 
 ### Cambiar de rama, paso a paso
@@ -142,12 +145,13 @@ son lineales en el número de commits por el número de carriles activos, que en
 | Muchas ramas abiertas a la vez | El grafo pasa de 28 carriles y se corta en el tope de 480 px | Compactar carriles y ancho ajustable (Fase 4) |
 | Monorepos con miles de refs | Muchas etiquetas por fila y carga de refs lenta | Filtro de ramas y leer solo las refs elegidas |
 | Muchas ramas con remota muy divergente | Calcular `↑ ↓` recorre los commits que separan cada rama de su remota, una vez por rama al abrir | Calcularlo bajo demanda o con el commit-graph (números de generación) |
+| Commits que tocan decenas de miles de ficheros | El diff recorre todos los árboles y, con muchos borrados y añadidos, compara contenidos para encontrar renombrados (hasta 1.000 × 1.000 parejas, el límite de git), antes de mostrar el resto del detalle; a la UI solo llegan 1.000 ficheros | Leer los ficheros aparte, sin retrasar el mensaje y los padres |
 
 ## 6. Limitaciones y siguientes pasos
 
-- El panel de detalle no muestra todavía los ficheros cambiados de un commit: es lo que queda de la Fase 3 del
-  [roadmap](../ROADMAP.md). El panel tiene un ancho fijo; con él abierto, las columnas de la lista se desplazan en
-  horizontal si no caben.
+- El panel de detalle tiene un ancho fijo; con él abierto, las columnas de la lista se desplazan en horizontal si no
+  caben. Muestra qué ficheros cambiaron, pero no el diff de cada uno: si entra en el alcance está por decidir (Fase 3
+  del [roadmap](../ROADMAP.md)).
 - No se actualiza sola cuando el repositorio cambia; hay un botón de recargar (Fase 5).
 - Los stashes y las notas no se muestran.
 - La única operación es cambiar de rama o a un tag: no hay fetch, ni crear o borrar ramas.

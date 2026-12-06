@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type { Signature } from './api';
-import { formatOffset, recordedTime, reflow, showCommitter } from './detail';
+import type { ChangedFile, Signature } from './api';
+import { changeTitle, formatOffset, moreFiles, recordedTime, reflow, showCommitter, splitPath } from './detail';
 
 const ana: Signature = { name: 'Ana', email: 'ana@example.com', time: 1_772_352_000, offset: 7200 };
 
@@ -44,5 +44,32 @@ describe('reflow', () => {
   it('handles Windows line endings and a single line', () => {
     expect(reflow('a\r\nb')).toBe('a b');
     expect(reflow('only')).toBe('only');
+  });
+});
+
+describe('splitPath', () => {
+  it('separates the file name from its folder', () => {
+    expect(splitPath('ui/src/App.svelte')).toEqual({ name: 'App.svelte', dir: 'ui/src' });
+    expect(splitPath('README.md')).toEqual({ name: 'README.md', dir: '' });
+  });
+});
+
+describe('changeTitle', () => {
+  it('names the change and, for a rename, where the file came from', () => {
+    const file = (f: Partial<ChangedFile>): ChangedFile => ({ kind: 'modified', path: 'a.txt', from: null, ...f });
+    expect(changeTitle(file({}))).toBe('Modificado: a.txt');
+    expect(changeTitle(file({ kind: 'deleted' }))).toBe('Borrado: a.txt');
+    expect(changeTitle(file({ kind: 'renamed', path: 'docs/a.txt', from: 'a.txt' }))).toBe(
+      'Renombrado: a.txt → docs/a.txt',
+    );
+  });
+});
+
+describe('moreFiles', () => {
+  const files: ChangedFile[] = [{ kind: 'added', path: 'a', from: null }];
+  it('says how many files the core left out', () => {
+    expect(moreFiles({ files, total: 1 })).toBe('');
+    expect(moreFiles({ files, total: 2 })).toBe('Y 1 fichero más');
+    expect(moreFiles({ files, total: 12_346 })).toBe('Y 12.345 ficheros más');
   });
 });
