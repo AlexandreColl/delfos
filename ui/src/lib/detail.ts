@@ -1,4 +1,4 @@
-import type { Signature } from './api';
+import type { ChangeKind, ChangedFile, Changes, Signature } from './api';
 
 const recorded = new Intl.DateTimeFormat('es-ES', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'UTC' });
 
@@ -48,4 +48,37 @@ export function reflow(body: string): string {
     out += join ? ` ${line.trimStart()}` : `\n${line}`;
   }
   return out;
+}
+
+/** The letter `git status --short` shows for each kind of change, and its name. */
+export const CHANGE: Record<ChangeKind, { letter: string; label: string }> = {
+  added: { letter: 'A', label: 'Añadido' },
+  modified: { letter: 'M', label: 'Modificado' },
+  deleted: { letter: 'D', label: 'Borrado' },
+  renamed: { letter: 'R', label: 'Renombrado' },
+  copied: { letter: 'C', label: 'Copiado' },
+};
+
+const count = new Intl.NumberFormat('es-ES');
+
+/** `12.345`: thousands separated as in the rest of the Spanish text. */
+export const formatCount = (n: number) => count.format(n);
+
+/** `ui/src/App.svelte` is `App.svelte` in `ui/src`; a file at the root has no folder. */
+export function splitPath(path: string): { name: string; dir: string } {
+  const slash = path.lastIndexOf('/');
+  return slash < 0 ? { name: path, dir: '' } : { name: path.slice(slash + 1), dir: path.slice(0, slash) };
+}
+
+/** The tooltip of a changed file: `Renombrado: old.txt → docs/new.txt`. */
+export function changeTitle(f: ChangedFile): string {
+  const label = CHANGE[f.kind].label;
+  return f.from ? `${label}: ${f.from} → ${f.path}` : `${label}: ${f.path}`;
+}
+
+/** `Y 5 ficheros más` when the core sent only the first files of a huge commit; empty when it sent them all. */
+export function moreFiles(c: Changes): string {
+  const more = c.total - c.files.length;
+  if (more <= 0) return '';
+  return `Y ${formatCount(more)} ${more === 1 ? 'fichero' : 'ficheros'} más`;
 }

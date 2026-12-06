@@ -6,6 +6,7 @@ use std::path::Path;
 use serde::Serialize;
 
 use crate::branches::Place;
+use crate::changes::{Changes, changes};
 use crate::history::History;
 use crate::repo::Error;
 
@@ -46,6 +47,8 @@ pub struct CommitDetail {
     pub committer: Signature,
     /// First parent first.
     pub parents: Vec<Parent>,
+    /// Files changed against the first parent; `None` when it is not in the repository (a shallow clone).
+    pub changes: Option<Changes>,
 }
 
 /// Reads the commit `id` (full hexadecimal id) of the repository containing `path`. `history` gives
@@ -94,6 +97,7 @@ pub fn commit_detail(path: impl AsRef<Path>, id: &str, history: &History) -> Res
         author: signature(decoded.author().map_err(|e| err(&e))?),
         committer: signature(decoded.committer().map_err(|e| err(&e))?),
         parents,
+        changes: changes(&repo, &commit).map_err(|e| err(&e))?,
     })
 }
 

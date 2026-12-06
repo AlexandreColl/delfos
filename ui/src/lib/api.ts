@@ -139,6 +139,25 @@ export interface Parent {
   place: Place | null;
 }
 
+/** How a file changed; `copied` only when the repository asks git to detect copies. */
+export type ChangeKind = 'added' | 'modified' | 'deleted' | 'renamed' | 'copied';
+
+/** See `crates/delfos-core/src/changes.rs`. */
+export interface ChangedFile {
+  kind: ChangeKind;
+  /** From the root of the repository, with `/` between folders. For a deletion, where the file was. */
+  path: string;
+  /** Where a renamed or copied file came from. */
+  from: string | null;
+}
+
+export interface Changes {
+  /** Sorted by path, and at most a thousand. */
+  files: ChangedFile[];
+  /** How many files changed, counting those left out of `files`. */
+  total: number;
+}
+
 export interface CommitDetail {
   id: string;
   shortId: string;
@@ -149,6 +168,8 @@ export interface CommitDetail {
   author: Signature;
   committer: Signature;
   parents: Parent[];
+  /** Files changed against the first parent; `null` when it is not in the repository (a shallow clone). */
+  changes: Changes | null;
 }
 
 export type SwitchKind = 'local' | 'remote' | 'tag';

@@ -12,6 +12,10 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y
   moment, the parents with their summary (a click jumps to them) and the full SHA. Copy the message or the SHA. Close
   it with ✕ or Escape, which also clears the selection. The core reads the commit on demand (`get_commit`), once the
   selection stops on a row.
+- Changed files in the commit detail panel, against the first parent: added, modified, deleted and renamed (with the
+  path they come from), sorted by path. Renames follow `diff.renames`, as in git. A commit with more than 1,000 files
+  lists the first 1,000 and how many are left; a partial clone lists them without detecting renames it cannot check,
+  and the edge of a shallow clone says why there is nothing to list.
 
 ## [0.2.0] - 2026-12-06
 

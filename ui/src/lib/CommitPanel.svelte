@@ -1,6 +1,15 @@
 <script lang="ts">
   import type { CommitDetail, Row, Signature } from './api';
-  import { recordedTime, reflow, showCommitter } from './detail';
+  import {
+    CHANGE,
+    changeTitle,
+    formatCount,
+    moreFiles,
+    recordedTime,
+    reflow,
+    showCommitter,
+    splitPath,
+  } from './detail';
   import { initials, relativeTime } from './format';
   import { hashColor } from './palette';
   import RefBadges from './RefBadges.svelte';
@@ -26,6 +35,12 @@
   // The detail of another commit may still be on its way: only use it when it is this row's.
   const d = $derived(detail?.id === row.id ? detail : null);
   const author = $derived<Signature>(d?.author ?? { name: row.author, email: row.email, time: row.time, offset: 0 });
+
+  let scroller: HTMLDivElement;
+  // Each commit is read from the top, not from where the long file list of the previous one was left.
+  $effect(() => {
+    if (row.id) scroller.scrollTop = 0;
+  });
 
   function onkeydown(e: KeyboardEvent) {
     if (e.key === 'Escape') {
@@ -62,7 +77,7 @@
     <button class="ghost close" aria-label="Cerrar el detalle" title="Cerrar (Esc)" onclick={onclose}>✕</button>
   </header>
 
-  <div class="scroll">
+  <div class="scroll" bind:this={scroller}>
     {#if row.refs.length > 0}
       <RefBadges refs={row.refs} color={row.color} all />
     {/if}
@@ -111,6 +126,36 @@
       <h3>SHA</h3>
       <p class="mono full-sha">{row.id}</p>
     </section>
+
+    {#if d}
+      <section>
+        <h3>Ficheros{d.changes?.total ? ` · ${formatCount(d.changes.total)}` : ''}</h3>
+        {#if d.parents.length > 1}
+          <p class="dim small">Respecto al primer padre, {d.parents[0].shortId}</p>
+        {/if}
+        {#if !d.changes}
+          <p class="dim">No se pueden listar: el primer padre no está en el repositorio (clon superficial)</p>
+        {:else if d.changes.total === 0}
+          <p class="dim">Ninguno: el commit no cambia ningún fichero</p>
+        {:else}
+          <ul class="files">
+            {#each d.changes.files as f (`${f.kind}:${f.path}`)}
+              {@const { name, dir } = splitPath(f.path)}
+              <li class="file" title={changeTitle(f)}>
+                <span class="kind {f.kind}">{CHANGE[f.kind].letter}</span>
+                <span class="path">
+                  <span class="name">{name}</span>{#if dir}<span class="dir">{dir}</span>{/if}
+                </span>
+                {#if f.from}<span class="from">desde {f.from}</span>{/if}
+              </li>
+            {/each}
+          </ul>
+          {#if moreFiles(d.changes)}
+            <p class="dim small">{moreFiles(d.changes)}</p>
+          {/if}
+        {/if}
+      </section>
+    {/if}
   </div>
 </aside>
 
@@ -280,6 +325,61 @@
     font-family: var(--font-mono);
     font-size: 12px;
     color: var(--text-dim);
+  }
+  .files {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    user-select: text;
+  }
+  .file {
+    display: grid;
+    grid-template-columns: 14px minmax(0, 1fr);
+    column-gap: 8px;
+    align-items: baseline;
+    padding: 2px 0;
+  }
+  .kind {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 700;
+    text-align: center;
+  }
+  .kind.added {
+    color: var(--added);
+  }
+  .kind.modified {
+    color: var(--modified);
+  }
+  .kind.deleted {
+    color: var(--danger);
+  }
+  .kind.renamed,
+  .kind.copied {
+    color: var(--accent);
+  }
+  .path,
+  .from {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .name {
+    color: var(--text-strong);
+  }
+  .dir {
+    margin-left: 6px;
+    color: var(--text-dim);
+    font-size: 12px;
+  }
+  .from {
+    grid-column: 2;
+    color: var(--text-dim);
+    font-size: 12px;
   }
   .full-sha {
     margin: 0;

@@ -38,7 +38,7 @@ The app has three parts. Each one only knows the one on its left.
 
 | Part | Where | What it does |
 |---|---|---|
-| **Core** | [`crates/delfos-core`](crates/delfos-core) | Reads the repository with [gitoxide](https://github.com/GitoxideLabs/gitoxide), orders the commits, computes the lane layout, builds the branch menu and reads the detail of a commit. Switches branches with `git switch`. Knows nothing about Tauri or the UI: tested with Rust tests and real repositories created with `git` |
+| **Core** | [`crates/delfos-core`](crates/delfos-core) | Reads the repository with [gitoxide](https://github.com/GitoxideLabs/gitoxide), orders the commits, computes the lane layout, builds the branch menu and reads the detail of a commit with its changed files. Switches branches with `git switch`. Knows nothing about Tauri or the UI: tested with Rust tests and real repositories created with `git` |
 | **App** | [`src-tauri`](src-tauri) | Tauri 2. Loads the history on a worker thread, keeps it in memory and serves it to the UI in windows of rows (`open_repo`, `get_rows`, `get_branches`, `get_commit`, `switch_branch`, `initial_path`) |
 | **UI** | [`ui`](ui) | Svelte 5 + 2D canvas. Branch sidebar and commit detail panel; in the graph only the visible rows (plus 20 of overscan) exist in the DOM, and the graph of those rows is painted on a `<canvas>` |
 
@@ -149,11 +149,18 @@ Selecting a commit (with a click, the arrows or from the branch menu) opens a pa
 - the author and their date, in the time zone the commit was made in (as `git log` shows it), and the committer when
   it is someone else or another moment (a rebase, a cherry-pick);
 - the parents with their message: a click jumps to that commit in the graph. A merge has two;
-- the full SHA.
+- the full SHA;
+- the files changed against the first parent, by path: added (**A**), modified (**M**), deleted (**D**) and renamed
+  (**R**, with the path they come from). For a merge, those the merged branch brought in.
 
 **Copiar mensaje** and the SHA in the header copy to the clipboard. Close the panel with ✕ or **Escape**, which also
-clears the selection. The whole message and the parents are read when the commit is selected, not when the
-repository opens: graph rows only carry what the list shows.
+clears the selection. The whole message, the parents and the files are read when the commit is selected, not when
+the repository opens: graph rows only carry what the list shows.
+
+Renames are detected as git does, following `diff.renames` (and copies, **C**, if it asks for them). A commit with
+more than 1,000 files shows the first 1,000 and how many are left. In a partial clone (`--filter`), which lacks the
+contents to compare, a file renamed and edited shows as deleted and added; at the edge of a shallow clone they cannot
+be listed, because the first parent is missing.
 
 ## How the graph is drawn
 
@@ -205,7 +212,7 @@ only paints the visible rows, so it does not depend on the size of the repositor
 ```
 ├── crates/delfos-core/   # core: gitoxide reading, ordering, lane layout, branch menu, branch switching
 │   ├── src/              # graph.rs (lanes), order.rs (ordering), repo.rs (reading), branches.rs (branch menu),
-│   │                     # switch.rs (git switch), detail.rs (commit details), history.rs, model.rs
+│   │                     # switch.rs (git switch), detail.rs and changes.rs (commit details), history.rs
 │   ├── tests/            # real repositories created with git: loading, branch menu, branch switching, details
 │   └── examples/load.rs  # times loading a repository
 ├── src-tauri/            # Tauri app: commands, state, config, permissions and icons

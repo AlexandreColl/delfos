@@ -39,7 +39,7 @@ La aplicación tiene tres piezas. Cada una solo conoce a la de su izquierda.
 
 | Pieza | Dónde | Qué hace |
 |---|---|---|
-| **Núcleo** | [`crates/delfos-core`](crates/delfos-core) | Lee el repositorio con [gitoxide](https://github.com/GitoxideLabs/gitoxide), ordena los commits, calcula el layout de carriles, arma el menú de ramas y lee el detalle de un commit. Cambia de rama con `git switch`. No sabe nada de Tauri ni de la UI: se prueba con tests de Rust y repositorios reales creados con `git` |
+| **Núcleo** | [`crates/delfos-core`](crates/delfos-core) | Lee el repositorio con [gitoxide](https://github.com/GitoxideLabs/gitoxide), ordena los commits, calcula el layout de carriles, arma el menú de ramas y lee el detalle de un commit con sus ficheros cambiados. Cambia de rama con `git switch`. No sabe nada de Tauri ni de la UI: se prueba con tests de Rust y repositorios reales creados con `git` |
 | **App** | [`src-tauri`](src-tauri) | Tauri 2. Carga el historial en un hilo aparte, lo guarda en memoria y lo sirve a la UI por ventanas de filas (`open_repo`, `get_rows`, `get_branches`, `get_commit`, `switch_branch`, `initial_path`) |
 | **UI** | [`ui`](ui) | Svelte 5 + canvas 2D. Menú lateral de ramas y panel de detalle del commit; en el grafo solo existen en el DOM las filas visibles (y 20 de margen), y el grafo de esas filas se pinta en un `<canvas>` |
 
@@ -148,11 +148,18 @@ Al seleccionar un commit (con un clic, las flechas o desde el menú de ramas) se
 - el autor y su fecha, en la zona horaria en que se hizo el commit (como `git log`), y el committer cuando es otra
   persona u otro momento (un rebase, un cherry-pick);
 - los padres con su mensaje: un clic salta a ese commit en el grafo. Un merge tiene dos;
-- el SHA completo.
+- el SHA completo;
+- los ficheros cambiados respecto al primer padre, por ruta: añadidos (**A**), modificados (**M**), borrados (**D**)
+  y renombrados (**R**, con la ruta de la que vienen). En un merge son los que trajo la rama fusionada.
 
 **Copiar mensaje** y el SHA de la cabecera copian al portapapeles. El panel se cierra con ✕ o con **Escape**, que
-también quita la selección. El mensaje completo y los padres se leen al seleccionar el commit, no al abrir el
-repositorio: las filas del grafo solo llevan lo que se ve en la lista.
+también quita la selección. El mensaje completo, los padres y los ficheros se leen al seleccionar el commit, no al
+abrir el repositorio: las filas del grafo solo llevan lo que se ve en la lista.
+
+Los renombrados se detectan como lo hace git, según `diff.renames` (y las copias, **C**, si pide detectarlas). Un
+commit con más de 1.000 ficheros muestra los 1.000 primeros y cuántos faltan. En un clon parcial (`--filter`), donde
+faltan los contenidos para compararlos, un fichero renombrado y editado sale como borrado y añadido; en el borde de un
+clon superficial no se pueden listar, porque falta el primer padre.
 
 ## Cómo se dibuja el grafo
 
@@ -204,7 +211,7 @@ scroll solo pinta las filas visibles, así que no depende del tamaño del reposi
 ```
 ├── crates/delfos-core/   # núcleo: lectura con gitoxide, orden, layout de carriles, menú de ramas, cambio de rama
 │   ├── src/              # graph.rs (carriles), order.rs (orden), repo.rs (lectura), branches.rs (menú de ramas),
-│   │                     # switch.rs (git switch), detail.rs (detalle de un commit), history.rs, model.rs
+│   │                     # switch.rs (git switch), detail.rs y changes.rs (detalle de un commit), history.rs
 │   ├── tests/            # repositorios reales creados con git: carga, menú de ramas, cambio de rama y detalle
 │   └── examples/load.rs  # mide la carga de un repositorio
 ├── src-tauri/            # app Tauri: comandos, estado, configuración, permisos e iconos

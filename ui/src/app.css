@@ -10,6 +10,8 @@
   --text-dim: #868c99;
   --accent: #4f8cff;
   --danger: #ff6b5a;
+  --added: #3fb950;
+  --modified: #d29922;
   --font-ui: 'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif;
   --font-mono: 'Cascadia Mono', Consolas, ui-monospace, monospace;
   color-scheme: dark;
@@ -28,6 +30,8 @@
     --text-dim: #737a88;
     --accent: #2f6fe8;
     --danger: #d43c2c;
+    --added: #1a7f37;
+    --modified: #9a6700;
     color-scheme: light;
   }
 }
