@@ -94,16 +94,19 @@ fn get_branches(state: State<'_, AppState>) -> Branches {
 enum TargetKind {
     Local,
     Remote,
+    Tag,
 }
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 struct SwitchResult {
-    branch: String,
+    /// Branch checked out now, or the tag `HEAD` is detached at.
+    name: String,
     created: bool,
+    detached: bool,
 }
 
-/// Switches the open repository to a branch. The UI reloads the repository afterwards.
+/// Switches the open repository to a branch or a tag. The UI reloads the repository afterwards.
 #[tauri::command]
 async fn switch_branch(kind: TargetKind, name: String, state: State<'_, AppState>) -> Result<SwitchResult, String> {
     let (path, _) = state.get().ok_or("no hay ningún repositorio abierto")?;
@@ -111,14 +114,16 @@ async fn switch_branch(kind: TargetKind, name: String, state: State<'_, AppState
         let target = match kind {
             TargetKind::Local => SwitchTarget::Local(&name),
             TargetKind::Remote => SwitchTarget::Remote(&name),
+            TargetKind::Tag => SwitchTarget::Tag(&name),
         };
         delfos_core::switch_branch(&path, target)
     })
     .await
     .map_err(|e| e.to_string())?
     .map(|s| SwitchResult {
-        branch: s.branch,
+        name: s.name,
         created: s.created,
+        detached: s.detached,
     })
     .map_err(|e| e.to_string())
 }

@@ -17,5 +17,5 @@
 - [ ] Si cambia el orden o el layout: test del grafo que lo motiva en `order.rs` o `graph.rs`
 - [ ] Si cambia la interfaz: captura antes / después
 - [ ] Si es una decisión de arquitectura: ADR nueva en `docs/adr`, enlazada en su índice
-- [ ] La única escritura en el repositorio sigue siendo cambiar de rama con `git switch` (ADR 0011)
+- [ ] La única escritura en el repositorio sigue siendo cambiar de rama o a un tag con `git switch` (ADR 0011 y 0012)
 - [ ] `CHANGELOG.md` actualizado en la sección *Unreleased*

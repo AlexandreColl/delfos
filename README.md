@@ -68,6 +68,9 @@ la que se rechazó. En resumen:
   lo dice y no hace nada. Todo lo demás es de solo lectura
   ([ADR 0011](docs/adr/0011-cambiar-de-rama.md), que sustituye a la de solo lectura,
   [ADR 0008](docs/adr/0008-solo-lectura.md)).
+- **Cambiar a un tag deja `HEAD` desacoplado, y nunca se dejan commits atrás.** Antes de salir de un `HEAD`
+  desacoplado, Delfos comprueba que todos sus commits están en alguna rama o tag; si no, no cambia
+  ([ADR 0012](docs/adr/0012-checkout-de-un-tag.md)).
 
 ## Puesta en marcha
 
@@ -102,7 +105,7 @@ instalado; para ver el grafo no hace falta.
 | **gitflow** | Etiqueta en la cabecera de Local cuando el repositorio usa gitflow | `gitflow.*` en `.git/config` (lo escribe `git flow init`); si no hay, una rama `develop` y los prefijos de siempre |
 | **Remotas** | Las ramas de cada remoto, agrupadas por remoto (`origin`, `upstream`…). Las que ya tienen rama local, atenuadas | `refs/remotes` |
 | **Worktrees** | Cada worktree con su carpeta y su rama, si hay más de uno | `.git/worktrees` |
-| **Tags** | Los tags, de la versión más nueva a la más vieja (`v0.10` después de `v0.9`), anotados o ligeros; el mensaje de los anotados en el tooltip | `refs/tags` |
+| **Tags** | Los tags, de la versión más nueva a la más vieja (`v0.10` después de `v0.9`), anotados o ligeros; el mensaje de los anotados en el tooltip. Si `HEAD` está desacoplado en uno, ese con ✓ | `refs/tags` |
 
 Un **clic** salta a su commit en el grafo y lo selecciona. Un **doble clic** (o Ctrl+Enter):
 
@@ -110,10 +113,31 @@ Un **clic** salta a su commit en el grafo y lo selecciona. Un **doble clic** (o 
 - en una remota sin rama local, crea la local que la sigue y cambia a ella; si ya hay una local, cambia a la local;
 - en una rama abierta en otro worktree, o en un worktree, abre ese worktree en Delfos (git no deja tener la misma
   rama en dos sitios);
+- en un tag, deja `HEAD` desacoplado en su commit (`git switch --detach`), para mirar esa versión;
 - si hay cambios sin guardar que se perderían, no cambia y dice qué ficheros son.
+- si `HEAD` está desacoplado y tiene commits que no están en ninguna rama ni tag, no cambia: dejarían de verse.
+  Primero hay que crear una rama en ellos (`git branch <nombre>`).
+
+Con **clic derecho** (o la tecla de menú, o Mayús+F10) sale un menú con lo que se puede hacer con esa entrada:
+
+| Entrada | Opciones |
+|---|---|
+| Rama local | Cambiar a esta rama (o abrir el worktree donde está), Ir al commit, Copiar nombre |
+| Rama remota | Cambiar a la rama local o crearla, Ir al commit, Copiar nombre (`origin/…`) |
+| Worktree | Abrir este worktree, Ir al commit, Copiar ruta, Copiar nombre de la rama |
+| Tag | Cambiar a este tag (HEAD desacoplado), Ir al commit, Copiar nombre |
+
+Lo que no se puede hacer en ese momento sale desactivado: cambiar a la rama actual o al tag donde ya está `HEAD`, o
+cambiar mientras otro cambio está en curso. Se recorre con las flechas, Inicio y Fin; Intro elige y Escape lo cierra.
 
 La barra de color de cada fila es la del carril de su commit en el grafo. El filtro de arriba busca en todas las
 secciones a la vez.
+
+El menú se **ensancha o estrecha** arrastrando su borde derecho (entre 180 y 560 px, dejando siempre sitio al grafo);
+doble clic en el borde vuelve al ancho por defecto. Con el foco en el borde, las flechas lo mueven (más con
+Mayús), Inicio y Fin lo llevan a los extremos e Intro lo oculta. Se **oculta y se muestra** con el botón de la barra
+de arriba, con **Ctrl+B** o arrastrando el borde casi hasta el final. Al ocultarlo se conservan el filtro y las
+carpetas abiertas, y la aplicación recuerda el ancho y si estaba oculto.
 
 ## Cómo se dibuja el grafo
 

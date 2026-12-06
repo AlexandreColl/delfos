@@ -41,11 +41,12 @@ Leyenda: ✅ hecho · 🟡 en curso · ⬜ pendiente · 🔬 requiere investigac
 | ✅ | Primer commit en `main` y rama `develop` |
 | ✅ | Repositorio público en GitHub, `scripts/github-setup.sh` (rulesets de `main` y `develop`), Dependabot y escaneo de secretos con protección al hacer push |
 | ✅ | CI en verde en GitHub (UI en Ubuntu, Rust e instalador en Windows) |
-| 🟡 | Release `v0.1.0` con el instalador NSIS: el grafo y lo ya hecho de la Fase 2 |
+| ✅ | [Release `v0.1.0`](https://github.com/AlexandreColl/delfos/releases/tag/v0.1.0) con el instalador NSIS: el grafo y lo ya hecho de la Fase 2 |
 
 ## Fase 2 · v0.1.0 y v0.2.0 — Menú lateral de ramas y cambiar de rama
 
-Lo hecho (✅) sale en la `v0.1.0`, junto con el grafo; lo pendiente, en la `v0.2.0`.
+La `v0.1.0` trajo, junto con el grafo, el menú y el cambio de rama; la `v0.2.0`, el menú redimensionable y plegable,
+el menú contextual y el cambio a un tag.
 
 | Estado | Tarea |
 |---|---|
@@ -61,9 +62,10 @@ Lo hecho (✅) sale en la `v0.1.0`, junto con el grafo; lo pendiente, en la `v0.
 | ✅ | Filtro de ramas, secciones y carpetas plegables, barra con el color del carril |
 | ✅ | Tests con repositorios reales: seguimiento, gitflow, worktrees, tags, `HEAD` desacoplado y los siete casos de cambio de rama |
 | ✅ | Rutas de Windows con nombres cortos (`ALEXAN~1`) comparadas bien al detectar el worktree abierto |
-| ⬜ | Menú lateral redimensionable y plegable |
-| ⬜ | Menú contextual (clic derecho) con "Cambiar a esta rama" y "Copiar nombre" |
-| 🔬 | Checkout de un tag (deja `HEAD` desacoplado): decidir si entra en el alcance |
+| ✅ | Menú lateral redimensionable (arrastrando el borde o con el teclado) y plegable (botón, Ctrl+B o arrastrando hasta el borde); recuerda el ancho y si estaba oculto |
+| ✅ | Menú contextual (clic derecho, tecla de menú o Mayús+F10) en ramas, remotas, worktrees y tags: cambiar de rama o abrir el worktree, ir al commit y copiar el nombre o la ruta |
+| ✅ | Cambiar a un tag (doble clic, Ctrl+Enter o menú contextual), que deja `HEAD` desacoplado; nunca se sale de un `HEAD` desacoplado con commits sin rama ([ADR 0012](docs/adr/0012-checkout-de-un-tag.md)) |
+| 🟡 | Release `v0.2.0` con el instalador NSIS: menú redimensionable y plegable, menú contextual y cambio a un tag |
 
 ## Fase 3 · v0.3.0 — Detalle del commit
 

@@ -33,9 +33,10 @@ lado.
 
 ## Reglas del proyecto
 
-1. **La única escritura en el repositorio es cambiar de rama**, siempre con `git switch`, por una acción del usuario
-   y sin forzar nunca (ni `--force`, ni `--discard-changes`, ni stash automático). Cualquier otra operación que
-   escriba necesita su propia ADR ([ADR 0011](docs/adr/0011-cambiar-de-rama.md)).
+1. **La única escritura en el repositorio es cambiar de rama o a un tag**, siempre con `git switch`, por una acción del
+   usuario y sin forzar nunca (ni `--force`, ni `--discard-changes`, ni stash automático), y sin dejar atrás commits de
+   un `HEAD` desacoplado. Cualquier otra operación que escriba necesita su propia ADR
+   ([ADR 0011](docs/adr/0011-cambiar-de-rama.md), [ADR 0012](docs/adr/0012-checkout-de-un-tag.md)).
 2. **El núcleo no conoce la UI.** Todo lo que se puede decidir sin pintar (orden, carriles, colores, qué etiquetas
    van en cada fila) se decide en `delfos-core` y se prueba allí.
 3. **El historial no cruza el puente entero.** La UI pide filas por ventanas; un comando nuevo que devuelva datos por

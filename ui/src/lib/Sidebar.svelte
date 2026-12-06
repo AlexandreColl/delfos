@@ -1,8 +1,19 @@
 <script lang="ts">
   import { SvelteSet } from 'svelte/reactivity';
-  import type { Branches, LocalBranch, Place } from './api';
+  import type { Branches, LocalBranch, Place, SwitchKind, TagInfo } from './api';
+  import ContextMenu from './ContextMenu.svelte';
+  import {
+    localMenu,
+    primaryLocal,
+    primaryTag,
+    remoteMenu,
+    tagMenu,
+    worktreeMenu,
+    type MenuAction,
+    type MenuItem,
+  } from './contextmenu';
   import { laneColor } from './palette';
-  import { aheadBehind, filterBranches, groupLocal } from './sidebar';
+  import { aheadBehind, detachedTag, filterBranches, groupLocal } from './sidebar';
 
   let {
     branches,
@@ -10,13 +21,15 @@
     onjump,
     onswitch,
     onopenworktree,
+    oncopy,
   }: {
     branches: Branches;
-    /** Name of the branch being checked out, while git runs. */
+    /** Name of the branch or tag being checked out, while git runs. */
     busy: string | null;
     onjump: (row: number) => void;
-    onswitch: (kind: 'local' | 'remote', name: string) => void;
+    onswitch: (kind: SwitchKind, name: string) => void;
     onopenworktree: (path: string) => void;
+    oncopy: (text: string) => void;
   } = $props();
 
   let query = $state('');
@@ -24,6 +37,7 @@
   const view = $derived(filterBranches(branches, query));
   const localItems = $derived(groupLocal(view.local));
   const remoteCount = $derived(view.remotes.reduce((n, g) => n + g.branches.length, 0));
+  const headTag = $derived(detachedTag(branches));
   const flowLabel = $derived(
     branches.flow.source === 'config'
       ? 'gitflow'
@@ -43,10 +57,62 @@
     if (place) onjump(place.row);
   }
 
+  function run(action: MenuAction) {
+    switch (action.kind) {
+      case 'switch-local':
+        return onswitch('local', action.name);
+      case 'switch-remote':
+        return onswitch('remote', action.name);
+      case 'switch-tag':
+        return onswitch('tag', action.name);
+      case 'open-worktree':
+        return onopenworktree(action.path);
+      case 'jump':
+        return onjump(action.row);
+      case 'copy':
+        return oncopy(action.text);
+    }
+  }
+
   function activateLocal(b: LocalBranch) {
-    if (b.current) return;
-    if (b.worktree) onopenworktree(b.worktree);
-    else onswitch('local', b.name);
+    const action = primaryLocal(b);
+    if (action) run(action);
+  }
+
+  function activateTag(t: TagInfo) {
+    const action = primaryTag(t);
+    if (action) run(action);
+  }
+
+  // Context menu (right click, the Menu key or Shift+F10) on a sidebar entry.
+  let menu = $state<{
+    /** Which entry it was opened on, to keep that row highlighted. */
+    key: string;
+    items: MenuItem[];
+    label: string;
+    x: number;
+    y: number;
+    trigger: HTMLElement;
+  } | null>(null);
+
+  function openMenu(e: MouseEvent, key: string, label: string, items: MenuItem[]) {
+    e.preventDefault();
+    const trigger = e.currentTarget as HTMLElement;
+    const r = trigger.getBoundingClientRect();
+    // From the keyboard there is no pointer: open it under the entry instead.
+    const atPointer = e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom;
+    menu = { key, items, label, x: atPointer ? e.clientX : r.left + 24, y: atPointer ? e.clientY : r.bottom, trigger };
+  }
+
+  function closeMenu(refocus: boolean) {
+    const trigger = menu?.trigger;
+    menu = null;
+    if (refocus) trigger?.focus();
+  }
+
+  function choose(action: MenuAction) {
+    closeMenu(true);
+    run(action);
   }
 
   /** Ctrl+Enter does what a double click does. */
@@ -64,6 +130,15 @@
     if (b.current) lines.push('Rama actual');
     else if (b.worktree) lines.push(`Abierta en otro worktree: ${b.worktree}`, 'Doble clic para abrir ese worktree');
     else lines.push('Doble clic (o Ctrl+Enter) para cambiar a esta rama');
+    return lines.join('\n');
+  }
+
+  function tagTitle(t: TagInfo): string {
+    const lines = [t.name, t.annotated ? 'Anotado' : 'Ligero'];
+    if (t.message) lines.push(t.message);
+    lines.push(
+      t.current ? 'HEAD está en este tag' : 'Doble clic (o Ctrl+Enter) para cambiar a este tag (HEAD desacoplado)',
+    );
     return lines.join('\n');
   }
 </script>
@@ -107,11 +182,13 @@
     class:indent
     class:current={b.current}
     class:busy={busy === b.name}
+    class:menu-open={menu?.key === `local:${b.name}`}
     style:--c={b.place ? laneColor(b.place.color) : 'transparent'}
     title={localTitle(b)}
     onclick={() => jump(b.place)}
     ondblclick={() => activateLocal(b)}
     onkeydown={(e) => onKey(e, () => activateLocal(b))}
+    oncontextmenu={(e) => openMenu(e, `local:${b.name}`, b.name, localMenu(b, busy !== null))}
   >
     {@render icon(b.current ? 'check' : 'branch')}
     <span class="name">{label}</span>
@@ -134,9 +211,16 @@
 
   <div class="scroll">
     {#if branches.detached}
-      <div class="item current static" title="HEAD apunta a un commit, no a una rama">
+      <div
+        class="item current static"
+        title={headTag
+          ? `HEAD apunta al commit del tag ${headTag} (${branches.detached.slice(0, 7)}), no a una rama`
+          : 'HEAD apunta a un commit, no a una rama'}
+      >
         {@render icon('detached')}
-        <span class="name">HEAD desacoplado ({branches.detached.slice(0, 7)})</span>
+        <span class="name">
+          {headTag ? `HEAD desacoplado en ${headTag}` : `HEAD desacoplado (${branches.detached.slice(0, 7)})`}
+        </span>
       </div>
     {/if}
 
@@ -177,6 +261,7 @@
               class="item indent"
               class:has-local={b.hasLocal}
               class:busy={busy === b.name}
+              class:menu-open={menu?.key === `remote:${b.name}`}
               style:--c={b.place ? laneColor(b.place.color) : 'transparent'}
               title={b.hasLocal
                 ? `${b.name}\nDoble clic para cambiar a la rama local ${b.short}`
@@ -184,6 +269,7 @@
               onclick={() => jump(b.place)}
               ondblclick={() => onswitch('remote', b.name)}
               onkeydown={(e) => onKey(e, () => onswitch('remote', b.name))}
+              oncontextmenu={(e) => openMenu(e, `remote:${b.name}`, b.name, remoteMenu(b, busy !== null))}
             >
               {@render icon('branch')}
               <span class="name">{b.short}</span>
@@ -201,11 +287,13 @@
           <button
             class="item"
             class:current={w.current}
+            class:menu-open={menu?.key === `worktree:${w.path}`}
             style:--c={w.place ? laneColor(w.place.color) : 'transparent'}
             title={`${w.path}${w.current ? '\nAbierto ahora' : '\nDoble clic para abrir este worktree'}`}
             onclick={() => jump(w.place)}
             ondblclick={() => !w.current && onopenworktree(w.path)}
             onkeydown={(e) => onKey(e, () => !w.current && onopenworktree(w.path))}
+            oncontextmenu={(e) => openMenu(e, `worktree:${w.path}`, w.name, worktreeMenu(w, busy !== null))}
           >
             {@render icon(w.current ? 'check' : 'worktree')}
             <span class="name">{w.main ? `${w.name} (principal)` : w.name}</span>
@@ -220,11 +308,17 @@
       {#each view.tags as t (t.name)}
         <button
           class="item"
+          class:current={t.current}
+          class:busy={busy === t.name}
+          class:menu-open={menu?.key === `tag:${t.name}`}
           style:--c={t.place ? laneColor(t.place.color) : 'transparent'}
-          title={[t.name, t.annotated ? 'Anotado' : 'Ligero', t.message].filter(Boolean).join('\n')}
+          title={tagTitle(t)}
           onclick={() => jump(t.place)}
+          ondblclick={() => activateTag(t)}
+          onkeydown={(e) => onKey(e, () => activateTag(t))}
+          oncontextmenu={(e) => openMenu(e, `tag:${t.name}`, t.name, tagMenu(t, busy !== null))}
         >
-          {@render icon('tag')}
+          {@render icon(t.current ? 'check' : 'tag')}
           <span class="name">{t.name}</span>
           <span class="meta">{t.annotated ? 'anotado' : 'ligero'}</span>
         </button>
@@ -234,10 +328,15 @@
   </div>
 </aside>
 
+{#if menu}
+  <ContextMenu items={menu.items} x={menu.x} y={menu.y} label={menu.label} onselect={choose} onclose={closeMenu} />
+{/if}
+
 <style>
+  /* The width is set by the container in App (resizable); the sidebar fills it. */
   .sidebar {
-    flex: none;
-    width: 260px;
+    flex: 1;
+    min-width: 0;
     display: flex;
     flex-direction: column;
     min-height: 0;
@@ -303,6 +402,9 @@
   }
   .item.indent {
     padding-left: 30px;
+  }
+  .item.menu-open {
+    background: var(--bg-elev-2);
   }
   .item:hover,
   .section:hover {

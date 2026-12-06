@@ -5,6 +5,26 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-06
+
+### Added
+
+- Resizable branch sidebar: drag its edge (180 to 560 px, always leaving 360 px to the graph, also when the window
+  gets narrower), double click it for the default width, or move it from the keyboard (arrows, Shift, Home, End),
+  following the WAI-ARIA window splitter pattern.
+- Hide and show the sidebar with a toolbar button, Ctrl+B, Enter on its edge or by dragging the edge almost all the way
+  left. Hiding it keeps the filter and the open folders; the width and whether it is hidden are remembered.
+- Context menu on sidebar entries (right click, the Menu key or Shift+F10): switch to a branch or open the worktree
+  that has it, create the local branch of a remote one, go to the commit, and copy a branch, tag or worktree name or
+  path. Unavailable actions are disabled (the current branch, or while a switch runs); arrows, Home, End, Enter and
+  Escape work in it, it flips to stay inside the window, and the entry it belongs to stays highlighted.
+- Switch to a tag from the sidebar (double click, Ctrl+Enter or the context menu), which leaves `HEAD` detached at its
+  commit: `git switch --detach refs/tags/<tag>`, never forced. The sidebar and the toolbar say which tag a detached
+  `HEAD` is at, and that tag is marked as the current one (ADR 0012).
+- Leaving a detached `HEAD`, for a tag or a branch, is refused while it has commits that no branch, remote branch or
+  tag reaches, since they would vanish from the graph (git only warns). The message says how many there are and to
+  create a branch on them first.
+
 ## [0.1.0] - 2026-12-03
 
 ### Added
