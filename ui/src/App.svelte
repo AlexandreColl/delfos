@@ -4,16 +4,20 @@
   import {
     getBranches,
     getCommit,
+    getDiff,
     initialPath,
     openRepo,
     switchBranch,
     type Branches,
+    type ChangedFile,
     type CommitDetail,
+    type FileDiff,
     type RepoSummary,
     type SwitchKind,
   } from './lib/api';
   import { RowStore } from './lib/rows.svelte';
   import CommitPanel from './lib/CommitPanel.svelte';
+  import DiffView from './lib/DiffView.svelte';
   import GraphView from './lib/GraphView.svelte';
   import Sidebar from './lib/Sidebar.svelte';
   import { SIDEBAR, clampWidth, dragTo, keyWidth, maxWidth, parseWidth } from './lib/layout';
@@ -65,6 +69,44 @@
   function closeDetail() {
     selected = null;
     graph?.focus();
+  }
+
+  // Diff of one file of the selected commit, over the graph (ADR 0013). It belongs to the commit it was opened from.
+  let panel = $state<ReturnType<typeof CommitPanel> | null>(null);
+  let opened = $state<{ id: string; file: ChangedFile } | null>(null);
+  let fileDiff = $state<FileDiff | null>(null);
+  let diffError = $state<string | null>(null);
+
+  $effect(() => {
+    if (opened && opened.id !== selectedId) opened = null;
+  });
+
+  $effect(() => {
+    const current = opened;
+    fileDiff = null;
+    diffError = null;
+    if (!current) return;
+    let stale = false;
+    // Going through the files with the arrow keys opens many in a row: only read where it stops.
+    const timer = setTimeout(() => {
+      getDiff(current.id, current.file.path, current.file.from)
+        .then((d) => !stale && (fileDiff = d))
+        .catch((e) => !stale && (diffError = String(e)));
+    }, 80);
+    return () => {
+      stale = true;
+      clearTimeout(timer);
+    };
+  });
+
+  function openDiff(file: ChangedFile) {
+    if (selectedId) opened = { id: selectedId, file };
+  }
+
+  function closeDiff() {
+    const path = opened?.file.path;
+    opened = null;
+    if (path) panel?.focusFile(path);
   }
 
   // Branch sidebar: its width and whether it is collapsed are remembered between sessions. The
@@ -312,21 +354,30 @@
           ></div>
         {/if}
       {/if}
-      {#if repo.totalRows === 0}
-        <div class="empty"><p>Este repositorio todavía no tiene commits.</p></div>
-      {:else}
-        {#key store}
-          <GraphView bind:this={graph} bind:selected {repo} {store} />
-        {/key}
-      {/if}
+      <div class="center">
+        {#if repo.totalRows === 0}
+          <div class="empty"><p>Este repositorio todavía no tiene commits.</p></div>
+        {:else}
+          {#key store}
+            <GraphView bind:this={graph} bind:selected {repo} {store} />
+          {/key}
+        {/if}
+        {#if opened}
+          <DiffView file={opened.file} diff={fileDiff} error={diffError} onclose={closeDiff} />
+        {/if}
+      </div>
       {#if selectedRow}
         <CommitPanel
+          bind:this={panel}
           row={selectedRow}
           {detail}
           error={detailError}
+          openPath={opened?.file.path ?? null}
           onjump={(row) => graph?.jumpTo(row)}
+          onopen={openDiff}
           {oncopy}
           onclose={closeDetail}
+          onescape={opened ? closeDiff : closeDetail}
         />
       {/if}
     </div>
@@ -455,6 +506,13 @@
   .body.resizing {
     cursor: col-resize;
     user-select: none;
+  }
+  .center {
+    position: relative;
+    flex: 1;
+    display: flex;
+    min-width: 0;
+    min-height: 0;
   }
   .side {
     flex: none;

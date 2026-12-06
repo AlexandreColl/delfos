@@ -40,8 +40,8 @@ La aplicación tiene tres piezas. Cada una solo conoce a la de su izquierda.
 | Pieza | Dónde | Qué hace |
 |---|---|---|
 | **Núcleo** | [`crates/delfos-core`](crates/delfos-core) | Lee el repositorio con [gitoxide](https://github.com/GitoxideLabs/gitoxide), ordena los commits, calcula el layout de carriles, arma el menú de ramas y lee el detalle de un commit con sus ficheros cambiados. Cambia de rama con `git switch`. No sabe nada de Tauri ni de la UI: se prueba con tests de Rust y repositorios reales creados con `git` |
-| **App** | [`src-tauri`](src-tauri) | Tauri 2. Carga el historial en un hilo aparte, lo guarda en memoria y lo sirve a la UI por ventanas de filas (`open_repo`, `get_rows`, `get_branches`, `get_commit`, `switch_branch`, `initial_path`) |
-| **UI** | [`ui`](ui) | Svelte 5 + canvas 2D. Menú lateral de ramas y panel de detalle del commit; en el grafo solo existen en el DOM las filas visibles (y 20 de margen), y el grafo de esas filas se pinta en un `<canvas>` |
+| **App** | [`src-tauri`](src-tauri) | Tauri 2. Carga el historial en un hilo aparte, lo guarda en memoria y lo sirve a la UI por ventanas de filas (`open_repo`, `get_rows`, `get_branches`, `get_commit`, `get_diff`, `switch_branch`, `initial_path`) |
+| **UI** | [`ui`](ui) | Svelte 5 + canvas 2D. Menú lateral de ramas, panel de detalle del commit y diff de un fichero; en el grafo solo existen en el DOM las filas visibles (y 20 de margen), y el grafo de esas filas se pinta en un `<canvas>` |
 
 ### Decisiones de diseño
 
@@ -71,6 +71,9 @@ la que se rechazó. En resumen:
 - **Cambiar a un tag deja `HEAD` desacoplado, y nunca se dejan commits atrás.** Antes de salir de un `HEAD`
   desacoplado, Delfos comprueba que todos sus commits están en alguna rama o tag; si no, no cambia
   ([ADR 0012](docs/adr/0012-checkout-de-un-tag.md)).
+- **El diff de un fichero, solo para leer y calculado en el núcleo.** Se ve en lugar del grafo, con las reglas de git
+  para binarios y algoritmo, sin lanzar nunca programas externos del repositorio y con límites de tamaño
+  ([ADR 0013](docs/adr/0013-diff-de-un-fichero.md)).
 
 ## Puesta en marcha
 
@@ -161,6 +164,23 @@ commit con más de 1.000 ficheros muestra los 1.000 primeros y cuántos faltan. 
 faltan los contenidos para compararlos, un fichero renombrado y editado sale como borrado y añadido; en el borde de un
 clon superficial no se pueden listar, porque falta el primer padre.
 
+## Diff de un fichero
+
+Un clic en un fichero de la lista del panel abre su diff respecto al primer padre, en lugar del grafo y como
+`git diff`: un bloque por cada zona cambiada, con 3 líneas de contexto y los números de línea de antes y de después.
+La cabecera dice cuántas líneas se añadieron y se quitaron, y el cambio de modo si lo hay (un script que pasa a ser
+ejecutable).
+
+Con el diff abierto, **↑** y **↓** en la lista del panel pasan al fichero anterior o al siguiente. **Escape** cierra el
+diff (y otra vez, el panel), y el grafo sigue donde estaba. Es solo para leer: no se puede preparar ni descartar nada
+([ADR 0013](docs/adr/0013-diff-de-un-fichero.md)).
+
+git decide qué es binario (por el contenido o por `.gitattributes`) y con qué algoritmo comparar (`diff.algorithm`).
+Delfos nunca lanza los programas externos que configure el repositorio (`textconv`, `diff.<driver>.command`). En vez
+de líneas, explica los casos que no las tienen: binarios (con su tamaño), ficheros de más de 2 MB, submódulos, cambios
+que solo tocan los finales de línea o el modo, y contenidos que faltan en un clon parcial. De un diff muy largo se
+muestran las primeras 10.000 líneas.
+
 ## Cómo se dibuja el grafo
 
 **1. Orden.** Los commits alcanzables desde las ramas locales, las remotas, los tags y `HEAD` se ordenan con un
@@ -211,11 +231,11 @@ scroll solo pinta las filas visibles, así que no depende del tamaño del reposi
 ```
 ├── crates/delfos-core/   # núcleo: lectura con gitoxide, orden, layout de carriles, menú de ramas, cambio de rama
 │   ├── src/              # graph.rs (carriles), order.rs (orden), repo.rs (lectura), branches.rs (menú de ramas),
-│   │                     # switch.rs (git switch), detail.rs y changes.rs (detalle de un commit), history.rs
-│   ├── tests/            # repositorios reales creados con git: carga, menú de ramas, cambio de rama y detalle
+│   │                     # switch.rs (git switch), detail.rs, changes.rs y file_diff.rs (un commit), history.rs
+│   ├── tests/            # repositorios reales creados con git: carga, ramas, cambio de rama, detalle y diff
 │   └── examples/load.rs  # mide la carga de un repositorio
 ├── src-tauri/            # app Tauri: comandos, estado, configuración, permisos e iconos
-├── ui/                   # Svelte 5: App, Sidebar (ramas), GraphView (lista virtualizada), CommitPanel, canvas y tests
+├── ui/                   # Svelte 5: App, Sidebar, GraphView (lista virtualizada), CommitPanel, DiffView y tests
 ├── assets/logo.svg       # logo; los iconos salen de aquí con `pnpm tauri icon`
 ├── docs/                 # arquitectura, ADR, flujo de git e imágenes
 └── .github/              # CI, título de los PR, release, dependabot y plantillas

@@ -15,6 +15,8 @@ pub enum Error {
     Walk(String),
     #[error("no se pudo leer el commit {0}")]
     Commit(String),
+    #[error("no se pudo comparar {0}")]
+    Diff(String),
 }
 
 /// Opens the repository containing `path` and lays out the history reachable from all local

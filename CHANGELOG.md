@@ -16,6 +16,12 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y
   path they come from), sorted by path. Renames follow `diff.renames`, as in git. A commit with more than 1,000 files
   lists the first 1,000 and how many are left; a partial clone lists them without detecting renames it cannot check,
   and the edge of a shallow clone says why there is nothing to list.
+- File diff: clicking a file in the commit detail panel opens its diff against the first parent in place of the graph,
+  like `git diff` (3 lines of context, line numbers before and after, lines added and removed). Up and Down in the
+  file list move to the previous or next file; Escape closes it. Read-only, computed in the core with gitoxide,
+  following `.gitattributes` and `diff.algorithm` and never running external programs a repository configures.
+  Binaries, files over 2 MB, submodules, line-ending or mode-only changes and contents missing from a partial clone
+  are explained instead of shown; long diffs stop at 10,000 lines (ADR 0013).
 
 ## [0.2.0] - 2026-12-06
 

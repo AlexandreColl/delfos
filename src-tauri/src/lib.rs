@@ -1,7 +1,7 @@
 use std::path::Path;
 use std::sync::{Arc, Mutex, PoisonError};
 
-use delfos_core::{Branches, CommitDetail, Head, History, Row, SwitchTarget};
+use delfos_core::{Branches, CommitDetail, FileDiff, Head, History, Row, SwitchTarget};
 use serde::{Deserialize, Serialize};
 use tauri::State;
 
@@ -99,6 +99,21 @@ async fn get_commit(id: String, state: State<'_, AppState>) -> Result<CommitDeta
         .map_err(|e| e.to_string())
 }
 
+/// The diff of one file of a commit against its first parent (ADR 0013). `from` is where a renamed file came from.
+#[tauri::command]
+async fn get_diff(
+    id: String,
+    path: String,
+    from: Option<String>,
+    state: State<'_, AppState>,
+) -> Result<FileDiff, String> {
+    let (repo, _) = state.get().ok_or("no hay ningún repositorio abierto")?;
+    tauri::async_runtime::spawn_blocking(move || delfos_core::file_diff(&repo, &id, &path, from.as_deref()))
+        .await
+        .map_err(|e| e.to_string())?
+        .map_err(|e| e.to_string())
+}
+
 #[derive(Deserialize)]
 #[serde(rename_all = "lowercase")]
 enum TargetKind {
@@ -159,6 +174,7 @@ pub fn run() {
             get_rows,
             get_branches,
             get_commit,
+            get_diff,
             switch_branch,
             initial_path
         ])
