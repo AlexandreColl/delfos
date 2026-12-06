@@ -172,11 +172,52 @@ export interface CommitDetail {
   changes: Changes | null;
 }
 
+/** The diff of one file of a commit against its first parent; see `crates/delfos-core/src/file_diff.rs`. */
+export interface FileDiff {
+  /** `100644`, `100755` (executable), `120000` (link) or `160000` (submodule); `null` where the file did not exist. */
+  oldMode: string | null;
+  newMode: string | null;
+  content: DiffContent;
+}
+
+export type DiffContent =
+  /** No hunks: only the line endings changed. `added` and `removed` count the whole file. */
+  | { type: 'text'; hunks: Hunk[]; added: number; removed: number; truncated: boolean }
+  /** Same content: only the mode changed. */
+  | { type: 'unchanged' }
+  | { type: 'binary'; oldSize: number | null; newSize: number | null }
+  | { type: 'tooLarge'; oldSize: number | null; newSize: number | null }
+  /** The commits of the other repository it pointed to. */
+  | { type: 'submodule'; old: string | null; new: string | null }
+  /** Not in this (partial) clone; Delfos never fetches it. */
+  | { type: 'missing' };
+
+export type LineKind = 'context' | 'added' | 'removed';
+
+export interface Hunk {
+  oldStart: number;
+  oldLines: number;
+  newStart: number;
+  newLines: number;
+  lines: DiffLine[];
+}
+
+export interface DiffLine {
+  kind: LineKind;
+  /** Line number before the change; `null` for an added line. */
+  old: number | null;
+  /** Line number after the change; `null` for a removed line. */
+  new: number | null;
+  text: string;
+}
+
 export type SwitchKind = 'local' | 'remote' | 'tag';
 
 export const openRepo = (path: string) => invoke<RepoSummary>('open_repo', { path });
 export const getRows = (start: number, count: number) => invoke<Row[]>('get_rows', { start, count });
 export const getBranches = () => invoke<Branches>('get_branches');
 export const getCommit = (id: string) => invoke<CommitDetail>('get_commit', { id });
+export const getDiff = (id: string, path: string, from: string | null) =>
+  invoke<FileDiff>('get_diff', { id, path, from });
 export const switchBranch = (kind: SwitchKind, name: string) => invoke<Switched>('switch_branch', { kind, name });
 export const initialPath = () => invoke<string | null>('initial_path');

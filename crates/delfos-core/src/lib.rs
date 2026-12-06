@@ -6,6 +6,7 @@
 pub mod branches;
 mod changes;
 mod detail;
+mod file_diff;
 pub mod graph;
 mod history;
 pub mod model;
@@ -17,6 +18,7 @@ mod switch;
 pub use branches::{Branches, Place};
 pub use changes::{ChangeKind, ChangedFile, Changes, MAX_FILES};
 pub use detail::{CommitDetail, Parent, Signature, commit_detail};
+pub use file_diff::{DiffContent, FileDiff, Hunk, Line, LineKind, MAX_DIFF_LINES, MAX_FILE_BYTES, file_diff};
 pub use history::History;
 pub use model::{CommitInfo, Head, RefKind, RefLabel, Row};
 pub use repo::{Error, load};

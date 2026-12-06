@@ -34,3 +34,4 @@ cambio.
 | [0010](0010-pnpm-como-gestor-de-paquetes.md) | pnpm como gestor de paquetes de la UI | Aceptada | 2026-12-01 |
 | [0011](0011-cambiar-de-rama.md) | Cambiar de rama es la única escritura, y la hace `git switch` | Aceptada | 2026-12-01 |
 | [0012](0012-checkout-de-un-tag.md) | Cambiar a un tag deja `HEAD` desacoplado, y nunca se dejan commits atrás | Aceptada | 2026-12-05 |
+| [0013](0013-diff-de-un-fichero.md) | El diff de un fichero se calcula en el núcleo y se ve en lugar del grafo, solo para leer | Aceptada | 2026-12-06 |

@@ -33,14 +33,16 @@ flowchart LR
         G --> H["history.rs<br/>filas con etiquetas"]
         B["branches.rs<br/>menú de ramas"] --> H
         D["detail.rs<br/>detalle de un commit"] --> F["changes.rs<br/>ficheros cambiados"]
+        FD["file_diff.rs<br/>diff de un fichero"]
     end
     CORE --> APP["src-tauri<br/>Mutex&lt;Arc&lt;History&gt;&gt;"]
-    APP <-->|"IPC: open_repo, get_rows,<br/>get_branches, get_commit, switch_branch"| UI
+    APP <-->|"IPC: open_repo, get_rows, get_branches,<br/>get_commit, get_diff, switch_branch"| UI
     APP -->|switch_branch| GIT["git switch"]
     subgraph UI["ui (WebView2)"]
         direction TB
         SB["Sidebar<br/>ramas"] --> V["GraphView<br/>filas visibles"]
         V --> P["CommitPanel<br/>detalle"]
+        P --> DV["DiffView<br/>diff de un fichero"]
         S["RowStore<br/>bloques de 256"] --> V
         V --> C["canvas<br/>grafo"]
     end
@@ -79,6 +81,24 @@ flowchart LR
    la detección falla porque un clon parcial no tiene los contenidos, los lista sin detectarlos; nunca los descarga.
 4. La UI descarta las respuestas que llegan tarde, de una fila que ya no es la seleccionada.
 
+### Ver el diff de un fichero, paso a paso
+
+1. Un clic en un fichero de la lista del panel (o ↑ y ↓ con un diff abierto) pide su diff: la UI llama a
+   `get_diff(id, ruta, origen)` cuando el fichero lleva 80 ms elegido. El origen es la ruta de la que viene un
+   renombrado.
+2. `file_diff.rs` busca la ruta en el árbol del commit y el origen en el de su primer padre: dos búsquedas por ruta, sin
+   repetir la comparación de árboles de la lista. Un submódulo o un fichero que solo cambia de modo se resuelven aquí.
+3. Mira el tamaño de cada lado en la cabecera del objeto, sin leer el contenido. Si falta el objeto (un clon parcial)
+   o pasa de 2 MiB, no compara.
+4. Prepara los dos contenidos como los guarda git, con las reglas de `.gitattributes` para decidir si son binarios y
+   sin lanzar nunca programas externos, y los compara con el algoritmo de `diff.algorithm`
+   ([ADR 0013](adr/0013-diff-de-un-fichero.md)).
+5. Devuelve los bloques con 3 líneas de contexto y los números de línea, como mucho 10.000 líneas, y cuántas se
+   añadieron y se quitaron en total.
+6. La UI pinta el diff encima del grafo, que sigue montado debajo con su desplazamiento. Del diff solo existen en el DOM
+   las líneas visibles (y 30 de margen), como en el grafo. Descarta las respuestas de un fichero que ya no es el abierto,
+   y cierra el diff si cambia el commit seleccionado.
+
 ### Cambiar de rama, paso a paso
 
 1. Doble clic en una rama o un tag del menú: la UI llama a `switch_branch(tipo, nombre)`, con tipo `local`, `remote`
@@ -109,6 +129,7 @@ flowchart LR
 | [0010](adr/0010-pnpm-como-gestor-de-paquetes.md) | pnpm como gestor de paquetes de la UI | `node_modules` estricto y sin scripts de instalación sin permiso |
 | [0011](adr/0011-cambiar-de-rama.md) | Cambiar de rama es la única escritura, y la hace `git switch` | Las garantías de git, sin reimplementarlas; nunca se fuerza |
 | [0012](adr/0012-checkout-de-un-tag.md) | Cambiar a un tag deja `HEAD` desacoplado, y nunca se dejan commits atrás | git solo avisa al abandonar commits; Delfos no los deja atrás |
+| [0013](adr/0013-diff-de-un-fichero.md) | El diff de un fichero se calcula en el núcleo y se ve en lugar del grafo, solo para leer | Ver qué cambió sin salir de Delfos, con las reglas de git y sin ejecutar nada del repositorio |
 
 ## 4. Atributos de calidad
 
@@ -117,7 +138,7 @@ flowchart LR
 | **Rendimiento** | Lectura y layout en Rust (release con LTO); virtualización; canvas del tamaño de la ventana | `examples/load.rs`: 50.000 commits en ~0,7 s |
 | **Corrección del grafo** | Orden topológico garantizado por el núcleo; layout puro | Tests unitarios del orden y del layout, y de carga sobre repositorios reales creados con `git` |
 | **Seguridad de los datos** | Cambiar de rama o a un tag solo con `git switch`, sin `--force` ni stash; el núcleo comprueba que la rama o el tag existe y que la rama no está en otro worktree antes de lanzar git, y no sale de un `HEAD` desacoplado con commits sin rama | Tests sobre repositorios reales: cambios que chocan, cambios que se conservan, rama en otro worktree, rama remota que crea la local, tags anotados y ligeros, tag con el nombre de una rama, commits sin rama |
-| **Seguridad** | Una sola escritura, acotada (ADR 0011 y 0012); CSP estricta en la WebView; permisos de Tauri mínimos (`core:default` y abrir el diálogo); `unsafe` prohibido | Revisión de `capabilities/default.json` y de los comandos en cada PR |
+| **Seguridad** | Una sola escritura, acotada (ADR 0011 y 0012); el diff nunca lanza los programas externos que configure el repositorio (ADR 0013); CSP estricta en la WebView; permisos de Tauri mínimos (`core:default` y abrir el diálogo); `unsafe` prohibido | Revisión de `capabilities/default.json` y de los comandos en cada PR |
 | **Mantenibilidad** | Núcleo sin UI; lógica de la UI en módulos `.ts` con tests; ADR por decisión | clippy `pedantic`, ESLint, svelte-check y tests en la CI |
 | **Portabilidad** | Tauri y gitoxide son multiplataforma; la única API de Windows (no abrir una consola al lanzar `git`) va tras `cfg(windows)` | La CI compila la UI en Linux; los builds de Linux y macOS están en la Fase 6 del roadmap |
 
@@ -146,12 +167,15 @@ son lineales en el número de commits por el número de carriles activos, que en
 | Monorepos con miles de refs | Muchas etiquetas por fila y carga de refs lenta | Filtro de ramas y leer solo las refs elegidas |
 | Muchas ramas con remota muy divergente | Calcular `↑ ↓` recorre los commits que separan cada rama de su remota, una vez por rama al abrir | Calcularlo bajo demanda o con el commit-graph (números de generación) |
 | Commits que tocan decenas de miles de ficheros | El diff recorre todos los árboles y, con muchos borrados y añadidos, compara contenidos para encontrar renombrados (hasta 1.000 × 1.000 parejas, el límite de git), antes de mostrar el resto del detalle; a la UI solo llegan 1.000 ficheros | Leer los ficheros aparte, sin retrasar el mensaje y los padres |
+| Ficheros enormes o diffs de cientos de miles de líneas | Más de 2 MiB no se comparan; de un diff cruzan 10.000 líneas y solo se pintan las visibles | Pedir las líneas del diff por ventanas, como las filas del historial |
 
 ## 6. Limitaciones y siguientes pasos
 
 - El panel de detalle tiene un ancho fijo; con él abierto, las columnas de la lista se desplazan en horizontal si no
-  caben. Muestra qué ficheros cambiaron, pero no el diff de cada uno: si entra en el alcance está por decidir (Fase 3
-  del [roadmap](../ROADMAP.md)).
+  caben.
+- El diff es de una columna, sin resaltado de sintaxis ni de palabras. Los ficheros de más de 2 MiB y las líneas a
+  partir de la 10.000 hay que verlos en la terminal, y un repositorio que use `textconv` ve esos ficheros como binarios
+  ([ADR 0013](adr/0013-diff-de-un-fichero.md)).
 - No se actualiza sola cuando el repositorio cambia; hay un botón de recargar (Fase 5).
 - Los stashes y las notas no se muestran.
 - La única operación es cambiar de rama o a un tag: no hay fetch, ni crear o borrar ramas.

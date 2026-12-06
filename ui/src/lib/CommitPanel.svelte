@@ -1,15 +1,7 @@
 <script lang="ts">
-  import type { CommitDetail, Row, Signature } from './api';
-  import {
-    CHANGE,
-    changeTitle,
-    formatCount,
-    moreFiles,
-    recordedTime,
-    reflow,
-    showCommitter,
-    splitPath,
-  } from './detail';
+  import type { ChangedFile, CommitDetail, Row, Signature } from './api';
+  import ChangeLetter from './ChangeLetter.svelte';
+  import { changeTitle, formatCount, moreFiles, recordedTime, reflow, showCommitter, splitPath } from './detail';
   import { initials, relativeTime } from './format';
   import { hashColor } from './palette';
   import RefBadges from './RefBadges.svelte';
@@ -18,18 +10,28 @@
     row,
     detail,
     error,
+    openPath = null,
     onjump,
+    onopen,
     oncopy,
     onclose,
+    onescape = onclose,
   }: {
     /** The selected row: shown at once, while the rest of the commit is read. */
     row: Row;
     /** `null` while it is being read, or when reading it failed. */
     detail: CommitDetail | null;
     error: string | null;
+    /** Path of the file whose diff is open, if any. */
+    openPath?: string | null;
     onjump: (row: number) => void;
+    /** Opens the diff of a changed file. */
+    onopen: (file: ChangedFile) => void;
     oncopy: (text: string) => void;
+    /** The ✕ button: closes the panel. */
     onclose: () => void;
+    /** Escape: closes the panel, or the diff first when one is open. */
+    onescape?: () => void;
   } = $props();
 
   // The detail of another commit may still be on its way: only use it when it is this row's.
@@ -45,8 +47,33 @@
   function onkeydown(e: KeyboardEvent) {
     if (e.key === 'Escape') {
       e.preventDefault();
-      onclose();
+      onescape();
     }
+  }
+
+  /**
+   * Up and down move through the files; with a diff open, it follows the focused file, so a commit can be read file
+   * by file from the keyboard.
+   */
+  function onFilesKey(e: KeyboardEvent) {
+    const files = d?.changes?.files;
+    const moves: Record<string, number> = { ArrowDown: 1, ArrowUp: -1 };
+    const button = (e.target as HTMLElement).closest<HTMLButtonElement>('button.file');
+    if (!files || !button || !(e.key in moves)) return;
+    const next = files.findIndex((f) => f.path === button.dataset.path) + moves[e.key];
+    if (next < 0 || next >= files.length) return;
+    e.preventDefault();
+    focusFile(files[next].path);
+    if (openPath !== null) onopen(files[next]);
+  }
+
+  /** Gives the focus to the button of a file, e.g. after closing its diff. */
+  export function focusFile(path: string) {
+    const button = [...scroller.querySelectorAll<HTMLButtonElement>('button.file')].find(
+      (b) => b.dataset.path === path,
+    );
+    button?.focus();
+    button?.scrollIntoView({ block: 'nearest' });
   }
 </script>
 
@@ -138,15 +165,24 @@
         {:else if d.changes.total === 0}
           <p class="dim">Ninguno: el commit no cambia ningún fichero</p>
         {:else}
-          <ul class="files">
+          <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
+          <ul class="files" onkeydown={onFilesKey}>
             {#each d.changes.files as f (`${f.kind}:${f.path}`)}
               {@const { name, dir } = splitPath(f.path)}
-              <li class="file" title={changeTitle(f)}>
-                <span class="kind {f.kind}">{CHANGE[f.kind].letter}</span>
-                <span class="path">
-                  <span class="name">{name}</span>{#if dir}<span class="dir">{dir}</span>{/if}
-                </span>
-                {#if f.from}<span class="from">desde {f.from}</span>{/if}
+              <li>
+                <button
+                  class="file"
+                  class:open={f.path === openPath}
+                  data-path={f.path}
+                  title={changeTitle(f)}
+                  onclick={() => onopen(f)}
+                >
+                  <ChangeLetter kind={f.kind} />
+                  <span class="path">
+                    <span class="name">{name}</span>{#if dir}<span class="dir">{dir}</span>{/if}
+                  </span>
+                  {#if f.from}<span class="from">desde {f.from}</span>{/if}
+                </button>
               </li>
             {/each}
           </ul>
@@ -328,38 +364,36 @@
   }
   .files {
     list-style: none;
-    margin: 0;
+    margin: 0 -6px;
     padding: 0;
     display: flex;
     flex-direction: column;
-    gap: 2px;
-    user-select: text;
+    gap: 1px;
   }
   .file {
     display: grid;
     grid-template-columns: 14px minmax(0, 1fr);
     column-gap: 8px;
     align-items: baseline;
-    padding: 2px 0;
+    width: 100%;
+    padding: 3px 6px;
+    border: none;
+    border-radius: 4px;
+    background: transparent;
+    color: var(--text);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
   }
-  .kind {
-    font-family: var(--font-mono);
-    font-size: 11px;
-    font-weight: 700;
-    text-align: center;
+  .file:hover {
+    background: var(--row-hover);
   }
-  .kind.added {
-    color: var(--added);
+  .file.open {
+    background: var(--row-selected);
   }
-  .kind.modified {
-    color: var(--modified);
-  }
-  .kind.deleted {
-    color: var(--danger);
-  }
-  .kind.renamed,
-  .kind.copied {
-    color: var(--accent);
+  .file:focus-visible {
+    outline: 1px solid var(--accent);
+    outline-offset: -1px;
   }
   .path,
   .from {
