@@ -71,9 +71,9 @@ el menú contextual y el cambio a un tag.
 
 | Estado | Tarea |
 |---|---|
-| ⬜ | Panel lateral con el commit seleccionado: mensaje completo, autor y committer, fechas, padres (navegables) y referencias |
+| ✅ | Panel lateral con el commit seleccionado: mensaje completo, autor y committer, fechas (en la zona horaria del commit), padres (un clic salta a ellos) y referencias |
 | ⬜ | Ficheros cambiados respecto al primer padre (añadido, modificado, borrado, renombrado), con gitoxide |
-| ⬜ | Copiar el SHA y el mensaje |
+| ✅ | Copiar el SHA y el mensaje |
 | 🔬 | Diff de un fichero: decidir si entra en el alcance o se queda fuera (el objetivo es ver ramas, no revisar código) |
 
 ## Fase 4 · v0.4.0 — Navegar repositorios grandes

@@ -3,17 +3,21 @@
   import { tick } from 'svelte';
   import {
     getBranches,
+    getCommit,
     initialPath,
     openRepo,
     switchBranch,
     type Branches,
+    type CommitDetail,
     type RepoSummary,
     type SwitchKind,
   } from './lib/api';
   import { RowStore } from './lib/rows.svelte';
+  import CommitPanel from './lib/CommitPanel.svelte';
   import GraphView from './lib/GraphView.svelte';
   import Sidebar from './lib/Sidebar.svelte';
   import { SIDEBAR, clampWidth, dragTo, keyWidth, maxWidth, parseWidth } from './lib/layout';
+  import { copiedNotice } from './lib/format';
   import { detachedTag } from './lib/sidebar';
   import * as storage from './lib/storage';
 
@@ -31,6 +35,37 @@
   let graph = $state<ReturnType<typeof GraphView> | null>(null);
   let noticeTimer: ReturnType<typeof setTimeout> | undefined;
   const headTag = $derived(branches ? detachedTag(branches) : null);
+
+  // Detail panel: the selected row is shown at once; the rest of its commit is read on demand.
+  let selected = $state<number | null>(null);
+  let detail = $state<CommitDetail | null>(null);
+  let detailError = $state<string | null>(null);
+  const selectedRow = $derived(selected !== null ? store?.get(selected) : undefined);
+  const selectedId = $derived(selectedRow?.id ?? null);
+
+  $effect(() => {
+    const id = selectedId;
+    // Read again after a reload: the parents may be on other rows.
+    const current = store;
+    detailError = null;
+    if (!id || !current) return;
+    let stale = false;
+    // Moving with the arrow keys selects many rows in a row: only read where it stops.
+    const timer = setTimeout(() => {
+      getCommit(id)
+        .then((d) => !stale && (detail = d))
+        .catch((e) => !stale && (detailError = String(e)));
+    }, 120);
+    return () => {
+      stale = true;
+      clearTimeout(timer);
+    };
+  });
+
+  function closeDetail() {
+    selected = null;
+    graph?.focus();
+  }
 
   // Branch sidebar: its width and whether it is collapsed are remembered between sessions. The
   // Sidebar stays mounted while collapsed, so the filter and the open folders survive.
@@ -117,6 +152,7 @@
     error = null;
     try {
       const summary = await openRepo(path);
+      selected = null;
       repo = summary;
       store = new RowStore(summary.totalRows);
       branches = await getBranches();
@@ -156,7 +192,7 @@
   async function oncopy(text: string) {
     try {
       await navigator.clipboard.writeText(text);
-      showNotice(`Copiado: ${text}`);
+      showNotice(copiedNotice(text));
     } catch (e) {
       error = `No se ha podido copiar al portapapeles: ${e}`;
     }
@@ -280,8 +316,18 @@
         <div class="empty"><p>Este repositorio todavía no tiene commits.</p></div>
       {:else}
         {#key store}
-          <GraphView bind:this={graph} {repo} {store} />
+          <GraphView bind:this={graph} bind:selected {repo} {store} />
         {/key}
+      {/if}
+      {#if selectedRow}
+        <CommitPanel
+          row={selectedRow}
+          {detail}
+          error={detailError}
+          onjump={(row) => graph?.jumpTo(row)}
+          {oncopy}
+          onclose={closeDetail}
+        />
       {/if}
     </div>
   {:else}

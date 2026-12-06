@@ -32,13 +32,15 @@ flowchart LR
         O --> G["graph.rs<br/>carriles"]
         G --> H["history.rs<br/>filas con etiquetas"]
         B["branches.rs<br/>menú de ramas"] --> H
+        D["detail.rs<br/>detalle de un commit"]
     end
     CORE --> APP["src-tauri<br/>Mutex&lt;Arc&lt;History&gt;&gt;"]
-    APP <-->|"IPC: open_repo, get_rows,<br/>get_branches, switch_branch"| UI
+    APP <-->|"IPC: open_repo, get_rows,<br/>get_branches, get_commit, switch_branch"| UI
     APP -->|switch_branch| GIT["git switch"]
     subgraph UI["ui (WebView2)"]
         direction TB
         SB["Sidebar<br/>ramas"] --> V["GraphView<br/>filas visibles"]
+        V --> P["CommitPanel<br/>detalle"]
         S["RowStore<br/>bloques de 256"] --> V
         V --> C["canvas<br/>grafo"]
     end
@@ -63,6 +65,16 @@ flowchart LR
 9. La UI crea un `RowStore` y, según el scroll, pide con `get_rows` los bloques de 256 filas que cubren lo visible
    más 20 filas de margen. Las filas que aún no han llegado se ven como esqueleto.
 10. Cada vez que cambia la ventana visible, el canvas (del alto de esa ventana, no del historial) se repinta.
+
+### Ver el detalle de un commit, paso a paso
+
+1. Al seleccionar una fila, el panel de la derecha muestra al momento lo que ya trae la fila: título, autor, fecha,
+   etiquetas y SHA.
+2. Si la selección se queda 120 ms en esa fila (con las flechas se seleccionan muchas seguidas), la UI llama a
+   `get_commit(id)`.
+3. `detail.rs` abre el repositorio y lee ese commit con gitoxide: el mensaje completo, el autor y el committer con su
+   zona horaria, y el título de cada padre. La fila de cada padre en el grafo sale del `History` en memoria.
+4. La UI descarta las respuestas que llegan tarde, de una fila que ya no es la seleccionada.
 
 ### Cambiar de rama, paso a paso
 
@@ -133,7 +145,9 @@ son lineales en el número de commits por el número de carriles activos, que en
 
 ## 6. Limitaciones y siguientes pasos
 
-- No hay panel de detalle ni ficheros cambiados: es la Fase 3 del [roadmap](../ROADMAP.md).
+- El panel de detalle no muestra todavía los ficheros cambiados de un commit: es lo que queda de la Fase 3 del
+  [roadmap](../ROADMAP.md). El panel tiene un ancho fijo; con él abierto, las columnas de la lista se desplazan en
+  horizontal si no caben.
 - No se actualiza sola cuando el repositorio cambia; hay un botón de recargar (Fase 5).
 - Los stashes y las notas no se muestran.
 - La única operación es cambiar de rama o a un tag: no hay fetch, ni crear o borrar ramas.

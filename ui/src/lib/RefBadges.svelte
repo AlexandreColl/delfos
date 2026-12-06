@@ -3,39 +3,50 @@
   import { groupBadges } from './badges';
   import { laneColor } from './palette';
 
-  let { refs, color }: { refs: RefLabel[]; color: number } = $props();
+  let {
+    refs,
+    color,
+    all = false,
+  }: {
+    refs: RefLabel[];
+    color: number;
+    /** Every badge, wrapping onto more lines (the detail panel); otherwise the first one and `+N`. */
+    all?: boolean;
+  } = $props();
 
   const badges = $derived(groupBadges(refs));
+  const shown = $derived(all ? badges : badges.slice(0, 1));
 
-  const tooltip = $derived(refs.map((r) => r.name).join('\n'));
+  const tooltip = $derived(all ? undefined : refs.map((r) => r.name).join('\n'));
 </script>
 
 {#if badges.length > 0}
-  {@const b = badges[0]}
-  <div class="badges" style:--c={laneColor(color)} title={tooltip}>
-    <span class="badge" class:current={b.current} class:tag={b.tag}>
-      {#if b.current}
-        <svg viewBox="0 0 16 16" aria-label="rama actual"><path d="M3 8.5l3 3 7-7" /></svg>
-      {/if}
-      <span class="name">{b.name}</span>
-      {#if b.local}
-        <svg viewBox="0 0 16 16" aria-label="local">
-          <rect x="2.5" y="3" width="11" height="7.5" rx="1" /><path d="M1 13h14" />
-        </svg>
-      {/if}
-      {#if b.remote}
-        <svg viewBox="0 0 16 16" aria-label="remota">
-          <path d="M4.5 12.5h7.2a2.8 2.8 0 0 0 .3-5.6 4 4 0 0 0-7.7-.9A3.3 3.3 0 0 0 4.5 12.5z" />
-        </svg>
-      {/if}
-      {#if b.tag}
-        <svg viewBox="0 0 16 16" aria-label="tag">
-          <path d="M2 2.5h5.5l6.5 6.5-5 5-6.5-6.5z" /><circle cx="5.2" cy="5.7" r="0.9" />
-        </svg>
-      {/if}
-    </span>
-    {#if badges.length > 1}
-      <span class="more">+{badges.length - 1}</span>
+  <div class="badges" class:all style:--c={laneColor(color)} title={tooltip}>
+    {#each shown as b (b.name)}
+      <span class="badge" class:current={b.current} class:tag={b.tag}>
+        {#if b.current}
+          <svg viewBox="0 0 16 16" aria-label="rama actual"><path d="M3 8.5l3 3 7-7" /></svg>
+        {/if}
+        <span class="name">{b.name}</span>
+        {#if b.local}
+          <svg viewBox="0 0 16 16" aria-label="local">
+            <rect x="2.5" y="3" width="11" height="7.5" rx="1" /><path d="M1 13h14" />
+          </svg>
+        {/if}
+        {#if b.remote}
+          <svg viewBox="0 0 16 16" aria-label="remota">
+            <path d="M4.5 12.5h7.2a2.8 2.8 0 0 0 .3-5.6 4 4 0 0 0-7.7-.9A3.3 3.3 0 0 0 4.5 12.5z" />
+          </svg>
+        {/if}
+        {#if b.tag}
+          <svg viewBox="0 0 16 16" aria-label="tag">
+            <path d="M2 2.5h5.5l6.5 6.5-5 5-6.5-6.5z" /><circle cx="5.2" cy="5.7" r="0.9" />
+          </svg>
+        {/if}
+      </span>
+    {/each}
+    {#if shown.length < badges.length}
+      <span class="more">+{badges.length - shown.length}</span>
     {/if}
   </div>
 {/if}
@@ -47,6 +58,10 @@
     justify-content: flex-end;
     gap: 4px;
     min-width: 0;
+  }
+  .badges.all {
+    flex-wrap: wrap;
+    justify-content: flex-start;
   }
   .badge {
     display: inline-flex;

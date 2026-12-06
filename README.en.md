@@ -38,9 +38,9 @@ The app has three parts. Each one only knows the one on its left.
 
 | Part | Where | What it does |
 |---|---|---|
-| **Core** | [`crates/delfos-core`](crates/delfos-core) | Reads the repository with [gitoxide](https://github.com/GitoxideLabs/gitoxide), orders the commits, computes the lane layout and builds the branch menu. Switches branches with `git switch`. Knows nothing about Tauri or the UI: tested with Rust tests and real repositories created with `git` |
-| **App** | [`src-tauri`](src-tauri) | Tauri 2. Loads the history on a worker thread, keeps it in memory and serves it to the UI in windows of rows (`open_repo`, `get_rows`, `get_branches`, `switch_branch`, `initial_path`) |
-| **UI** | [`ui`](ui) | Svelte 5 + 2D canvas. Branch sidebar; in the graph only the visible rows (plus 20 of overscan) exist in the DOM, and the graph of those rows is painted on a `<canvas>` |
+| **Core** | [`crates/delfos-core`](crates/delfos-core) | Reads the repository with [gitoxide](https://github.com/GitoxideLabs/gitoxide), orders the commits, computes the lane layout, builds the branch menu and reads the detail of a commit. Switches branches with `git switch`. Knows nothing about Tauri or the UI: tested with Rust tests and real repositories created with `git` |
+| **App** | [`src-tauri`](src-tauri) | Tauri 2. Loads the history on a worker thread, keeps it in memory and serves it to the UI in windows of rows (`open_repo`, `get_rows`, `get_branches`, `get_commit`, `switch_branch`, `initial_path`) |
+| **UI** | [`ui`](ui) | Svelte 5 + 2D canvas. Branch sidebar and commit detail panel; in the graph only the visible rows (plus 20 of overscan) exist in the DOM, and the graph of those rows is painted on a `<canvas>` |
 
 ### Design decisions
 
@@ -140,6 +140,21 @@ Shift), Home and End go to the limits and Enter hides it. **Hide and show** it w
 by dragging the edge almost all the way left. Hiding it keeps the filter and the open folders, and the app remembers
 the width and whether it was hidden.
 
+## Commit details
+
+Selecting a commit (with a click, the arrows or from the branch menu) opens a panel on the right with:
+
+- the whole message, title and body;
+- the branches and tags pointing at it;
+- the author and their date, in the time zone the commit was made in (as `git log` shows it), and the committer when
+  it is someone else or another moment (a rebase, a cherry-pick);
+- the parents with their message: a click jumps to that commit in the graph. A merge has two;
+- the full SHA.
+
+**Copiar mensaje** and the SHA in the header copy to the clipboard. Close the panel with ✕ or **Escape**, which also
+clears the selection. The whole message and the parents are read when the commit is selected, not when the
+repository opens: graph rows only carry what the list shows.
+
 ## How the graph is drawn
 
 **1. Order.** Commits reachable from local branches, remote branches, tags and `HEAD` are put in a topological order
@@ -190,11 +205,11 @@ only paints the visible rows, so it does not depend on the size of the repositor
 ```
 ├── crates/delfos-core/   # core: gitoxide reading, ordering, lane layout, branch menu, branch switching
 │   ├── src/              # graph.rs (lanes), order.rs (ordering), repo.rs (reading), branches.rs (branch menu),
-│   │                     # switch.rs (git switch), history.rs, model.rs
-│   ├── tests/            # real repositories created with git: loading, branch menu and branch switching
+│   │                     # switch.rs (git switch), detail.rs (commit details), history.rs, model.rs
+│   ├── tests/            # real repositories created with git: loading, branch menu, branch switching, details
 │   └── examples/load.rs  # times loading a repository
 ├── src-tauri/            # Tauri app: commands, state, config, permissions and icons
-├── ui/                   # Svelte 5: App, Sidebar (branches), GraphView (virtualized list), canvas and their tests
+├── ui/                   # Svelte 5: App, Sidebar (branches), GraphView (virtualized list), CommitPanel, canvas, tests
 ├── assets/logo.svg       # logo; icons are generated from it with `pnpm tauri icon`
 ├── docs/                 # architecture, ADRs, git workflow and images
 └── .github/              # CI, PR titles, release, dependabot and templates
