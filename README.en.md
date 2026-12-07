@@ -46,7 +46,8 @@ The app has three parts. Each one only knows the one on its left.
 
 The full case, with the context, the constraints, the measured performance and what breaks first as it grows:
 [docs/architecture.md](docs/architecture.md) (in Spanish). Each decision has its ADR in
-[docs/adr](docs/adr/README.md), including the rejected one. In short:
+[docs/adr](docs/adr/README.md), including the rejected one, and each feature its spec in
+[docs/specs](docs/specs/README.md) (in Spanish), with its acceptance criteria and the tests behind them. In short:
 
 - **Tauri with a Rust core, not a native .NET app.** The heavy work (reading the repository and computing lanes) is
   in Rust; the interface is HTML and CSS, where polish is cheap
@@ -267,7 +268,7 @@ only paints the visible rows, so it does not depend on the size of the repositor
 ├── src-tauri/            # Tauri app: commands, state, config, permissions and icons
 ├── ui/                   # Svelte 5: App, Sidebar, GraphView (virtualized list), CommitPanel, DiffView, tests
 ├── assets/logo.svg       # logo; icons are generated from it with `pnpm tauri icon`
-├── docs/                 # architecture, ADRs, git workflow and images
+├── docs/                 # architecture, ADRs, specs, git workflow and images
 └── .github/              # CI, PR titles, release, dependabot and templates
 ```
 
