@@ -84,7 +84,7 @@ el menú contextual y el cambio a un tag.
 | ✅ | Búsqueda por mensaje, autor o SHA, con saltos entre resultados ([ADR 0014](docs/adr/0014-busqueda-en-el-nucleo.md)) |
 | ✅ | Lista de ramas y tags para saltar a su commit (el menú lateral de la Fase 2) |
 | ⬜ | Ocultar y mostrar ramas (p. ej. solo locales, o sin remotas), recalculando el layout en el núcleo |
-| ⬜ | Columnas redimensionables y ancho del grafo ajustable (hoy tope de 480 px) |
+| ✅ | Columnas redimensionables y ancho del grafo ajustable: se ajusta solo a sus carriles hasta 480 px, y a mano hasta verlos todos |
 | 🔬 | Compactar carriles: desplazar las líneas hacia la izquierda cuando se liberan carriles, para que los repositorios con muchas ramas abiertas no se corten |
 
 ## Fase 5 · v0.5.0 — Repositorios vivos
@@ -127,8 +127,8 @@ el menú contextual y el cambio a un tag.
   arranca.
 - **Primera carga en frío**: con la caché de disco vacía, 50.000 commits tardan ~9 s en vez de ~0,7 s. Lo
   mitigaría la carga incremental (Fase 5).
-- **Grafos muy anchos**: el canvas del grafo tiene un tope de 480 px (28 carriles); los de la derecha se cortan
-  hasta que haya compactación o ancho ajustable (Fase 4).
+- **Grafos muy anchos**: el grafo se ajusta solo hasta 480 px (28 carriles) y corta los de la derecha. Se puede
+  ensanchar a mano hasta verlos todos, a costa del mensaje, hasta que haya compactación de carriles (Fase 4).
 - **TypeScript 7** (el compilador nativo en Go) ya es estable, pero svelte-check 4.7 y typescript-eslint 8.74 solo
   aceptan hasta la 6.0.x porque cargan la API del compilador, que cambia. Se queda en 6.0.3 y Dependabot ignora sus
   versiones mayores y menores hasta que las dos herramientas la soporten.

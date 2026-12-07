@@ -13,6 +13,12 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y
   next and previous ones, wrapping around. The box says which one of how many it is, the rows mark the text found and
   Escape clears it. The core goes through the whole history on each search and only answers how many commits match
   and which one to jump to: ~12 ms for 50,000 commits (ADR 0014).
+- Resizable columns in the graph view: drag the edge of a column in the header (Rama / Tag and Grafo by their right
+  edge, Autor, Fecha and SHA by their left one), with the message keeping the room left (at least 220 px). Double click
+  an edge for the default width, or move it from the keyboard (arrows, Shift, Home, End), as the sidebar's. The widths
+  are remembered.
+- Adjustable graph width: it still fits its lanes on its own up to 480 px, and dragging its edge widens it until every
+  lane shows, or narrows it down to one. A double click fits it to the lanes again.
 
 ## [0.3.0] - 2026-12-07
 

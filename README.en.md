@@ -146,6 +146,18 @@ Shift), Home and End go to the limits and Enter hides it. **Hide and show** it w
 by dragging the edge almost all the way left. Hiding it keeps the filter and the open folders, and the app remembers
 the width and whether it was hidden.
 
+## Columns
+
+The columns of the list change width by **dragging their edge** in the header: **Rama / Tag** and **Grafo** by their
+right edge, and **Autor**, **Fecha** and **SHA** by their left one. The message keeps the room they leave, never less
+than 220 px; when it does not fit, the list scrolls sideways. A **double click** on the edge brings back the default
+width, and with the edge focused the arrows move it (further with Shift) and Home and End take it to the limits. The
+app remembers the widths.
+
+The **graph** fits its lanes on its own up to 480 px (28 lanes), so a repository with many branches open does not
+crowd out the message. Dragging its edge widens it until every lane shows or narrows it down to one, and the double
+click fits it to the lanes again.
+
 ## Search
 
 The box in the toolbar (**Ctrl+F**) searches commits by **message, author or SHA**: the message summary (the first

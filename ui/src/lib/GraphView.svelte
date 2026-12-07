@@ -1,11 +1,23 @@
 <script lang="ts">
   import type { RepoSummary } from './api';
   import type { RowStore } from './rows.svelte';
-  import { drawGraph, GRAPH_PAD, LANE_W, ROW_H, type GraphRow } from './graph';
+  import { drawGraph, ROW_H, type GraphRow } from './graph';
+  import {
+    DEFAULT_WIDTHS,
+    MESSAGE_MIN,
+    SIDE,
+    dragWidth,
+    graphWidth,
+    keyColumnWidth,
+    limits,
+    parseWidths,
+    type Column,
+  } from './columns';
   import RefBadges from './RefBadges.svelte';
   import { hashColor } from './palette';
   import { absoluteTime, initials, relativeTime } from './format';
   import { marks, shaMark } from './search';
+  import * as storage from './storage';
 
   let {
     repo,
@@ -22,16 +34,65 @@
   } = $props();
 
   const OVERSCAN = 20;
-  const REFS_W = 190;
-  const MAX_GRAPH_W = 480;
+  const COLUMNS_KEY = 'delfos.columns';
 
   let scroller: HTMLDivElement;
   let canvas: HTMLCanvasElement;
   let scrollTop = $state(0);
   let viewportH = $state(0);
 
-  const graphW = $derived(Math.min(MAX_GRAPH_W, Math.max(1, repo.maxLanes) * LANE_W + GRAPH_PAD * 2));
-  const columns = $derived(`${REFS_W}px ${graphW}px minmax(220px, 1fr) 170px 130px 80px`);
+  // Column widths, remembered between sessions. The message takes the room left.
+  let widths = $state(parseWidths(storage.load(COLUMNS_KEY)));
+  let drag = $state<{ column: Column; startX: number; startWidth: number; moved: boolean } | null>(null);
+  const graphW = $derived(graphWidth(widths.graph, repo.maxLanes));
+  const columns = $derived(
+    `${widths.refs}px ${graphW}px minmax(${MESSAGE_MIN}px, 1fr) ${widths.author}px ${widths.date}px ${widths.sha}px`,
+  );
+
+  const widthOf = (column: Column) => (column === 'graph' ? graphW : widths[column]);
+
+  /** Sets a column's width; `null` brings back its default (for the graph, fitting its lanes). */
+  function setWidth(column: Column, width: number | null) {
+    if (column === 'graph') widths.graph = width;
+    else widths[column] = width ?? DEFAULT_WIDTHS[column];
+  }
+
+  const saveWidths = () => storage.save(COLUMNS_KEY, JSON.stringify(widths));
+
+  function onEdgeDown(e: PointerEvent, column: Column) {
+    if (e.button !== 0) return;
+    e.preventDefault();
+    (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+    drag = { column, startX: e.clientX, startWidth: widthOf(column), moved: false };
+  }
+
+  function onEdgeMove(e: PointerEvent) {
+    if (!drag || e.clientX === drag.startX) return;
+    drag.moved = true;
+    setWidth(drag.column, dragWidth(drag.column, drag.startWidth, e.clientX - drag.startX, repo.maxLanes));
+  }
+
+  function onEdgeUp() {
+    // A click without a drag leaves the graph fitting its lanes, instead of fixing the width it has now.
+    if (drag?.moved) saveWidths();
+    drag = null;
+  }
+
+  function onEdgeKey(e: KeyboardEvent, column: Column) {
+    // The list moves its selection with Home, End and the arrows: on an edge, those keys are the edge's.
+    e.stopPropagation();
+    const width = keyColumnWidth(column, widthOf(column), e.key, e.shiftKey, repo.maxLanes);
+    if (width !== null) {
+      e.preventDefault();
+      setWidth(column, width);
+      saveWidths();
+    }
+  }
+
+  function resetWidth(column: Column) {
+    setWidth(column, null);
+    saveWidths();
+  }
 
   // Window of rows rendered: what is on screen plus some overscan on each side.
   const first = $derived(Math.max(0, Math.floor(scrollTop / ROW_H) - OVERSCAN));
@@ -98,7 +159,33 @@
   {#each marks(text, find) as part, i (i)}{#if part.mark}<mark>{part.text}</mark>{:else}{part.text}{/if}{/each}
 {/snippet}
 
-<section class="graph-view" style:--columns={columns}>
+{#snippet edge(column: Column, label: string)}
+  <!-- A focusable separator is an interactive widget in WAI-ARIA (the window splitter pattern), as the sidebar's edge. -->
+  <!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions -->
+  <div
+    class="edge"
+    class:start={SIDE[column] < 0}
+    class:dragging={drag?.column === column}
+    role="separator"
+    aria-orientation="vertical"
+    aria-label="Ancho de la columna {label}"
+    aria-valuemin={limits(column, repo.maxLanes).min}
+    aria-valuemax={limits(column, repo.maxLanes).max}
+    aria-valuenow={widthOf(column)}
+    tabindex="0"
+    title={column === 'graph'
+      ? 'Arrastra para cambiar el ancho. Doble clic: ajustar a los carriles'
+      : 'Arrastra para cambiar el ancho. Doble clic: ancho por defecto'}
+    onpointerdown={(e) => onEdgeDown(e, column)}
+    onpointermove={onEdgeMove}
+    onpointerup={onEdgeUp}
+    onlostpointercapture={onEdgeUp}
+    ondblclick={() => resetWidth(column)}
+    onkeydown={(e) => onEdgeKey(e, column)}
+  ></div>
+{/snippet}
+
+<section class="graph-view" class:resizing={drag !== null} style:--columns={columns}>
   <div
     class="scroller"
     bind:this={scroller}
@@ -110,12 +197,12 @@
     aria-rowcount={repo.totalRows}
   >
     <header class="row head" role="row">
-      <span class="cell refs-cell" role="columnheader">Rama / Tag</span>
-      <span class="cell" role="columnheader">Grafo</span>
+      <span class="cell refs-cell" role="columnheader">Rama / Tag{@render edge('refs', 'Rama / Tag')}</span>
+      <span class="cell" role="columnheader">Grafo{@render edge('graph', 'Grafo')}</span>
       <span class="cell" role="columnheader">Mensaje</span>
-      <span class="cell" role="columnheader">Autor</span>
-      <span class="cell" role="columnheader">Fecha</span>
-      <span class="cell" role="columnheader">SHA</span>
+      <span class="cell" role="columnheader">{@render edge('author', 'Autor')}Autor</span>
+      <span class="cell" role="columnheader">{@render edge('date', 'Fecha')}Fecha</span>
+      <span class="cell" role="columnheader">{@render edge('sha', 'SHA')}SHA</span>
     </header>
     <div class="spacer" style:height="{repo.totalRows * ROW_H}px">
       {#each visible as { index, row } (index)}
@@ -156,7 +243,12 @@
           {/if}
         </div>
       {/each}
-      <canvas bind:this={canvas} class="graph" style:left="{REFS_W}px" style:top="{first * ROW_H}px" aria-hidden="true"
+      <canvas
+        bind:this={canvas}
+        class="graph"
+        style:left="{widths.refs}px"
+        style:top="{first * ROW_H}px"
+        aria-hidden="true"
       ></canvas>
     </div>
   </div>
@@ -188,6 +280,54 @@
     font-size: 11px;
     text-transform: uppercase;
     letter-spacing: 0.04em;
+  }
+  .head .cell {
+    position: relative;
+  }
+  /* A 6 px grab area on the edge between two columns, inside the column it resizes. */
+  .edge {
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 1;
+    width: 6px;
+    cursor: col-resize;
+    touch-action: none;
+  }
+  .edge.start {
+    right: auto;
+    left: 0;
+  }
+  .edge::after {
+    content: '';
+    position: absolute;
+    top: 4px;
+    right: 0;
+    bottom: 4px;
+    width: 2px;
+    background: transparent;
+    transition: background 0.1s ease 0.15s;
+  }
+  .edge.start::after {
+    right: auto;
+    left: 0;
+  }
+  .edge:hover::after,
+  .edge.dragging::after {
+    background: var(--accent);
+  }
+  .edge:focus-visible {
+    outline: none;
+  }
+  .edge:focus-visible::after {
+    background: var(--accent);
+    transition: none;
+  }
+  /* While dragging an edge the pointer can be over any row, which have a cursor of their own. */
+  .resizing,
+  .resizing :global(*) {
+    cursor: col-resize !important;
   }
   .scroller {
     position: relative;
