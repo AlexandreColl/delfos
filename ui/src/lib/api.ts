@@ -211,6 +211,13 @@ export interface DiffLine {
   text: string;
 }
 
+/** How many commits match a search, and the one to jump to (ADR 0014). */
+export interface Search {
+  total: number;
+  /** `null` when nothing matches. */
+  hit: { row: number; /** Matches before it, from the top. */ index: number } | null;
+}
+
 export type SwitchKind = 'local' | 'remote' | 'tag';
 
 export const openRepo = (path: string) => invoke<RepoSummary>('open_repo', { path });
@@ -219,5 +226,7 @@ export const getBranches = () => invoke<Branches>('get_branches');
 export const getCommit = (id: string) => invoke<CommitDetail>('get_commit', { id });
 export const getDiff = (id: string, path: string, from: string | null) =>
   invoke<FileDiff>('get_diff', { id, path, from });
+export const search = (query: string, start: number, forward: boolean) =>
+  invoke<Search>('search', { query, start, forward });
 export const switchBranch = (kind: SwitchKind, name: string) => invoke<Switched>('switch_branch', { kind, name });
 export const initialPath = () => invoke<string | null>('initial_path');

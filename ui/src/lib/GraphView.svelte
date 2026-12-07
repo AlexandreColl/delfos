@@ -5,16 +5,20 @@
   import RefBadges from './RefBadges.svelte';
   import { hashColor } from './palette';
   import { absoluteTime, initials, relativeTime } from './format';
+  import { marks, shaMark } from './search';
 
   let {
     repo,
     store,
     selected = $bindable(null),
+    find = '',
   }: {
     repo: RepoSummary;
     store: RowStore;
     /** Selected row; the detail panel shows its commit. */
     selected?: number | null;
+    /** What the last search looked for, as `needle` gives it: marked in the message, the author and the SHA. */
+    find?: string;
   } = $props();
 
   const OVERSCAN = 20;
@@ -90,6 +94,10 @@
   }
 </script>
 
+{#snippet marked(text: string)}
+  {#each marks(text, find) as part, i (i)}{#if part.mark}<mark>{part.text}</mark>{:else}{part.text}{/if}{/each}
+{/snippet}
+
 <section class="graph-view" style:--columns={columns}>
   <div
     class="scroller"
@@ -124,15 +132,20 @@
           onclick={() => select(index)}
         >
           {#if row}
+            {@const sha = Math.min(shaMark(row.id, find), row.shortId.length)}
             <span class="cell refs-cell"><RefBadges refs={row.refs} color={row.color} /></span>
             <span class="cell"></span>
-            <span class="cell summary" class:merge={row.isMerge} title={row.summary}>{row.summary}</span>
+            <span class="cell summary" class:merge={row.isMerge} title={row.summary}>
+              {@render marked(row.summary)}
+            </span>
             <span class="cell author" title={row.email}>
               <span class="avatar" style:--c={hashColor(row.email || row.author)}>{initials(row.author)}</span>
-              <span class="ellipsis">{row.author}</span>
+              <span class="ellipsis">{@render marked(row.author)}</span>
             </span>
             <span class="cell dim" title={absoluteTime(row.time)}>{relativeTime(row.time)}</span>
-            <span class="cell sha" title={row.id}>{row.shortId}</span>
+            <span class="cell sha" title={row.id}>
+              {#if sha}<mark>{row.shortId.slice(0, sha)}</mark>{row.shortId.slice(sha)}{:else}{row.shortId}{/if}
+            </span>
           {:else}
             <span class="cell"></span>
             <span class="cell"></span>
@@ -253,6 +266,11 @@
     font-family: var(--font-mono);
     font-size: 12px;
     color: var(--text-dim);
+  }
+  mark {
+    border-radius: 2px;
+    background: var(--mark);
+    color: inherit;
   }
   .skeleton {
     display: block;

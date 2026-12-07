@@ -5,6 +5,15 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y
 
 ## [Unreleased]
 
+### Added
+
+- Search commits by message, author or SHA from a box in the toolbar (Ctrl+F): the message summary, the author's name
+  or email, ignoring case also with accents, and the start of the SHA from 4 digits. Typing jumps to the first match
+  from the selected commit and selects it; Enter and Shift+Enter, F3 and Shift+F3 or the arrows in the box go to the
+  next and previous ones, wrapping around. The box says which one of how many it is, the rows mark the text found and
+  Escape clears it. The core goes through the whole history on each search and only answers how many commits match
+  and which one to jump to: ~12 ms for 50,000 commits (ADR 0014).
+
 ## [0.3.0] - 2026-12-07
 
 ### Added

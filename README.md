@@ -39,9 +39,9 @@ La aplicación tiene tres piezas. Cada una solo conoce a la de su izquierda.
 
 | Pieza | Dónde | Qué hace |
 |---|---|---|
-| **Núcleo** | [`crates/delfos-core`](crates/delfos-core) | Lee el repositorio con [gitoxide](https://github.com/GitoxideLabs/gitoxide), ordena los commits, calcula el layout de carriles, arma el menú de ramas y lee el detalle de un commit con sus ficheros cambiados. Cambia de rama con `git switch`. No sabe nada de Tauri ni de la UI: se prueba con tests de Rust y repositorios reales creados con `git` |
-| **App** | [`src-tauri`](src-tauri) | Tauri 2. Carga el historial en un hilo aparte, lo guarda en memoria y lo sirve a la UI por ventanas de filas (`open_repo`, `get_rows`, `get_branches`, `get_commit`, `get_diff`, `switch_branch`, `initial_path`) |
-| **UI** | [`ui`](ui) | Svelte 5 + canvas 2D. Menú lateral de ramas, panel de detalle del commit y diff de un fichero; en el grafo solo existen en el DOM las filas visibles (y 20 de margen), y el grafo de esas filas se pinta en un `<canvas>` |
+| **Núcleo** | [`crates/delfos-core`](crates/delfos-core) | Lee el repositorio con [gitoxide](https://github.com/GitoxideLabs/gitoxide), ordena los commits, calcula el layout de carriles, arma el menú de ramas y lee el detalle de un commit con sus ficheros cambiados. Busca por mensaje, autor o SHA. Cambia de rama con `git switch`. No sabe nada de Tauri ni de la UI: se prueba con tests de Rust y repositorios reales creados con `git` |
+| **App** | [`src-tauri`](src-tauri) | Tauri 2. Carga el historial en un hilo aparte, lo guarda en memoria y lo sirve a la UI por ventanas de filas (`open_repo`, `get_rows`, `get_branches`, `get_commit`, `get_diff`, `search`, `switch_branch`, `initial_path`) |
+| **UI** | [`ui`](ui) | Svelte 5 + canvas 2D. Menú lateral de ramas, búsqueda, panel de detalle del commit y diff de un fichero; en el grafo solo existen en el DOM las filas visibles (y 20 de margen), y el grafo de esas filas se pinta en un `<canvas>` |
 
 ### Decisiones de diseño
 
@@ -74,6 +74,9 @@ la que se rechazó. En resumen:
 - **El diff de un fichero, solo para leer y calculado en el núcleo.** Se ve en lugar del grafo, con las reglas de git
   para binarios y algoritmo, sin lanzar nunca programas externos del repositorio y con límites de tamaño
   ([ADR 0013](docs/adr/0013-diff-de-un-fichero.md)).
+- **La búsqueda recorre el historial en el núcleo.** La UI no tiene todas las filas, así que el núcleo busca en cada
+  consulta y solo le devuelve cuántos commits coinciden y a cuál saltar, sin guardar resultados
+  ([ADR 0014](docs/adr/0014-busqueda-en-el-nucleo.md)).
 
 ## Puesta en marcha
 
@@ -141,6 +144,20 @@ doble clic en el borde vuelve al ancho por defecto. Con el foco en el borde, las
 Mayús), Inicio y Fin lo llevan a los extremos e Intro lo oculta. Se **oculta y se muestra** con el botón de la barra
 de arriba, con **Ctrl+B** o arrastrando el borde casi hasta el final. Al ocultarlo se conservan el filtro y las
 carpetas abiertas, y la aplicación recuerda el ancho y si estaba oculto.
+
+## Búsqueda
+
+La caja de la barra de arriba (**Ctrl+F**) busca commits por **mensaje, autor o SHA**: el resumen del mensaje (la
+primera línea, la que se ve en la lista), el nombre o el email del autor, y el principio del SHA a partir de 4
+dígitos. No distingue mayúsculas, también con acentos (`BÚSQUEDA` encuentra `búsqueda`).
+
+Al escribir salta a la primera coincidencia desde el commit seleccionado, la selecciona y abre su detalle. **Enter** y
+**Mayús+Enter** (o **F3** y **Mayús+F3**, o las flechas de la caja) van a la siguiente y a la anterior, y al llegar al
+final dan la vuelta. La caja dice cuál es de cuántas (`3 de 120`), y el texto encontrado se marca en las filas.
+**Escape** borra la búsqueda y vuelve al grafo.
+
+El núcleo recorre todo el historial en cada búsqueda y a la UI solo le llegan dos números, coincidan 3 commits o
+50.000 ([ADR 0014](docs/adr/0014-busqueda-en-el-nucleo.md)). El cuerpo del mensaje no se busca.
 
 ## Detalle del commit
 
@@ -212,7 +229,7 @@ carriles reutilizados, historias sin relación).
 ## Rendimiento
 
 Medido en el equipo de desarrollo (Windows 10), compilación release, con un repositorio sintético de 50.000 commits
-(`cargo run --release --example load -p delfos-core -- <repo>`):
+(`cargo run --release --example load -p delfos-core -- <repo> [texto]`):
 
 | Caso | Tiempo |
 |---|---|
@@ -220,6 +237,7 @@ Medido en el equipo de desarrollo (Windows 10), compilación release, con un rep
 | Lo mismo con el fichero commit-graph (`git commit-graph write --reachable`) | ~0,6 s |
 | `git log --all --format=…` de los mismos commits, como referencia | ~0,65 s |
 | Primera lectura con la caché de disco del sistema fría | ~9 s |
+| Buscar en los 50.000 commits (`-- <repo> <texto>`), con texto ASCII / con acentos | ~12 ms / ~20 ms |
 
 El instalador de Windows (NSIS) ocupa 2,5 MB: usa la WebView del sistema en vez de traer un navegador.
 
@@ -231,9 +249,10 @@ scroll solo pinta las filas visibles, así que no depende del tamaño del reposi
 ```
 ├── crates/delfos-core/   # núcleo: lectura con gitoxide, orden, layout de carriles, menú de ramas, cambio de rama
 │   ├── src/              # graph.rs (carriles), order.rs (orden), repo.rs (lectura), branches.rs (menú de ramas),
-│   │                     # switch.rs (git switch), detail.rs, changes.rs y file_diff.rs (un commit), history.rs
+│   │                     # switch.rs (git switch), detail.rs, changes.rs y file_diff.rs (un commit),
+│   │                     # search.rs (búsqueda), history.rs
 │   ├── tests/            # repositorios reales creados con git: carga, ramas, cambio de rama, detalle y diff
-│   └── examples/load.rs  # mide la carga de un repositorio
+│   └── examples/load.rs  # mide la carga de un repositorio y una búsqueda
 ├── src-tauri/            # app Tauri: comandos, estado, configuración, permisos e iconos
 ├── ui/                   # Svelte 5: App, Sidebar, GraphView (lista virtualizada), CommitPanel, DiffView y tests
 ├── assets/logo.svg       # logo; los iconos salen de aquí con `pnpm tauri icon`

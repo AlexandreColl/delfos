@@ -81,7 +81,7 @@ el menú contextual y el cambio a un tag.
 
 | Estado | Tarea |
 |---|---|
-| ⬜ | Búsqueda por mensaje, autor o SHA, con saltos entre resultados |
+| ✅ | Búsqueda por mensaje, autor o SHA, con saltos entre resultados ([ADR 0014](docs/adr/0014-busqueda-en-el-nucleo.md)) |
 | ✅ | Lista de ramas y tags para saltar a su commit (el menú lateral de la Fase 2) |
 | ⬜ | Ocultar y mostrar ramas (p. ej. solo locales, o sin remotas), recalculando el layout en el núcleo |
 | ⬜ | Columnas redimensionables y ancho del grafo ajustable (hoy tope de 480 px) |

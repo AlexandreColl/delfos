@@ -13,6 +13,7 @@ pub mod model;
 mod order;
 mod paths;
 mod repo;
+mod search;
 mod switch;
 
 pub use branches::{Branches, Place};
@@ -22,4 +23,5 @@ pub use file_diff::{DiffContent, FileDiff, Hunk, Line, LineKind, MAX_DIFF_LINES,
 pub use history::History;
 pub use model::{CommitInfo, Head, RefKind, RefLabel, Row};
 pub use repo::{Error, load};
+pub use search::{Hit, MIN_SHA_PREFIX, Search};
 pub use switch::{SwitchError, SwitchTarget, Switched, switch_branch};
