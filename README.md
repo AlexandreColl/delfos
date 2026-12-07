@@ -145,6 +145,18 @@ Mayús), Inicio y Fin lo llevan a los extremos e Intro lo oculta. Se **oculta y 
 de arriba, con **Ctrl+B** o arrastrando el borde casi hasta el final. Al ocultarlo se conservan el filtro y las
 carpetas abiertas, y la aplicación recuerda el ancho y si estaba oculto.
 
+## Columnas
+
+Las columnas de la lista cambian de ancho **arrastrando su borde** en la cabecera: **Rama / Tag** y **Grafo** por
+su borde derecho, y **Autor**, **Fecha** y **SHA** por el izquierdo. El mensaje se queda con el sitio que dejan, nunca
+menos de 220 px; si no cabe, la lista se desplaza en horizontal. Un **doble clic** en el borde vuelve al ancho por
+defecto, y con el foco en él las flechas lo mueven (más con Mayús) e Inicio y Fin lo llevan a los extremos. La
+aplicación recuerda los anchos.
+
+El **grafo** se ajusta solo a sus carriles hasta 480 px (28 carriles), para que un repositorio con muchas ramas
+abiertas no se coma el mensaje. Arrastrando su borde se ensancha hasta ver todos los carriles o se estrecha hasta uno,
+y el doble clic lo vuelve a ajustar a los carriles.
+
 ## Búsqueda
 
 La caja de la barra de arriba (**Ctrl+F**) busca commits por **mensaje, autor o SHA**: el resumen del mensaje (la

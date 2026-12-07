@@ -183,7 +183,7 @@ son lineales en el número de commits por el número de carriles activos, que en
 | Escala | Qué se nota | Qué haría falta |
 |---|---|---|
 | 10× (500.000 commits) | ~7 s de carga con la ventana vacía (extrapolado); cientos de MB de filas en memoria, porque cada fila guarda sus textos y segmentos (estimado, sin medir) | Carga incremental (mostrar las primeras filas mientras se lee el resto), filas más compactas (índices en vez de cadenas repetidas) |
-| Muchas ramas abiertas a la vez | El grafo pasa de 28 carriles y se corta en el tope de 480 px | Compactar carriles y ancho ajustable (Fase 4) |
+| Muchas ramas abiertas a la vez | Sin ancho propio, el grafo se ajusta a sus carriles hasta 480 px (28) y corta los de la derecha; ensancharlo a mano para verlos todos le quita sitio al mensaje | Compactar carriles (Fase 4) |
 | Monorepos con miles de refs | Muchas etiquetas por fila y carga de refs lenta | Filtro de ramas y leer solo las refs elegidas |
 | Muchas ramas con remota muy divergente | Calcular `↑ ↓` recorre los commits que separan cada rama de su remota, una vez por rama al abrir | Calcularlo bajo demanda o con el commit-graph (números de generación) |
 | Commits que tocan decenas de miles de ficheros | El diff recorre todos los árboles y, con muchos borrados y añadidos, compara contenidos para encontrar renombrados (hasta 1.000 × 1.000 parejas, el límite de git), antes de mostrar el resto del detalle; a la UI solo llegan 1.000 ficheros | Leer los ficheros aparte, sin retrasar el mensaje y los padres |
