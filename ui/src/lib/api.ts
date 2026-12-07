@@ -121,10 +121,103 @@ export interface Switched {
   detached: boolean;
 }
 
+/** Who and when, as recorded in a commit; see `crates/delfos-core/src/detail.rs`. */
+export interface Signature {
+  name: string;
+  email: string;
+  /** Seconds since the Unix epoch. */
+  time: number;
+  /** Offset from UTC of the time zone it was recorded in, in seconds (`+0100` is 3600). */
+  offset: number;
+}
+
+export interface Parent {
+  id: string;
+  shortId: string;
+  summary: string;
+  /** `null` when the parent is not in the graph (a shallow clone). */
+  place: Place | null;
+}
+
+/** How a file changed; `copied` only when the repository asks git to detect copies. */
+export type ChangeKind = 'added' | 'modified' | 'deleted' | 'renamed' | 'copied';
+
+/** See `crates/delfos-core/src/changes.rs`. */
+export interface ChangedFile {
+  kind: ChangeKind;
+  /** From the root of the repository, with `/` between folders. For a deletion, where the file was. */
+  path: string;
+  /** Where a renamed or copied file came from. */
+  from: string | null;
+}
+
+export interface Changes {
+  /** Sorted by path, and at most a thousand. */
+  files: ChangedFile[];
+  /** How many files changed, counting those left out of `files`. */
+  total: number;
+}
+
+export interface CommitDetail {
+  id: string;
+  shortId: string;
+  summary: string;
+  body: string | null;
+  /** The whole message, as written. */
+  message: string;
+  author: Signature;
+  committer: Signature;
+  parents: Parent[];
+  /** Files changed against the first parent; `null` when it is not in the repository (a shallow clone). */
+  changes: Changes | null;
+}
+
+/** The diff of one file of a commit against its first parent; see `crates/delfos-core/src/file_diff.rs`. */
+export interface FileDiff {
+  /** `100644`, `100755` (executable), `120000` (link) or `160000` (submodule); `null` where the file did not exist. */
+  oldMode: string | null;
+  newMode: string | null;
+  content: DiffContent;
+}
+
+export type DiffContent =
+  /** No hunks: only the line endings changed. `added` and `removed` count the whole file. */
+  | { type: 'text'; hunks: Hunk[]; added: number; removed: number; truncated: boolean }
+  /** Same content: only the mode changed. */
+  | { type: 'unchanged' }
+  | { type: 'binary'; oldSize: number | null; newSize: number | null }
+  | { type: 'tooLarge'; oldSize: number | null; newSize: number | null }
+  /** The commits of the other repository it pointed to. */
+  | { type: 'submodule'; old: string | null; new: string | null }
+  /** Not in this (partial) clone; Delfos never fetches it. */
+  | { type: 'missing' };
+
+export type LineKind = 'context' | 'added' | 'removed';
+
+export interface Hunk {
+  oldStart: number;
+  oldLines: number;
+  newStart: number;
+  newLines: number;
+  lines: DiffLine[];
+}
+
+export interface DiffLine {
+  kind: LineKind;
+  /** Line number before the change; `null` for an added line. */
+  old: number | null;
+  /** Line number after the change; `null` for a removed line. */
+  new: number | null;
+  text: string;
+}
+
 export type SwitchKind = 'local' | 'remote' | 'tag';
 
 export const openRepo = (path: string) => invoke<RepoSummary>('open_repo', { path });
 export const getRows = (start: number, count: number) => invoke<Row[]>('get_rows', { start, count });
 export const getBranches = () => invoke<Branches>('get_branches');
+export const getCommit = (id: string) => invoke<CommitDetail>('get_commit', { id });
+export const getDiff = (id: string, path: string, from: string | null) =>
+  invoke<FileDiff>('get_diff', { id, path, from });
 export const switchBranch = (kind: SwitchKind, name: string) => invoke<Switched>('switch_branch', { kind, name });
 export const initialPath = () => invoke<string | null>('initial_path');

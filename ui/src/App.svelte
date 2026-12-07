@@ -3,17 +3,25 @@
   import { tick } from 'svelte';
   import {
     getBranches,
+    getCommit,
+    getDiff,
     initialPath,
     openRepo,
     switchBranch,
     type Branches,
+    type ChangedFile,
+    type CommitDetail,
+    type FileDiff,
     type RepoSummary,
     type SwitchKind,
   } from './lib/api';
   import { RowStore } from './lib/rows.svelte';
+  import CommitPanel from './lib/CommitPanel.svelte';
+  import DiffView from './lib/DiffView.svelte';
   import GraphView from './lib/GraphView.svelte';
   import Sidebar from './lib/Sidebar.svelte';
   import { SIDEBAR, clampWidth, dragTo, keyWidth, maxWidth, parseWidth } from './lib/layout';
+  import { copiedNotice } from './lib/format';
   import { detachedTag } from './lib/sidebar';
   import * as storage from './lib/storage';
 
@@ -31,6 +39,75 @@
   let graph = $state<ReturnType<typeof GraphView> | null>(null);
   let noticeTimer: ReturnType<typeof setTimeout> | undefined;
   const headTag = $derived(branches ? detachedTag(branches) : null);
+
+  // Detail panel: the selected row is shown at once; the rest of its commit is read on demand.
+  let selected = $state<number | null>(null);
+  let detail = $state<CommitDetail | null>(null);
+  let detailError = $state<string | null>(null);
+  const selectedRow = $derived(selected !== null ? store?.get(selected) : undefined);
+  const selectedId = $derived(selectedRow?.id ?? null);
+
+  $effect(() => {
+    const id = selectedId;
+    // Read again after a reload: the parents may be on other rows.
+    const current = store;
+    detailError = null;
+    if (!id || !current) return;
+    let stale = false;
+    // Moving with the arrow keys selects many rows in a row: only read where it stops.
+    const timer = setTimeout(() => {
+      getCommit(id)
+        .then((d) => !stale && (detail = d))
+        .catch((e) => !stale && (detailError = String(e)));
+    }, 120);
+    return () => {
+      stale = true;
+      clearTimeout(timer);
+    };
+  });
+
+  function closeDetail() {
+    selected = null;
+    graph?.focus();
+  }
+
+  // Diff of one file of the selected commit, over the graph (ADR 0013). It belongs to the commit it was opened from.
+  let panel = $state<ReturnType<typeof CommitPanel> | null>(null);
+  let opened = $state<{ id: string; file: ChangedFile } | null>(null);
+  let fileDiff = $state<FileDiff | null>(null);
+  let diffError = $state<string | null>(null);
+
+  $effect(() => {
+    if (opened && opened.id !== selectedId) opened = null;
+  });
+
+  $effect(() => {
+    const current = opened;
+    fileDiff = null;
+    diffError = null;
+    if (!current) return;
+    let stale = false;
+    // Going through the files with the arrow keys opens many in a row: only read where it stops.
+    const timer = setTimeout(() => {
+      getDiff(current.id, current.file.path, current.file.from)
+        .then((d) => !stale && (fileDiff = d))
+        .catch((e) => !stale && (diffError = String(e)));
+    }, 80);
+    return () => {
+      stale = true;
+      clearTimeout(timer);
+    };
+  });
+
+  function openDiff(file: ChangedFile) {
+    if (selectedId) opened = { id: selectedId, file };
+  }
+
+  function closeDiff() {
+    const path = opened?.file.path;
+    opened = null;
+    if (path) panel?.focusFile(path);
+  }
 
   // Branch sidebar: its width and whether it is collapsed are remembered between sessions. The
   // Sidebar stays mounted while collapsed, so the filter and the open folders survive.
@@ -117,6 +194,7 @@
     error = null;
     try {
       const summary = await openRepo(path);
+      selected = null;
       repo = summary;
       store = new RowStore(summary.totalRows);
       branches = await getBranches();
@@ -156,7 +234,7 @@
   async function oncopy(text: string) {
     try {
       await navigator.clipboard.writeText(text);
-      showNotice(`Copiado: ${text}`);
+      showNotice(copiedNotice(text));
     } catch (e) {
       error = `No se ha podido copiar al portapapeles: ${e}`;
     }
@@ -276,12 +354,31 @@
           ></div>
         {/if}
       {/if}
-      {#if repo.totalRows === 0}
-        <div class="empty"><p>Este repositorio todavía no tiene commits.</p></div>
-      {:else}
-        {#key store}
-          <GraphView bind:this={graph} {repo} {store} />
-        {/key}
+      <div class="center">
+        {#if repo.totalRows === 0}
+          <div class="empty"><p>Este repositorio todavía no tiene commits.</p></div>
+        {:else}
+          {#key store}
+            <GraphView bind:this={graph} bind:selected {repo} {store} />
+          {/key}
+        {/if}
+        {#if opened}
+          <DiffView file={opened.file} diff={fileDiff} error={diffError} onclose={closeDiff} />
+        {/if}
+      </div>
+      {#if selectedRow}
+        <CommitPanel
+          bind:this={panel}
+          row={selectedRow}
+          {detail}
+          error={detailError}
+          openPath={opened?.file.path ?? null}
+          onjump={(row) => graph?.jumpTo(row)}
+          onopen={openDiff}
+          {oncopy}
+          onclose={closeDetail}
+          onescape={opened ? closeDiff : closeDetail}
+        />
       {/if}
     </div>
   {:else}
@@ -409,6 +506,13 @@
   .body.resizing {
     cursor: col-resize;
     user-select: none;
+  }
+  .center {
+    position: relative;
+    flex: 1;
+    display: flex;
+    min-width: 0;
+    min-height: 0;
   }
   .side {
     flex: none;

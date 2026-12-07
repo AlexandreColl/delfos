@@ -65,16 +65,17 @@ el menú contextual y el cambio a un tag.
 | ✅ | Menú lateral redimensionable (arrastrando el borde o con el teclado) y plegable (botón, Ctrl+B o arrastrando hasta el borde); recuerda el ancho y si estaba oculto |
 | ✅ | Menú contextual (clic derecho, tecla de menú o Mayús+F10) en ramas, remotas, worktrees y tags: cambiar de rama o abrir el worktree, ir al commit y copiar el nombre o la ruta |
 | ✅ | Cambiar a un tag (doble clic, Ctrl+Enter o menú contextual), que deja `HEAD` desacoplado; nunca se sale de un `HEAD` desacoplado con commits sin rama ([ADR 0012](docs/adr/0012-checkout-de-un-tag.md)) |
-| 🟡 | Release `v0.2.0` con el instalador NSIS: menú redimensionable y plegable, menú contextual y cambio a un tag |
+| ✅ | [Release `v0.2.0`](https://github.com/AlexandreColl/delfos/releases/tag/v0.2.0) con el instalador NSIS: menú redimensionable y plegable, menú contextual y cambio a un tag |
 
 ## Fase 3 · v0.3.0 — Detalle del commit
 
 | Estado | Tarea |
 |---|---|
-| ⬜ | Panel lateral con el commit seleccionado: mensaje completo, autor y committer, fechas, padres (navegables) y referencias |
-| ⬜ | Ficheros cambiados respecto al primer padre (añadido, modificado, borrado, renombrado), con gitoxide |
-| ⬜ | Copiar el SHA y el mensaje |
-| 🔬 | Diff de un fichero: decidir si entra en el alcance o se queda fuera (el objetivo es ver ramas, no revisar código) |
+| ✅ | Panel lateral con el commit seleccionado: mensaje completo, autor y committer, fechas (en la zona horaria del commit), padres (un clic salta a ellos) y referencias |
+| ✅ | Ficheros cambiados respecto al primer padre (añadido, modificado, borrado, renombrado), con gitoxide |
+| ✅ | Copiar el SHA y el mensaje |
+| ✅ | Diff de un fichero respecto al primer padre, solo para leer y en lugar del grafo ([ADR 0013](docs/adr/0013-diff-de-un-fichero.md)) |
+| 🟡 | Release `v0.3.0` con el instalador NSIS: panel de detalle del commit, ficheros cambiados y diff de un fichero |
 
 ## Fase 4 · v0.4.0 — Navegar repositorios grandes
 

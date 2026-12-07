@@ -13,6 +13,10 @@ pub enum Error {
     References(String),
     #[error("no se pudo recorrer el historial: {0}")]
     Walk(String),
+    #[error("no se pudo leer el commit {0}")]
+    Commit(String),
+    #[error("no se pudo comparar {0}")]
+    Diff(String),
 }
 
 /// Opens the repository containing `path` and lays out the history reachable from all local

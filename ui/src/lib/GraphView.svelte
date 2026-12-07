@@ -6,7 +6,16 @@
   import { hashColor } from './palette';
   import { absoluteTime, initials, relativeTime } from './format';
 
-  let { repo, store }: { repo: RepoSummary; store: RowStore } = $props();
+  let {
+    repo,
+    store,
+    selected = $bindable(null),
+  }: {
+    repo: RepoSummary;
+    store: RowStore;
+    /** Selected row; the detail panel shows its commit. */
+    selected?: number | null;
+  } = $props();
 
   const OVERSCAN = 20;
   const REFS_W = 190;
@@ -16,7 +25,6 @@
   let canvas: HTMLCanvasElement;
   let scrollTop = $state(0);
   let viewportH = $state(0);
-  let selected = $state<number | null>(null);
 
   const graphW = $derived(Math.min(MAX_GRAPH_W, Math.max(1, repo.maxLanes) * LANE_W + GRAPH_PAD * 2));
   const columns = $derived(`${REFS_W}px ${graphW}px minmax(220px, 1fr) 170px 130px 80px`);
@@ -69,7 +77,16 @@
     if (e.key in moves && repo.totalRows > 0) {
       e.preventDefault();
       select(moves[e.key]);
+    } else if (e.key === 'Escape' && selected !== null) {
+      // Clearing the selection also closes the detail panel.
+      e.preventDefault();
+      selected = null;
     }
+  }
+
+  /** Gives the focus back to the list, e.g. after closing the detail panel. */
+  export function focus() {
+    scroller.focus();
   }
 </script>
 
@@ -137,6 +154,8 @@
     display: flex;
     flex-direction: column;
     min-height: 0;
+    /* Shrink next to the detail panel and scroll sideways, instead of pushing the panel out. */
+    min-width: 0;
     flex: 1;
   }
   .row {

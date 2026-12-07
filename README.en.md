@@ -38,9 +38,9 @@ The app has three parts. Each one only knows the one on its left.
 
 | Part | Where | What it does |
 |---|---|---|
-| **Core** | [`crates/delfos-core`](crates/delfos-core) | Reads the repository with [gitoxide](https://github.com/GitoxideLabs/gitoxide), orders the commits, computes the lane layout and builds the branch menu. Switches branches with `git switch`. Knows nothing about Tauri or the UI: tested with Rust tests and real repositories created with `git` |
-| **App** | [`src-tauri`](src-tauri) | Tauri 2. Loads the history on a worker thread, keeps it in memory and serves it to the UI in windows of rows (`open_repo`, `get_rows`, `get_branches`, `switch_branch`, `initial_path`) |
-| **UI** | [`ui`](ui) | Svelte 5 + 2D canvas. Branch sidebar; in the graph only the visible rows (plus 20 of overscan) exist in the DOM, and the graph of those rows is painted on a `<canvas>` |
+| **Core** | [`crates/delfos-core`](crates/delfos-core) | Reads the repository with [gitoxide](https://github.com/GitoxideLabs/gitoxide), orders the commits, computes the lane layout, builds the branch menu and reads the detail of a commit with its changed files. Switches branches with `git switch`. Knows nothing about Tauri or the UI: tested with Rust tests and real repositories created with `git` |
+| **App** | [`src-tauri`](src-tauri) | Tauri 2. Loads the history on a worker thread, keeps it in memory and serves it to the UI in windows of rows (`open_repo`, `get_rows`, `get_branches`, `get_commit`, `get_diff`, `switch_branch`, `initial_path`) |
+| **UI** | [`ui`](ui) | Svelte 5 + 2D canvas. Branch sidebar, commit detail panel and file diff; in the graph only the visible rows (plus 20 of overscan) exist in the DOM, and the graph of those rows is painted on a `<canvas>` |
 
 ### Design decisions
 
@@ -70,6 +70,9 @@ The full case, with the context, the constraints, the measured performance and w
 - **Switching to a tag detaches `HEAD`, and no commit is ever left behind.** Before leaving a detached `HEAD`, Delfos
   checks that every commit on it is in some branch or tag; if not, it does not switch
   ([ADR 0012](docs/adr/0012-checkout-de-un-tag.md)).
+- **File diffs are read-only and computed in the core.** They show in place of the graph, with git's rules for
+  binaries and algorithm, never running external programs a repository configures, and with size limits
+  ([ADR 0013](docs/adr/0013-diff-de-un-fichero.md)).
 
 ## Getting started
 
@@ -140,6 +143,43 @@ Shift), Home and End go to the limits and Enter hides it. **Hide and show** it w
 by dragging the edge almost all the way left. Hiding it keeps the filter and the open folders, and the app remembers
 the width and whether it was hidden.
 
+## Commit details
+
+Selecting a commit (with a click, the arrows or from the branch menu) opens a panel on the right with:
+
+- the whole message, title and body;
+- the branches and tags pointing at it;
+- the author and their date, in the time zone the commit was made in (as `git log` shows it), and the committer when
+  it is someone else or another moment (a rebase, a cherry-pick);
+- the parents with their message: a click jumps to that commit in the graph. A merge has two;
+- the full SHA;
+- the files changed against the first parent, by path: added (**A**), modified (**M**), deleted (**D**) and renamed
+  (**R**, with the path they come from). For a merge, those the merged branch brought in.
+
+**Copiar mensaje** and the SHA in the header copy to the clipboard. Close the panel with ✕ or **Escape**, which also
+clears the selection. The whole message, the parents and the files are read when the commit is selected, not when
+the repository opens: graph rows only carry what the list shows.
+
+Renames are detected as git does, following `diff.renames` (and copies, **C**, if it asks for them). A commit with
+more than 1,000 files shows the first 1,000 and how many are left. In a partial clone (`--filter`), which lacks the
+contents to compare, a file renamed and edited shows as deleted and added; at the edge of a shallow clone they cannot
+be listed, because the first parent is missing.
+
+## File diff
+
+Clicking a file in the panel list opens its diff against the first parent, in place of the graph and like
+`git diff`: one block per changed area, with 3 lines of context and the line numbers before and after. The header
+says how many lines were added and removed, and the mode change if any (a script made executable).
+
+With the diff open, **↑** and **↓** in the panel list go to the previous or next file. **Escape** closes the diff (and
+again, the panel), and the graph stays where it was. It is read-only: nothing can be staged or discarded
+([ADR 0013](docs/adr/0013-diff-de-un-fichero.md)).
+
+git decides what is binary (by content or `.gitattributes`) and which algorithm to use (`diff.algorithm`). Delfos
+never runs the external programs a repository configures (`textconv`, `diff.<driver>.command`). Instead of lines, it
+explains the cases that have none: binaries (with their size), files over 2 MB, submodules, changes to only the line
+endings or the mode, and contents missing from a partial clone. A very long diff shows its first 10,000 lines.
+
 ## How the graph is drawn
 
 **1. Order.** Commits reachable from local branches, remote branches, tags and `HEAD` are put in a topological order
@@ -190,11 +230,11 @@ only paints the visible rows, so it does not depend on the size of the repositor
 ```
 ├── crates/delfos-core/   # core: gitoxide reading, ordering, lane layout, branch menu, branch switching
 │   ├── src/              # graph.rs (lanes), order.rs (ordering), repo.rs (reading), branches.rs (branch menu),
-│   │                     # switch.rs (git switch), history.rs, model.rs
-│   ├── tests/            # real repositories created with git: loading, branch menu and branch switching
+│   │                     # switch.rs (git switch), detail.rs, changes.rs and file_diff.rs (a commit), history.rs
+│   ├── tests/            # real repositories created with git: loading, branches, switching, details and diffs
 │   └── examples/load.rs  # times loading a repository
 ├── src-tauri/            # Tauri app: commands, state, config, permissions and icons
-├── ui/                   # Svelte 5: App, Sidebar (branches), GraphView (virtualized list), canvas and their tests
+├── ui/                   # Svelte 5: App, Sidebar, GraphView (virtualized list), CommitPanel, DiffView, tests
 ├── assets/logo.svg       # logo; icons are generated from it with `pnpm tauri icon`
 ├── docs/                 # architecture, ADRs, git workflow and images
 └── .github/              # CI, PR titles, release, dependabot and templates
