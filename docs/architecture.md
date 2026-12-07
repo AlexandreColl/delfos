@@ -34,12 +34,14 @@ flowchart LR
         B["branches.rs<br/>menú de ramas"] --> H
         D["detail.rs<br/>detalle de un commit"] --> F["changes.rs<br/>ficheros cambiados"]
         FD["file_diff.rs<br/>diff de un fichero"]
+        H --> SR["search.rs<br/>búsqueda"]
     end
     CORE --> APP["src-tauri<br/>Mutex&lt;Arc&lt;History&gt;&gt;"]
-    APP <-->|"IPC: open_repo, get_rows, get_branches,<br/>get_commit, get_diff, switch_branch"| UI
+    APP <-->|"IPC: open_repo, get_rows, get_branches,<br/>get_commit, get_diff, search, switch_branch"| UI
     APP -->|switch_branch| GIT["git switch"]
     subgraph UI["ui (WebView2)"]
         direction TB
+        Q["Búsqueda<br/>barra de arriba"] --> V
         SB["Sidebar<br/>ramas"] --> V["GraphView<br/>filas visibles"]
         V --> P["CommitPanel<br/>detalle"]
         P --> DV["DiffView<br/>diff de un fichero"]
@@ -67,6 +69,22 @@ flowchart LR
 9. La UI crea un `RowStore` y, según el scroll, pide con `get_rows` los bloques de 256 filas que cubren lo visible
    más 20 filas de margen. Las filas que aún no han llegado se ven como esqueleto.
 10. Cada vez que cambia la ventana visible, el canvas (del alto de esa ventana, no del historial) se repinta.
+
+### Buscar un commit, paso a paso
+
+1. Al escribir en la caja de búsqueda (Ctrl+F), la UI espera 150 ms sin teclas y llama a
+   `search(texto, desde, hacia_abajo)`, con `desde` el commit seleccionado.
+2. En un hilo aparte, `search.rs` recorre todas las filas del `History` en memoria: compara el texto, sin los espacios
+   de los extremos y sin distinguir mayúsculas, con el resumen del mensaje, el nombre y el email del autor, y con el
+   principio del SHA si son 4 o más dígitos hexadecimales. Si el texto y el campo son ASCII compara los bytes sin
+   copiarlos; si no, pasa los dos a minúsculas de Unicode.
+3. Devuelve cuántas filas coinciden y la primera desde `desde` en ese sentido (dando la vuelta al llegar al final), con
+   cuántas coincidencias hay antes de ella. No guarda nada: la siguiente búsqueda vuelve a recorrer las filas
+   ([ADR 0014](adr/0014-busqueda-en-el-nucleo.md)).
+4. La UI selecciona esa fila y la centra, así que el panel de detalle la muestra. Enter, F3 o las flechas de la caja
+   piden la siguiente o la anterior desde la fila de al lado de la seleccionada. Solo cuenta la respuesta a la última
+   petición.
+5. En las filas visibles, la UI marca el texto encontrado con la misma regla (`lib/search.ts`).
 
 ### Ver el detalle de un commit, paso a paso
 
@@ -130,6 +148,7 @@ flowchart LR
 | [0011](adr/0011-cambiar-de-rama.md) | Cambiar de rama es la única escritura, y la hace `git switch` | Las garantías de git, sin reimplementarlas; nunca se fuerza |
 | [0012](adr/0012-checkout-de-un-tag.md) | Cambiar a un tag deja `HEAD` desacoplado, y nunca se dejan commits atrás | git solo avisa al abandonar commits; Delfos no los deja atrás |
 | [0013](adr/0013-diff-de-un-fichero.md) | El diff de un fichero se calcula en el núcleo y se ve en lugar del grafo, solo para leer | Ver qué cambió sin salir de Delfos, con las reglas de git y sin ejecutar nada del repositorio |
+| [0014](adr/0014-busqueda-en-el-nucleo.md) | La búsqueda recorre el historial en el núcleo y solo devuelve a qué commit saltar | Buscar en todo el historial sin que la respuesta crezca con el repositorio ni con los resultados |
 
 ## 4. Atributos de calidad
 
@@ -154,6 +173,7 @@ Repositorio sintético de 50.000 commits, compilación release, en el equipo de 
 | Con commit-graph | ~0,6 s |
 | `git log --all` de referencia | ~0,65 s |
 | Primera lectura con la caché de disco fría | ~9 s |
+| Una búsqueda en los 50.000 commits, con texto ASCII / con acentos | ~12 ms / ~20 ms |
 
 Casi todo el tiempo está en descomprimir y decodificar los commits (lo mismo que hace `git log`). El orden y el layout
 son lineales en el número de commits por el número de carriles activos, que en la práctica es pequeño.
@@ -168,6 +188,7 @@ son lineales en el número de commits por el número de carriles activos, que en
 | Muchas ramas con remota muy divergente | Calcular `↑ ↓` recorre los commits que separan cada rama de su remota, una vez por rama al abrir | Calcularlo bajo demanda o con el commit-graph (números de generación) |
 | Commits que tocan decenas de miles de ficheros | El diff recorre todos los árboles y, con muchos borrados y añadidos, compara contenidos para encontrar renombrados (hasta 1.000 × 1.000 parejas, el límite de git), antes de mostrar el resto del detalle; a la UI solo llegan 1.000 ficheros | Leer los ficheros aparte, sin retrasar el mensaje y los padres |
 | Ficheros enormes o diffs de cientos de miles de líneas | Más de 2 MiB no se comparan; de un diff cruzan 10.000 líneas y solo se pintan las visibles | Pedir las líneas del diff por ventanas, como las filas del historial |
+| Búsquedas en cientos de miles de commits | Cada búsqueda recorre todas las filas: con 500.000 commits serían 0,1-0,2 s por consulta (extrapolado), en un hilo aparte y tras la pausa al escribir | Guardar junto al historial una copia en minúsculas de los campos, o un índice (ADR 0014) |
 
 ## 6. Limitaciones y siguientes pasos
 
@@ -176,6 +197,8 @@ son lineales en el número de commits por el número de carriles activos, que en
 - El diff es de una columna, sin resaltado de sintaxis ni de palabras. Los ficheros de más de 2 MiB y las líneas a
   partir de la 10.000 hay que verlos en la terminal, y un repositorio que use `textconv` ve esos ficheros como binarios
   ([ADR 0013](adr/0013-diff-de-un-fichero.md)).
+- La búsqueda mira el resumen del mensaje, no el cuerpo; no admite expresiones regulares ni ignora los acentos
+  ([ADR 0014](adr/0014-busqueda-en-el-nucleo.md)).
 - No se actualiza sola cuando el repositorio cambia; hay un botón de recargar (Fase 5).
 - Los stashes y las notas no se muestran.
 - La única operación es cambiar de rama o a un tag: no hay fetch, ni crear o borrar ramas.

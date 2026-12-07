@@ -12,6 +12,7 @@
   --danger: #ff6b5a;
   --added: #3fb950;
   --modified: #d29922;
+  --mark: rgba(210, 153, 34, 0.42);
   --font-ui: 'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif;
   --font-mono: 'Cascadia Mono', Consolas, ui-monospace, monospace;
   color-scheme: dark;
@@ -32,6 +33,7 @@
     --danger: #d43c2c;
     --added: #1a7f37;
     --modified: #9a6700;
+    --mark: #ffe08a;
     color-scheme: light;
   }
 }

@@ -38,9 +38,9 @@ The app has three parts. Each one only knows the one on its left.
 
 | Part | Where | What it does |
 |---|---|---|
-| **Core** | [`crates/delfos-core`](crates/delfos-core) | Reads the repository with [gitoxide](https://github.com/GitoxideLabs/gitoxide), orders the commits, computes the lane layout, builds the branch menu and reads the detail of a commit with its changed files. Switches branches with `git switch`. Knows nothing about Tauri or the UI: tested with Rust tests and real repositories created with `git` |
-| **App** | [`src-tauri`](src-tauri) | Tauri 2. Loads the history on a worker thread, keeps it in memory and serves it to the UI in windows of rows (`open_repo`, `get_rows`, `get_branches`, `get_commit`, `get_diff`, `switch_branch`, `initial_path`) |
-| **UI** | [`ui`](ui) | Svelte 5 + 2D canvas. Branch sidebar, commit detail panel and file diff; in the graph only the visible rows (plus 20 of overscan) exist in the DOM, and the graph of those rows is painted on a `<canvas>` |
+| **Core** | [`crates/delfos-core`](crates/delfos-core) | Reads the repository with [gitoxide](https://github.com/GitoxideLabs/gitoxide), orders the commits, computes the lane layout, builds the branch menu and reads the detail of a commit with its changed files. Searches by message, author or SHA. Switches branches with `git switch`. Knows nothing about Tauri or the UI: tested with Rust tests and real repositories created with `git` |
+| **App** | [`src-tauri`](src-tauri) | Tauri 2. Loads the history on a worker thread, keeps it in memory and serves it to the UI in windows of rows (`open_repo`, `get_rows`, `get_branches`, `get_commit`, `get_diff`, `search`, `switch_branch`, `initial_path`) |
+| **UI** | [`ui`](ui) | Svelte 5 + 2D canvas. Branch sidebar, search, commit detail panel and file diff; in the graph only the visible rows (plus 20 of overscan) exist in the DOM, and the graph of those rows is painted on a `<canvas>` |
 
 ### Design decisions
 
@@ -73,6 +73,9 @@ The full case, with the context, the constraints, the measured performance and w
 - **File diffs are read-only and computed in the core.** They show in place of the graph, with git's rules for
   binaries and algorithm, never running external programs a repository configures, and with size limits
   ([ADR 0013](docs/adr/0013-diff-de-un-fichero.md)).
+- **Search goes through the history in the core.** The UI does not have every row, so the core searches on each query
+  and only answers how many commits match and which one to jump to, keeping no results
+  ([ADR 0014](docs/adr/0014-busqueda-en-el-nucleo.md)).
 
 ## Getting started
 
@@ -143,6 +146,20 @@ Shift), Home and End go to the limits and Enter hides it. **Hide and show** it w
 by dragging the edge almost all the way left. Hiding it keeps the filter and the open folders, and the app remembers
 the width and whether it was hidden.
 
+## Search
+
+The box in the toolbar (**Ctrl+F**) searches commits by **message, author or SHA**: the message summary (the first
+line, the one the list shows), the author's name or email, and the start of the SHA from 4 digits. It ignores case,
+also with accents (`BÚSQUEDA` finds `búsqueda`).
+
+Typing jumps to the first match from the selected commit, selects it and opens its details. **Enter** and
+**Shift+Enter** (or **F3** and **Shift+F3**, or the arrows in the box) go to the next and the previous one, wrapping
+around at the end. The box says which one of how many it is (`3 de 120`), and the rows mark the text found.
+**Escape** clears the search and goes back to the graph.
+
+The core goes through the whole history on each search, and only two numbers reach the UI, whether 3 commits match or
+50,000 ([ADR 0014](docs/adr/0014-busqueda-en-el-nucleo.md)). The body of the message is not searched.
+
 ## Commit details
 
 Selecting a commit (with a click, the arrows or from the branch menu) opens a panel on the right with:
@@ -211,7 +228,7 @@ reused lanes, unrelated histories).
 ## Performance
 
 Measured on the development machine (Windows 10), release build, with a synthetic repository of 50,000 commits
-(`cargo run --release --example load -p delfos-core -- <repo>`):
+(`cargo run --release --example load -p delfos-core -- <repo> [text]`):
 
 | Case | Time |
 |---|---|
@@ -219,6 +236,7 @@ Measured on the development machine (Windows 10), release build, with a syntheti
 | The same with a commit-graph file (`git commit-graph write --reachable`) | ~0.6 s |
 | `git log --all --format=…` over the same commits, for reference | ~0.65 s |
 | First read with a cold OS disk cache | ~9 s |
+| Searching the 50,000 commits (`-- <repo> <text>`), ASCII text / with accents | ~12 ms / ~20 ms |
 
 The Windows installer (NSIS) is 2.5 MB: it uses the system WebView instead of shipping a browser.
 
@@ -230,9 +248,10 @@ only paints the visible rows, so it does not depend on the size of the repositor
 ```
 ├── crates/delfos-core/   # core: gitoxide reading, ordering, lane layout, branch menu, branch switching
 │   ├── src/              # graph.rs (lanes), order.rs (ordering), repo.rs (reading), branches.rs (branch menu),
-│   │                     # switch.rs (git switch), detail.rs, changes.rs and file_diff.rs (a commit), history.rs
+│   │                     # switch.rs (git switch), detail.rs, changes.rs and file_diff.rs (a commit),
+│   │                     # search.rs (search), history.rs
 │   ├── tests/            # real repositories created with git: loading, branches, switching, details and diffs
-│   └── examples/load.rs  # times loading a repository
+│   └── examples/load.rs  # times loading a repository and a search
 ├── src-tauri/            # Tauri app: commands, state, config, permissions and icons
 ├── ui/                   # Svelte 5: App, Sidebar, GraphView (virtualized list), CommitPanel, DiffView, tests
 ├── assets/logo.svg       # logo; icons are generated from it with `pnpm tauri icon`
