@@ -75,7 +75,7 @@ el menú contextual y el cambio a un tag.
 | ✅ | Ficheros cambiados respecto al primer padre (añadido, modificado, borrado, renombrado), con gitoxide |
 | ✅ | Copiar el SHA y el mensaje |
 | ✅ | Diff de un fichero respecto al primer padre, solo para leer y en lugar del grafo ([ADR 0013](docs/adr/0013-diff-de-un-fichero.md)) |
-| 🟡 | Release `v0.3.0` con el instalador NSIS: panel de detalle del commit, ficheros cambiados y diff de un fichero |
+| ✅ | [Release `v0.3.0`](https://github.com/AlexandreColl/delfos/releases/tag/v0.3.0) con el instalador NSIS: panel de detalle del commit, ficheros cambiados y diff de un fichero |
 
 ## Fase 4 · v0.4.0 — Navegar repositorios grandes
 
