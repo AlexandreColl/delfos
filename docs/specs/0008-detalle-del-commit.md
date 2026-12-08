@@ -64,6 +64,8 @@ fecha en su zona, decide si se enseña el committer y vuelve a juntar las línea
 ## Entregado en
 
 - [AlexandreColl/delfos#12](https://github.com/AlexandreColl/delfos/pull/12).
+- [AlexandreColl/delfos#20](https://github.com/AlexandreColl/delfos/pull/20): las líneas sangradas de una lista
+  (CA-2), el icono de copiar (CA-6) y el cuerpo plegado (CA-9).
 
 ## Verificación
 

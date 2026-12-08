@@ -69,6 +69,8 @@ grafo (`place`: fila y color). `Sidebar.svelte` pinta las secciones, con la lóg
 
 - [AlexandreColl/delfos#1](https://github.com/AlexandreColl/delfos/pull/1), junto con
   [cambiar de rama](0004-cambiar-de-rama.md).
+- [AlexandreColl/delfos#20](https://github.com/AlexandreColl/delfos/pull/20): la misma etiqueta de gitflow con
+  configuración o sin ella (CA-3) y las ramas de un solo remoto sin carpeta (CA-5).
 
 ## Verificación
 
