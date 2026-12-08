@@ -176,7 +176,7 @@ El núcleo recorre todo el historial en cada búsqueda y a la UI solo le llegan 
 
 Al seleccionar un commit (con un clic, las flechas o desde el menú de ramas) se abre a la derecha un panel con:
 
-- el mensaje completo, con el título y el cuerpo;
+- el mensaje completo, con el título y el cuerpo. Un cuerpo largo enseña sus 3 primeras líneas y **Mostrar más**;
 - las ramas y tags que apuntan a él;
 - el autor y su fecha, en la zona horaria en que se hizo el commit (como `git log`), y el committer cuando es otra
   persona u otro momento (un rebase, un cherry-pick);
@@ -185,9 +185,9 @@ Al seleccionar un commit (con un clic, las flechas o desde el menú de ramas) se
 - los ficheros cambiados respecto al primer padre, por ruta: añadidos (**A**), modificados (**M**), borrados (**D**)
   y renombrados (**R**, con la ruta de la que vienen). En un merge son los que trajo la rama fusionada.
 
-**Copiar mensaje** y el SHA de la cabecera copian al portapapeles. El panel se cierra con ✕ o con **Escape**, que
-también quita la selección. El mensaje completo, los padres y los ficheros se leen al seleccionar el commit, no al
-abrir el repositorio: las filas del grafo solo llevan lo que se ve en la lista.
+El icono de copiar junto al título copia el mensaje completo, y el SHA de la cabecera, el SHA. El panel se cierra con
+✕ o con **Escape**, que también quita la selección. El mensaje completo, los padres y los ficheros se leen al
+seleccionar el commit, no al abrir el repositorio: las filas del grafo solo llevan lo que se ve en la lista.
 
 Los renombrados se detectan como lo hace git, según `diff.renames` (y las copias, **C**, si pide detectarlas). Un
 commit con más de 1.000 ficheros muestra los 1.000 primeros y cuántos faltan. En un clon parcial (`--filter`), donde

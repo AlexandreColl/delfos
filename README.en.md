@@ -177,7 +177,7 @@ The core goes through the whole history on each search, and only two numbers rea
 
 Selecting a commit (with a click, the arrows or from the branch menu) opens a panel on the right with:
 
-- the whole message, title and body;
+- the whole message, title and body. A long body shows its first 3 lines and **Mostrar más** (show more);
 - the branches and tags pointing at it;
 - the author and their date, in the time zone the commit was made in (as `git log` shows it), and the committer when
   it is someone else or another moment (a rebase, a cherry-pick);
@@ -186,9 +186,9 @@ Selecting a commit (with a click, the arrows or from the branch menu) opens a pa
 - the files changed against the first parent, by path: added (**A**), modified (**M**), deleted (**D**) and renamed
   (**R**, with the path they come from). For a merge, those the merged branch brought in.
 
-**Copiar mensaje** and the SHA in the header copy to the clipboard. Close the panel with ✕ or **Escape**, which also
-clears the selection. The whole message, the parents and the files are read when the commit is selected, not when
-the repository opens: graph rows only carry what the list shows.
+The copy icon next to the title copies the whole message, and the SHA in the header, the SHA. Close the panel with ✕
+or **Escape**, which also clears the selection. The whole message, the parents and the files are read when the
+commit is selected, not when the repository opens: graph rows only carry what the list shows.
 
 Renames are detected as git does, following `diff.renames` (and copies, **C**, if it asks for them). A commit with
 more than 1,000 files shows the first 1,000 and how many are left. In a partial clone (`--filter`), which lacks the

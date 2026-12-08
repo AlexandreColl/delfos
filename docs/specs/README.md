@@ -53,7 +53,7 @@ lo tiene.
 | [0005](0005-redimensionar-y-ocultar-el-menu-lateral.md) | Redimensionar y ocultar el menú lateral | Implementada (v0.2.0) | — |
 | [0006](0006-menu-contextual.md) | Menú contextual del menú lateral | Implementada (v0.2.0) | — |
 | [0007](0007-cambiar-a-un-tag.md) | Cambiar a un tag con `HEAD` desacoplado | Implementada (v0.2.0) | [0012](../adr/0012-checkout-de-un-tag.md) |
-| [0008](0008-detalle-del-commit.md) | Panel de detalle del commit | Implementada (v0.3.0) | — |
+| [0008](0008-detalle-del-commit.md) | Panel de detalle del commit | Implementada (v0.3.0; CA-2, CA-6 y CA-9, *Unreleased*) | — |
 | [0009](0009-ficheros-cambiados.md) | Ficheros cambiados de un commit | Implementada (v0.3.0) | — |
 | [0010](0010-diff-de-un-fichero.md) | Diff de un fichero | Implementada (v0.3.0) | [0013](../adr/0013-diff-de-un-fichero.md) |
 | [0011](0011-busqueda.md) | Buscar commits por mensaje, autor o SHA | Implementada (*Unreleased*) | [0014](../adr/0014-busqueda-en-el-nucleo.md) |
