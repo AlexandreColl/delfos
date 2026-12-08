@@ -1,7 +1,7 @@
 {
   "name": "delfos",
   "private": true,
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "Visor de ramas de git: el grafo de commits, limpio y rápido",
   "license": "MIT",
   "type": "module",

@@ -1,6 +1,6 @@
 # 0011 · Buscar commits por mensaje, autor o SHA
 
-- **Estado:** Implementada (*Unreleased*, para v0.4.0)
+- **Estado:** Implementada (v0.4.0)
 - **Fecha:** 2026-12-07, escrita después del código
 - **ADR:** [0014](../adr/0014-busqueda-en-el-nucleo.md) (la búsqueda recorre el historial en el núcleo)
 

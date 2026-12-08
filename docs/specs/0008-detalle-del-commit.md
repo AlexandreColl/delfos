@@ -1,6 +1,6 @@
 # 0008 · Panel de detalle del commit
 
-- **Estado:** Implementada (v0.3.0; CA-2 y CA-6 cambiaron y CA-9 llegó en *Unreleased*, para v0.4.0)
+- **Estado:** Implementada (v0.3.0; CA-2 y CA-6 cambiaron y CA-9 llegó en v0.4.0)
 - **Fecha:** 2026-12-07, escrita después del código
 
 ## Problema

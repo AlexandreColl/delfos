@@ -1,6 +1,6 @@
 # 0012 · Columnas redimensionables y ancho del grafo
 
-- **Estado:** Implementada (*Unreleased*, para v0.4.0)
+- **Estado:** Implementada (v0.4.0)
 - **Fecha:** 2026-12-07, escrita después del código
 
 ## Problema
