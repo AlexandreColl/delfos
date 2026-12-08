@@ -48,7 +48,7 @@ lo tiene.
 |---|---|---|---|
 | [0001](0001-abrir-un-repositorio.md) | Abrir un repositorio y ver su historial | Implementada (v0.1.0) | [0003](../adr/0003-leer-el-repositorio-con-gitoxide.md), [0004](../adr/0004-orden-de-los-commits-en-el-nucleo.md), [0006](../adr/0006-ventanas-de-filas.md) |
 | [0002](0002-grafo-de-carriles.md) | Grafo de carriles y etiquetas | Implementada (v0.1.0) | [0005](../adr/0005-layout-de-carriles-por-filas.md), [0007](../adr/0007-svelte-y-canvas.md) |
-| [0003](0003-menu-lateral-de-ramas.md) | Menú lateral de ramas | Implementada (v0.1.0) | — |
+| [0003](0003-menu-lateral-de-ramas.md) | Menú lateral de ramas | Implementada (v0.1.0; CA-5, *Unreleased*) | — |
 | [0004](0004-cambiar-de-rama.md) | Cambiar de rama | Implementada (v0.1.0) | [0011](../adr/0011-cambiar-de-rama.md) |
 | [0005](0005-redimensionar-y-ocultar-el-menu-lateral.md) | Redimensionar y ocultar el menú lateral | Implementada (v0.2.0) | — |
 | [0006](0006-menu-contextual.md) | Menú contextual del menú lateral | Implementada (v0.2.0) | — |

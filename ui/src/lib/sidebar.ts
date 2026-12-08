@@ -41,6 +41,21 @@ export function filterBranches(branches: Branches, query: string): Branches {
   };
 }
 
+/**
+ * With a single remote, its branches go straight under «Remotas» with their full name (`origin/main`), the
+ * one the graph and git give them: a folder would only add a level. With several, each remote keeps its
+ * folder, because each one can have its own `main`. Decided on every branch, not on those the filter
+ * leaves, so the list keeps its shape while filtering.
+ */
+export function flatRemotes(branches: Branches): boolean {
+  return branches.remotes.length === 1;
+}
+
+/** `origin/` in `origin/feature/x`: what the remote adds to the branch name, shown dimmed. */
+export function remotePrefix(branch: RemoteBranch): string {
+  return branch.name.slice(0, branch.name.length - branch.short.length);
+}
+
 /** `↑2 ↓1`, or an empty string when the branch is up to date or has no upstream. */
 export function aheadBehind(branch: LocalBranch): string {
   const up = branch.upstream;

@@ -23,6 +23,11 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y
   manual check behind each criterion, written after the fact for everything up to here. From now on a feature starts
   with its spec, reviewed in its own pull request before the code (CONTRIBUTING, rule 6).
 
+### Changed
+
+- Sidebar: with a single remote, its branches are listed under Remotas without a folder, by their full name, as in the
+  graph (`origin/main`, the remote dimmed). With several remotes, each one keeps its folder.
+
 ## [0.3.0] - 2026-12-07
 
 ### Added

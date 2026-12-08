@@ -1,6 +1,6 @@
 # 0003 · Menú lateral de ramas
 
-- **Estado:** Implementada (v0.1.0)
+- **Estado:** Implementada (v0.1.0; CA-5 cambió en *Unreleased*, para v0.4.0)
 - **Fecha:** 2026-12-07, escrita después del código
 
 ## Problema
@@ -22,8 +22,10 @@ llevar a su commit.
 - **CA-4.** Una rama abierta en otro worktree debe llevar un icono con la carpeta en el tooltip. Si hay más de un
   worktree, la sección **Worktrees** debe listar cada uno con su carpeta y su rama. Las carpetas se comparan en forma
   canónica, así que los nombres cortos de Windows (`C:\Users\ALEXAN~1`) también coinciden.
-- **CA-5.** La sección **Remotas** debe agrupar las ramas por remoto (`origin`, `upstream`…), también cuando el nombre
-  del remoto lleva `/`, sin el simbólico `<remoto>/HEAD`. Las que ya tienen rama local salen atenuadas.
+- **CA-5.** La sección **Remotas** debe listar las ramas remotas, sin el simbólico `<remoto>/HEAD`. Con un solo remoto,
+  sin carpeta y con su nombre completo, el mismo que en el grafo (`origin/main`), con el remoto en gris. Con varios, en
+  una carpeta por remoto (`origin`, `upstream`…), también cuando el nombre del remoto lleva `/`; un filtro que solo deja
+  ramas de uno no quita las carpetas. Las que ya tienen rama local salen atenuadas.
 - **CA-6.** La sección **Tags** debe listarlos de la versión más nueva a la más vieja, comparando los números como
   números (`v0.10` después de `v0.9`; los ceros a la izquierda no cuentan), y distinguir los anotados de los ligeros.
   El tooltip de un anotado lleva su mensaje.
@@ -41,6 +43,7 @@ llevar a su commit.
   ([ADR 0011](../adr/0011-cambiar-de-rama.md)).
 - Ocultar ramas del grafo desde el menú.
 - Stashes y submódulos como secciones propias.
+- Agrupar las ramas remotas en carpetas (`feature/`…), como las locales.
 
 ## Decisiones
 
@@ -49,6 +52,9 @@ llevar a su commit.
 - **gitflow por convención** cuando no hay configuración: basta una rama `develop` y los prefijos de siempre.
 - **Los worktrees solo tienen sección si hay más de uno**; con uno solo, la sección repetiría la rama actual.
 - **El menú se abre con todo desplegado**, y lo que se pliega no se recuerda entre sesiones.
+- **Con un solo remoto, sin carpeta**: la carpeta solo añadía un nivel, y la mayoría de repositorios tienen solo
+  `origin`. El nombre completo es el que dan el grafo y git. Con varios remotos, la carpeta separa los `main` de cada
+  uno.
 
 ## Diseño
 
@@ -69,7 +75,7 @@ grafo (`place`: fila y color). `Sidebar.svelte` pinta las secciones, con la lóg
 | CA-2 | Rust, `tests/branches.rs`: `upstream_ahead_behind_and_gone`. Vitest, `sidebar.test.ts`: *shows only the non-zero counts*, *shows nothing without upstream or when it is gone* |
 | CA-3 | Rust, `tests/branches.rs`: `gitflow_from_config`, `gitflow_by_convention_and_sorting`, `no_develop_means_no_gitflow` |
 | CA-4 | Rust, `tests/branches.rs`: `worktrees_and_branches_checked_out_elsewhere`; `paths.rs`: `verbatim_prefixes_are_removed`, `missing_paths_are_kept` |
-| CA-5 | Rust, `tests/branches.rs`: `upstream_ahead_behind_and_gone` (rama remota con local); `branches.rs`: `remote_names_with_slashes_are_recognized`. **Sin test**: que no salga `<remoto>/HEAD` |
+| CA-5 | Rust, `tests/branches.rs`: `upstream_ahead_behind_and_gone` (rama remota con local); `branches.rs`: `remote_names_with_slashes_are_recognized`. Vitest, `sidebar.test.ts`: *lists the branches of a single remote without a folder*, *keeps a folder for each remote when there are several*, *is the remote and its slash, also when either has slashes*. A mano: el remoto en gris, y un filtro con dos remotos. **Sin test**: que no salga `<remoto>/HEAD` |
 | CA-6 | Rust, `tests/branches.rs`: `tags_annotated_lightweight_and_by_version`; `branches.rs`: `versions_compare_as_numbers`, `leading_zeros_do_not_change_the_number` |
 | CA-7 | Rust, `tests/branches.rs`: `detached_head_and_places`. Vitest, `sidebar.test.ts`: *names the newest tag HEAD is detached at*, *is null on a branch, or detached at a commit without tags* |
 | CA-8 | Vitest, `sidebar.test.ts`: *matches names case-insensitively and drops empty remotes*, *returns everything for an empty query*. A mano: lo que coincide dentro de una carpeta plegada |
