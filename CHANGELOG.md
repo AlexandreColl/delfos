@@ -19,6 +19,9 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y
   are remembered.
 - Adjustable graph width: it still fits its lanes on its own up to 480 px, and dragging its edge widens it until every
   lane shows, or narrows it down to one. A double click fits it to the lanes again.
+- Docs: a spec for each feature in `docs/specs`, with its acceptance criteria, what it leaves out and the test or
+  manual check behind each criterion, written after the fact for everything up to here. From now on a feature starts
+  with its spec, reviewed in its own pull request before the code (CONTRIBUTING, rule 6).
 
 ## [0.3.0] - 2026-12-07
 

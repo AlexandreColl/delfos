@@ -2,7 +2,8 @@
 
 Este documento cuenta Delfos como un caso de arquitectura: qué problema resuelve, con qué restricciones, cómo está
 montado y, sobre todo, **por qué** se eligió cada pieza y qué se descartó. El uso y los comandos están en el
-[README](../README.md); cada decisión, con más detalle, en su [ADR](adr/README.md).
+[README](../README.md); cada decisión, con más detalle, en su [ADR](adr/README.md), y lo que hace cada funcionalidad,
+con sus criterios de aceptación, en su [spec](specs/README.md).
 
 ## 1. Contexto
 
