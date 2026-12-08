@@ -38,15 +38,16 @@ The app has three parts. Each one only knows the one on its left.
 
 | Part | Where | What it does |
 |---|---|---|
-| **Core** | [`crates/delfos-core`](crates/delfos-core) | Reads the repository with [gitoxide](https://github.com/GitoxideLabs/gitoxide), orders the commits, computes the lane layout, builds the branch menu and reads the detail of a commit with its changed files. Switches branches with `git switch`. Knows nothing about Tauri or the UI: tested with Rust tests and real repositories created with `git` |
-| **App** | [`src-tauri`](src-tauri) | Tauri 2. Loads the history on a worker thread, keeps it in memory and serves it to the UI in windows of rows (`open_repo`, `get_rows`, `get_branches`, `get_commit`, `get_diff`, `switch_branch`, `initial_path`) |
-| **UI** | [`ui`](ui) | Svelte 5 + 2D canvas. Branch sidebar, commit detail panel and file diff; in the graph only the visible rows (plus 20 of overscan) exist in the DOM, and the graph of those rows is painted on a `<canvas>` |
+| **Core** | [`crates/delfos-core`](crates/delfos-core) | Reads the repository with [gitoxide](https://github.com/GitoxideLabs/gitoxide), orders the commits, computes the lane layout, builds the branch menu and reads the detail of a commit with its changed files. Searches by message, author or SHA. Switches branches with `git switch`. Knows nothing about Tauri or the UI: tested with Rust tests and real repositories created with `git` |
+| **App** | [`src-tauri`](src-tauri) | Tauri 2. Loads the history on a worker thread, keeps it in memory and serves it to the UI in windows of rows (`open_repo`, `get_rows`, `get_branches`, `get_commit`, `get_diff`, `search`, `switch_branch`, `initial_path`) |
+| **UI** | [`ui`](ui) | Svelte 5 + 2D canvas. Branch sidebar, search, commit detail panel and file diff; in the graph only the visible rows (plus 20 of overscan) exist in the DOM, and the graph of those rows is painted on a `<canvas>` |
 
 ### Design decisions
 
 The full case, with the context, the constraints, the measured performance and what breaks first as it grows:
 [docs/architecture.md](docs/architecture.md) (in Spanish). Each decision has its ADR in
-[docs/adr](docs/adr/README.md), including the rejected one. In short:
+[docs/adr](docs/adr/README.md), including the rejected one, and each feature its spec in
+[docs/specs](docs/specs/README.md) (in Spanish), with its acceptance criteria and the tests behind them. In short:
 
 - **Tauri with a Rust core, not a native .NET app.** The heavy work (reading the repository and computing lanes) is
   in Rust; the interface is HTML and CSS, where polish is cheap
@@ -73,6 +74,9 @@ The full case, with the context, the constraints, the measured performance and w
 - **File diffs are read-only and computed in the core.** They show in place of the graph, with git's rules for
   binaries and algorithm, never running external programs a repository configures, and with size limits
   ([ADR 0013](docs/adr/0013-diff-de-un-fichero.md)).
+- **Search goes through the history in the core.** The UI does not have every row, so the core searches on each query
+  and only answers how many commits match and which one to jump to, keeping no results
+  ([ADR 0014](docs/adr/0014-busqueda-en-el-nucleo.md)).
 
 ## Getting started
 
@@ -104,8 +108,8 @@ viewing the graph does not.
 | Section | What it shows | Where it comes from |
 |---|---|---|
 | **Local** | Local branches. `main` and `develop` on top; the rest grouped in folders by prefix (`feature/`, `hotfix/`…). The current one with ✓. Branches tracking a remote show a cloud and `↑2 ↓1` (commits ahead and behind); if the remote branch is gone, "remota borrada". A folders icon means the branch is checked out in another worktree | `refs/heads`, and `branch.<name>.remote` / `.merge` in the config |
-| **gitflow** | A label on the Local header when the repository uses gitflow | `gitflow.*` in `.git/config` (written by `git flow init`); otherwise a `develop` branch and the usual prefixes |
-| **Remotes** | The branches of each remote, grouped by remote (`origin`, `upstream`…). Those that already have a local branch are dimmed | `refs/remotes` |
+| **gitflow** | A label on the Local header when the repository uses gitflow; its tooltip says whether it is configured or inferred from the `develop` branch | `gitflow.*` in `.git/config` (written by `git flow init`); otherwise a `develop` branch and the usual prefixes |
+| **Remotes** | The remote branches. With a single remote, listed by their full name (`origin/main`); with several, grouped by remote (`origin`, `upstream`…). Those that already have a local branch are dimmed | `refs/remotes` |
 | **Worktrees** | Each worktree with its folder and branch, when there is more than one | `.git/worktrees` |
 | **Tags** | Tags from newest to oldest version (`v0.10` after `v0.9`), annotated or lightweight; the message of annotated ones in the tooltip. When `HEAD` is detached at one, that one with ✓ | `refs/tags` |
 
@@ -143,11 +147,37 @@ Shift), Home and End go to the limits and Enter hides it. **Hide and show** it w
 by dragging the edge almost all the way left. Hiding it keeps the filter and the open folders, and the app remembers
 the width and whether it was hidden.
 
+## Columns
+
+The columns of the list change width by **dragging their edge** in the header: **Rama / Tag** and **Grafo** by their
+right edge, and **Autor**, **Fecha** and **SHA** by their left one. The message keeps the room they leave, never less
+than 220 px; when it does not fit, the list scrolls sideways. A **double click** on the edge brings back the default
+width, and with the edge focused the arrows move it (further with Shift) and Home and End take it to the limits. The
+app remembers the widths.
+
+The **graph** fits its lanes on its own up to 480 px (28 lanes), so a repository with many branches open does not
+crowd out the message. Dragging its edge widens it until every lane shows or narrows it down to one, and the double
+click fits it to the lanes again.
+
+## Search
+
+The box in the toolbar (**Ctrl+F**) searches commits by **message, author or SHA**: the message summary (the first
+line, the one the list shows), the author's name or email, and the start of the SHA from 4 digits. It ignores case,
+also with accents (`BÚSQUEDA` finds `búsqueda`).
+
+Typing jumps to the first match from the selected commit, selects it and opens its details. **Enter** and
+**Shift+Enter** (or **F3** and **Shift+F3**, or the arrows in the box) go to the next and the previous one, wrapping
+around at the end. The box says which one of how many it is (`3 de 120`), and the rows mark the text found.
+**Escape** clears the search and goes back to the graph.
+
+The core goes through the whole history on each search, and only two numbers reach the UI, whether 3 commits match or
+50,000 ([ADR 0014](docs/adr/0014-busqueda-en-el-nucleo.md)). The body of the message is not searched.
+
 ## Commit details
 
 Selecting a commit (with a click, the arrows or from the branch menu) opens a panel on the right with:
 
-- the whole message, title and body;
+- the whole message, title and body. A long body shows its first 3 lines and **Mostrar más** (show more);
 - the branches and tags pointing at it;
 - the author and their date, in the time zone the commit was made in (as `git log` shows it), and the committer when
   it is someone else or another moment (a rebase, a cherry-pick);
@@ -156,9 +186,9 @@ Selecting a commit (with a click, the arrows or from the branch menu) opens a pa
 - the files changed against the first parent, by path: added (**A**), modified (**M**), deleted (**D**) and renamed
   (**R**, with the path they come from). For a merge, those the merged branch brought in.
 
-**Copiar mensaje** and the SHA in the header copy to the clipboard. Close the panel with ✕ or **Escape**, which also
-clears the selection. The whole message, the parents and the files are read when the commit is selected, not when
-the repository opens: graph rows only carry what the list shows.
+The copy icon next to the title copies the whole message, and the SHA in the header, the SHA. Close the panel with ✕
+or **Escape**, which also clears the selection. The whole message, the parents and the files are read when the
+commit is selected, not when the repository opens: graph rows only carry what the list shows.
 
 Renames are detected as git does, following `diff.renames` (and copies, **C**, if it asks for them). A commit with
 more than 1,000 files shows the first 1,000 and how many are left. In a partial clone (`--filter`), which lacks the
@@ -211,7 +241,7 @@ reused lanes, unrelated histories).
 ## Performance
 
 Measured on the development machine (Windows 10), release build, with a synthetic repository of 50,000 commits
-(`cargo run --release --example load -p delfos-core -- <repo>`):
+(`cargo run --release --example load -p delfos-core -- <repo> [text]`):
 
 | Case | Time |
 |---|---|
@@ -219,6 +249,7 @@ Measured on the development machine (Windows 10), release build, with a syntheti
 | The same with a commit-graph file (`git commit-graph write --reachable`) | ~0.6 s |
 | `git log --all --format=…` over the same commits, for reference | ~0.65 s |
 | First read with a cold OS disk cache | ~9 s |
+| Searching the 50,000 commits (`-- <repo> <text>`), ASCII text / with accents | ~12 ms / ~20 ms |
 
 The Windows installer (NSIS) is 2.5 MB: it uses the system WebView instead of shipping a browser.
 
@@ -230,13 +261,14 @@ only paints the visible rows, so it does not depend on the size of the repositor
 ```
 ├── crates/delfos-core/   # core: gitoxide reading, ordering, lane layout, branch menu, branch switching
 │   ├── src/              # graph.rs (lanes), order.rs (ordering), repo.rs (reading), branches.rs (branch menu),
-│   │                     # switch.rs (git switch), detail.rs, changes.rs and file_diff.rs (a commit), history.rs
+│   │                     # switch.rs (git switch), detail.rs, changes.rs and file_diff.rs (a commit),
+│   │                     # search.rs (search), history.rs
 │   ├── tests/            # real repositories created with git: loading, branches, switching, details and diffs
-│   └── examples/load.rs  # times loading a repository
+│   └── examples/load.rs  # times loading a repository and a search
 ├── src-tauri/            # Tauri app: commands, state, config, permissions and icons
 ├── ui/                   # Svelte 5: App, Sidebar, GraphView (virtualized list), CommitPanel, DiffView, tests
 ├── assets/logo.svg       # logo; icons are generated from it with `pnpm tauri icon`
-├── docs/                 # architecture, ADRs, git workflow and images
+├── docs/                 # architecture, ADRs, specs, git workflow and images
 └── .github/              # CI, PR titles, release, dependabot and templates
 ```
 

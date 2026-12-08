@@ -5,6 +5,42 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-08
+
+### Added
+
+- Search commits by message, author or SHA from a box in the toolbar (Ctrl+F): the message summary, the author's name
+  or email, ignoring case also with accents, and the start of the SHA from 4 digits. Typing jumps to the first match
+  from the selected commit and selects it; Enter and Shift+Enter, F3 and Shift+F3 or the arrows in the box go to the
+  next and previous ones, wrapping around. The box says which one of how many it is, the rows mark the text found and
+  Escape clears it. The core goes through the whole history on each search and only answers how many commits match
+  and which one to jump to: ~12 ms for 50,000 commits (ADR 0014).
+- Resizable columns in the graph view: drag the edge of a column in the header (Rama / Tag and Grafo by their right
+  edge, Autor, Fecha and SHA by their left one), with the message keeping the room left (at least 220 px). Double click
+  an edge for the default width, or move it from the keyboard (arrows, Shift, Home, End), as the sidebar's. The widths
+  are remembered.
+- Adjustable graph width: it still fits its lanes on its own up to 480 px, and dragging its edge widens it until every
+  lane shows, or narrows it down to one. A double click fits it to the lanes again.
+- Docs: a spec for each feature in `docs/specs`, with its acceptance criteria, what it leaves out and the test or
+  manual check behind each criterion, written after the fact for everything up to here. From now on a feature starts
+  with its spec, reviewed in its own pull request before the code (CONTRIBUTING, rule 6).
+
+### Changed
+
+- Sidebar: with a single remote, its branches are listed under Remotas without a folder, by their full name, as in the
+  graph (`origin/main`, the remote dimmed). With several remotes, each one keeps its folder.
+- Sidebar: the Local header says «gitflow» also when it is inferred from a `develop` branch, instead of «gitflow (por
+  nombres)»; its tooltip says whether `git flow init` configured it. That configuration is per clone and never pushed,
+  so most clones of a gitflow team showed the longer label.
+- Commit panel: a body longer than 3 lines shows those, ending in «…», and «Mostrar más» to unfold it («Mostrar
+  menos» folds it back); each commit starts folded, so its files stay in sight. The message is copied with a copy icon
+  next to the title instead of the «Copiar mensaje» button.
+
+### Fixed
+
+- Commit panel: the indented lines that follow a list item in a message carry on with that item, instead of each one
+  showing on a line of its own.
+
 ## [0.3.0] - 2026-12-07
 
 ### Added

@@ -2,6 +2,7 @@
 
 - Flujo de ramas, commits y releases: [docs/git-workflow.md](docs/git-workflow.md)
 - Por qué la aplicación está hecha así: [docs/architecture.md](docs/architecture.md) y los [ADR](docs/adr/README.md)
+- Qué hace cada funcionalidad y cómo se comprueba: las [specs](docs/specs/README.md)
 
 Una vez por clon, instala las dependencias y activa el hook de git del proyecto, que formatea y comprueba en cada
 commit:
@@ -44,3 +45,6 @@ lado.
 4. **Cada caso del layout tiene su test.** Un cambio en `graph.rs` o `order.rs` llega con el test del grafo que lo
    motiva.
 5. **Una decisión que cambia la forma de la aplicación lleva su ADR** ([plantilla](docs/adr/template.md)).
+6. **Una funcionalidad empieza por su spec.** Antes del código, una spec en [docs/specs](docs/specs/README.md) con
+   los criterios de aceptación y cómo se comprobará cada uno ([plantilla](docs/specs/template.md)), revisada en su
+   propio PR. Un cambio de comportamiento actualiza su spec en el mismo PR.

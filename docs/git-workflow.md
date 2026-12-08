@@ -8,6 +8,7 @@
 | `develop` | Integración. Aquí se mergean las features | PR obligatorio, CI en verde |
 | `feature/<tema>` | Una funcionalidad (`feature/commit-details`) | — |
 | `fix/<tema>` | Corrección | — |
+| `docs/<tema>` | Solo documentación, como una spec antes de su código (`docs/spec-ocultar-ramas`) | — |
 | `release/vX.Y.Z` | Preparar versión: subir la versión y el CHANGELOG | — |
 | `hotfix/vX.Y.Z` | Corrección urgente desde `main` | — |
 

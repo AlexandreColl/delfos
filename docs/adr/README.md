@@ -35,3 +35,4 @@ cambio.
 | [0011](0011-cambiar-de-rama.md) | Cambiar de rama es la única escritura, y la hace `git switch` | Aceptada | 2026-12-01 |
 | [0012](0012-checkout-de-un-tag.md) | Cambiar a un tag deja `HEAD` desacoplado, y nunca se dejan commits atrás | Aceptada | 2026-12-05 |
 | [0013](0013-diff-de-un-fichero.md) | El diff de un fichero se calcula en el núcleo y se ve en lugar del grafo, solo para leer | Aceptada | 2026-12-06 |
+| [0014](0014-busqueda-en-el-nucleo.md) | La búsqueda recorre el historial en el núcleo y solo devuelve a qué commit saltar | Aceptada | 2026-12-07 |

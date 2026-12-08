@@ -38,10 +38,24 @@
   const d = $derived(detail?.id === row.id ? detail : null);
   const author = $derived<Signature>(d?.author ?? { name: row.author, email: row.email, time: row.time, offset: 0 });
 
+  // A long body shows its first lines and «Mostrar más».
+  let expanded = $state(false);
+  let bodyEl = $state<HTMLParagraphElement | null>(null);
+
   let scroller: HTMLDivElement;
-  // Each commit is read from the top, not from where the long file list of the previous one was left.
+  // Each commit is read from the top, not from where the long file list of the previous one was left, and with its
+  // body folded, so its files stay in sight.
   $effect(() => {
-    if (row.id) scroller.scrollTop = 0;
+    if (row.id) {
+      scroller.scrollTop = 0;
+      expanded = false;
+    }
+  });
+  let overflows = $state(false);
+  // Measured on screen once the folded body is drawn: only a body that does not fit gets the button.
+  $effect(() => {
+    void d?.body;
+    if (bodyEl && !expanded) overflows = bodyEl.scrollHeight > bodyEl.clientHeight + 1;
   });
 
   function onkeydown(e: KeyboardEvent) {
@@ -77,6 +91,12 @@
   }
 </script>
 
+{#snippet copyIcon()}
+  <svg class="copy-icon" viewBox="0 0 16 16" aria-hidden="true">
+    <rect x="5" y="5" width="8.5" height="8.5" rx="1.5" /><path d="M3 10.5V3.5A1 1 0 0 1 4 2.5h6.5" />
+  </svg>
+{/snippet}
+
 {#snippet person(label: string, s: Signature, exact: boolean)}
   <div class="person">
     <span class="avatar" style:--c={hashColor(s.email || s.name)} aria-hidden="true">{initials(s.name)}</span>
@@ -97,9 +117,7 @@
     <span class="title">Commit</span>
     <button class="ghost sha" title={`Copiar el SHA completo\n${row.id}`} onclick={() => oncopy(row.id)}>
       {row.shortId}
-      <svg viewBox="0 0 16 16" aria-hidden="true">
-        <rect x="5" y="5" width="8.5" height="8.5" rx="1.5" /><path d="M3 10.5V3.5A1 1 0 0 1 4 2.5h6.5" />
-      </svg>
+      {@render copyIcon()}
     </button>
     <button class="ghost close" aria-label="Cerrar el detalle" title="Cerrar (Esc)" onclick={onclose}>✕</button>
   </header>
@@ -109,11 +127,28 @@
       <RefBadges refs={row.refs} color={row.color} all />
     {/if}
 
-    <h2 class="summary">{d?.summary ?? row.summary}</h2>
+    <div class="heading">
+      <h2 class="summary">{d?.summary ?? row.summary}</h2>
+      <button
+        class="ghost copy"
+        aria-label="Copiar el mensaje completo"
+        title="Copiar el mensaje completo"
+        disabled={!d}
+        onclick={() => d && oncopy(d.message)}
+      >
+        {@render copyIcon()}
+      </button>
+    </div>
     {#if d?.body}
-      <p class="body">{reflow(d.body)}</p>
+      <div class="message">
+        <p class="body" class:folded={!expanded} bind:this={bodyEl}>{reflow(d.body)}</p>
+        {#if overflows}
+          <button class="more" aria-expanded={expanded} onclick={() => (expanded = !expanded)}>
+            {expanded ? 'Mostrar menos' : 'Mostrar más'}
+          </button>
+        {/if}
+      </div>
     {/if}
-    <button class="ghost copy" disabled={!d} onclick={() => d && oncopy(d.message)}>Copiar mensaje</button>
 
     <section>
       {@render person('Autor', author, d !== null)}
@@ -245,7 +280,8 @@
     font-family: var(--font-mono);
     font-size: 12px;
   }
-  .sha svg {
+  .copy-icon {
+    flex: none;
     width: 13px;
     height: 13px;
     fill: none;
@@ -272,15 +308,55 @@
     color: var(--text-strong);
     overflow-wrap: anywhere;
   }
+  .heading {
+    display: flex;
+    align-items: flex-start;
+    gap: 6px;
+  }
+  .heading .summary {
+    flex: 1;
+    min-width: 0;
+  }
+  /* Level with the first line of the title, without pushing it down. */
+  .copy {
+    flex: none;
+    height: 24px;
+    margin: -2px -6px 0 0;
+    padding: 0 6px;
+    color: var(--text-dim);
+  }
+  .copy:hover:not(:disabled) {
+    color: var(--text);
+  }
+  .message {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+  }
   .body {
     margin: 0;
     white-space: pre-wrap;
     overflow-wrap: anywhere;
     line-height: 1.45;
   }
-  .copy {
-    align-self: flex-start;
-    border-color: var(--border);
+  .body.folded {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    line-clamp: 3;
+    overflow: hidden;
+  }
+  .more {
+    padding: 0;
+    border: none;
+    background: none;
+    color: var(--accent);
+    font-size: 12px;
+    cursor: pointer;
+  }
+  .more:hover {
+    text-decoration: underline;
   }
   section {
     display: flex;

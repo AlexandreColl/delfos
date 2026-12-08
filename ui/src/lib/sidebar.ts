@@ -41,6 +41,38 @@ export function filterBranches(branches: Branches, query: string): Branches {
   };
 }
 
+/**
+ * With a single remote, its branches go straight under «Remotas» with their full name (`origin/main`), the
+ * one the graph and git give them: a folder would only add a level. With several, each remote keeps its
+ * folder, because each one can have its own `main`. Decided on every branch, not on those the filter
+ * leaves, so the list keeps its shape while filtering.
+ */
+export function flatRemotes(branches: Branches): boolean {
+  return branches.remotes.length === 1;
+}
+
+/** `origin/` in `origin/feature/x`: what the remote adds to the branch name, shown dimmed. */
+export function remotePrefix(branch: RemoteBranch): string {
+  return branch.name.slice(0, branch.name.length - branch.short.length);
+}
+
+/**
+ * The label on the Local header when the repository uses gitflow, or null. It says «gitflow» whether
+ * `git flow init` configured it or a `develop` branch gives it away: that configuration lives in each
+ * clone's `.git/config` and is never pushed, so most clones of a gitflow team do not have it. The
+ * tooltip says which of the two it is.
+ */
+export function flowLabel(flow: Branches['flow']): { text: string; title: string } | null {
+  if (flow.source === 'none') return null;
+  return {
+    text: 'gitflow',
+    title:
+      flow.source === 'config'
+        ? 'Configurado con git flow init'
+        : 'Deducido de la rama develop: este clon no tiene la configuración de git flow init',
+  };
+}
+
 /** `↑2 ↓1`, or an empty string when the branch is up to date or has no upstream. */
 export function aheadBehind(branch: LocalBranch): string {
   const up = branch.upstream;

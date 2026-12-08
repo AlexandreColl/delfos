@@ -75,25 +75,25 @@ el menú contextual y el cambio a un tag.
 | ✅ | Ficheros cambiados respecto al primer padre (añadido, modificado, borrado, renombrado), con gitoxide |
 | ✅ | Copiar el SHA y el mensaje |
 | ✅ | Diff de un fichero respecto al primer padre, solo para leer y en lugar del grafo ([ADR 0013](docs/adr/0013-diff-de-un-fichero.md)) |
-| 🟡 | Release `v0.3.0` con el instalador NSIS: panel de detalle del commit, ficheros cambiados y diff de un fichero |
+| ✅ | [Release `v0.3.0`](https://github.com/AlexandreColl/delfos/releases/tag/v0.3.0) con el instalador NSIS: panel de detalle del commit, ficheros cambiados y diff de un fichero |
 
 ## Fase 4 · v0.4.0 — Navegar repositorios grandes
 
 | Estado | Tarea |
 |---|---|
-| ⬜ | Búsqueda por mensaje, autor o SHA, con saltos entre resultados |
+| ✅ | Búsqueda por mensaje, autor o SHA, con saltos entre resultados ([ADR 0014](docs/adr/0014-busqueda-en-el-nucleo.md)) |
 | ✅ | Lista de ramas y tags para saltar a su commit (el menú lateral de la Fase 2) |
-| ⬜ | Ocultar y mostrar ramas (p. ej. solo locales, o sin remotas), recalculando el layout en el núcleo |
-| ⬜ | Columnas redimensionables y ancho del grafo ajustable (hoy tope de 480 px) |
-| 🔬 | Compactar carriles: desplazar las líneas hacia la izquierda cuando se liberan carriles, para que los repositorios con muchas ramas abiertas no se corten |
+| ✅ | Columnas redimensionables y ancho del grafo ajustable: se ajusta solo a sus carriles hasta 480 px, y a mano hasta verlos todos |
+| 🟡 | Release `v0.4.0` con el instalador NSIS: búsqueda de commits, columnas redimensionables y ancho del grafo ajustable |
 
-## Fase 5 · v0.5.0 — Repositorios vivos
+## Fase 5 · v0.5.0 — Repositorios vivos y con muchas ramas
 
 | Estado | Tarea |
 |---|---|
 | ⬜ | Recargar solo cuando cambian `refs/`, `packed-refs` o `HEAD` (vigilar la carpeta `.git`) |
 | ⬜ | Conservar la selección y la posición del scroll al recargar |
 | ⬜ | Varios repositorios recientes y pestañas |
+| 🔬 | Compactar carriles: desplazar las líneas hacia la izquierda cuando se liberan carriles, para que los repositorios con muchas ramas abiertas no se corten |
 | 🔬 | Carga incremental: mostrar las primeras filas antes de terminar de leer todo el historial |
 | 🔬 | Leer los commits en paralelo o desde el commit-graph para bajar del medio segundo en repositorios de 100.000+ commits |
 
@@ -114,6 +114,7 @@ el menú contextual y el cambio a un tag.
 | ⬜ | Tema manual (claro / oscuro / sistema) |
 | ⬜ | Exportar el grafo visible como imagen |
 | ⬜ | Mostrar los stashes como GitKraken, colgados de su commit |
+| ⬜ | Ocultar y mostrar ramas (p. ej. solo locales, o sin remotas), recalculando el layout en el núcleo: útil en repositorios con muchas ramas remotas |
 
 ---
 
@@ -127,8 +128,8 @@ el menú contextual y el cambio a un tag.
   arranca.
 - **Primera carga en frío**: con la caché de disco vacía, 50.000 commits tardan ~9 s en vez de ~0,7 s. Lo
   mitigaría la carga incremental (Fase 5).
-- **Grafos muy anchos**: el canvas del grafo tiene un tope de 480 px (28 carriles); los de la derecha se cortan
-  hasta que haya compactación o ancho ajustable (Fase 4).
+- **Grafos muy anchos**: el grafo se ajusta solo hasta 480 px (28 carriles) y corta los de la derecha. Se puede
+  ensanchar a mano hasta verlos todos, a costa del mensaje, hasta que haya compactación de carriles (Fase 5).
 - **TypeScript 7** (el compilador nativo en Go) ya es estable, pero svelte-check 4.7 y typescript-eslint 8.74 solo
   aceptan hasta la 6.0.x porque cargan la API del compilador, que cambia. Se queda en 6.0.3 y Dependabot ignora sus
   versiones mayores y menores hasta que las dos herramientas la soporten.
