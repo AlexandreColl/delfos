@@ -27,6 +27,9 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y
 
 - Sidebar: with a single remote, its branches are listed under Remotas without a folder, by their full name, as in the
   graph (`origin/main`, the remote dimmed). With several remotes, each one keeps its folder.
+- Sidebar: the Local header says «gitflow» also when it is inferred from a `develop` branch, instead of «gitflow (por
+  nombres)»; its tooltip says whether `git flow init` configured it. That configuration is per clone and never pushed,
+  so most clones of a gitflow team showed the longer label.
 
 ## [0.3.0] - 2026-12-07
 

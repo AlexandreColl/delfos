@@ -108,7 +108,7 @@ viewing the graph does not.
 | Section | What it shows | Where it comes from |
 |---|---|---|
 | **Local** | Local branches. `main` and `develop` on top; the rest grouped in folders by prefix (`feature/`, `hotfix/`…). The current one with ✓. Branches tracking a remote show a cloud and `↑2 ↓1` (commits ahead and behind); if the remote branch is gone, "remota borrada". A folders icon means the branch is checked out in another worktree | `refs/heads`, and `branch.<name>.remote` / `.merge` in the config |
-| **gitflow** | A label on the Local header when the repository uses gitflow | `gitflow.*` in `.git/config` (written by `git flow init`); otherwise a `develop` branch and the usual prefixes |
+| **gitflow** | A label on the Local header when the repository uses gitflow; its tooltip says whether it is configured or inferred from the `develop` branch | `gitflow.*` in `.git/config` (written by `git flow init`); otherwise a `develop` branch and the usual prefixes |
 | **Remotes** | The remote branches. With a single remote, listed by their full name (`origin/main`); with several, grouped by remote (`origin`, `upstream`…). Those that already have a local branch are dimmed | `refs/remotes` |
 | **Worktrees** | Each worktree with its folder and branch, when there is more than one | `.git/worktrees` |
 | **Tags** | Tags from newest to oldest version (`v0.10` after `v0.9`), annotated or lightweight; the message of annotated ones in the tooltip. When `HEAD` is detached at one, that one with ✓ | `refs/tags` |

@@ -13,7 +13,15 @@
     type MenuItem,
   } from './contextmenu';
   import { laneColor } from './palette';
-  import { aheadBehind, detachedTag, filterBranches, flatRemotes, groupLocal, remotePrefix } from './sidebar';
+  import {
+    aheadBehind,
+    detachedTag,
+    filterBranches,
+    flatRemotes,
+    flowLabel,
+    groupLocal,
+    remotePrefix,
+  } from './sidebar';
 
   let {
     branches,
@@ -39,13 +47,7 @@
   const remoteCount = $derived(view.remotes.reduce((n, g) => n + g.branches.length, 0));
   const flat = $derived(flatRemotes(branches));
   const headTag = $derived(detachedTag(branches));
-  const flowLabel = $derived(
-    branches.flow.source === 'config'
-      ? 'gitflow'
-      : branches.flow.source === 'convention'
-        ? 'gitflow (por nombres)'
-        : null,
-  );
+  const flow = $derived(flowLabel(branches.flow));
 
   // While filtering, everything that matches is shown, even inside collapsed folders.
   const isOpen = (key: string) => query.trim() !== '' || !collapsed.has(key);
@@ -167,12 +169,18 @@
   </svg>
 {/snippet}
 
-{#snippet section(key: string, label: string, iconName: string, count: number, extra: string | null = null)}
+{#snippet section(
+  key: string,
+  label: string,
+  iconName: string,
+  count: number,
+  extra: { text: string; title: string } | null = null,
+)}
   <button class="section" onclick={() => toggle(key)} aria-expanded={isOpen(key)}>
     <span class="chevron" class:open={isOpen(key)}>{@render icon('chevron')}</span>
     {@render icon(iconName)}
     <span>{label}</span>
-    {#if extra}<span class="flow">{extra}</span>{/if}
+    {#if extra}<span class="flow" title={extra.title}>{extra.text}</span>{/if}
     <span class="count">{count}</span>
   </button>
 {/snippet}
@@ -248,7 +256,7 @@
       </div>
     {/if}
 
-    {@render section('local', 'Local', 'laptop', view.local.length, flowLabel)}
+    {@render section('local', 'Local', 'laptop', view.local.length, flow)}
     {#if isOpen('local')}
       {#each localItems as item (item.type === 'branch' ? item.branch.name : `folder:${item.name}`)}
         {#if item.type === 'branch'}

@@ -56,6 +56,23 @@ export function remotePrefix(branch: RemoteBranch): string {
   return branch.name.slice(0, branch.name.length - branch.short.length);
 }
 
+/**
+ * The label on the Local header when the repository uses gitflow, or null. It says «gitflow» whether
+ * `git flow init` configured it or a `develop` branch gives it away: that configuration lives in each
+ * clone's `.git/config` and is never pushed, so most clones of a gitflow team do not have it. The
+ * tooltip says which of the two it is.
+ */
+export function flowLabel(flow: Branches['flow']): { text: string; title: string } | null {
+  if (flow.source === 'none') return null;
+  return {
+    text: 'gitflow',
+    title:
+      flow.source === 'config'
+        ? 'Configurado con git flow init'
+        : 'Deducido de la rama develop: este clon no tiene la configuración de git flow init',
+  };
+}
+
 /** `↑2 ↓1`, or an empty string when the branch is up to date or has no upstream. */
 export function aheadBehind(branch: LocalBranch): string {
   const up = branch.upstream;

@@ -109,7 +109,7 @@ instalado; para ver el grafo no hace falta.
 | Sección | Qué muestra | De dónde sale |
 |---|---|---|
 | **Local** | Las ramas locales. `main` y `develop` arriba; el resto agrupado en carpetas por su prefijo (`feature/`, `hotfix/`…). La actual con ✓. Las que siguen a una remota llevan una nube y `↑2 ↓1` (commits por delante y por detrás); si la remota ya no existe, "remota borrada". Un icono de carpetas indica que la rama está abierta en otro worktree | `refs/heads`, y `branch.<rama>.remote` / `.merge` de la configuración |
-| **gitflow** | Etiqueta en la cabecera de Local cuando el repositorio usa gitflow | `gitflow.*` en `.git/config` (lo escribe `git flow init`); si no hay, una rama `develop` y los prefijos de siempre |
+| **gitflow** | Etiqueta en la cabecera de Local cuando el repositorio usa gitflow; su tooltip dice si está configurado o se deduce de la rama `develop` | `gitflow.*` en `.git/config` (lo escribe `git flow init`); si no hay, una rama `develop` y los prefijos de siempre |
 | **Remotas** | Las ramas remotas. Con un solo remoto, sueltas y con su nombre completo (`origin/main`); con varios, agrupadas por remoto (`origin`, `upstream`…). Las que ya tienen rama local, atenuadas | `refs/remotes` |
 | **Worktrees** | Cada worktree con su carpeta y su rama, si hay más de uno | `.git/worktrees` |
 | **Tags** | Los tags, de la versión más nueva a la más vieja (`v0.10` después de `v0.9`), anotados o ligeros; el mensaje de los anotados en el tooltip. Si `HEAD` está desacoplado en uno, ese con ✓ | `refs/tags` |
