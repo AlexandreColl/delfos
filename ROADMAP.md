@@ -84,7 +84,7 @@ el menú contextual y el cambio a un tag.
 | ✅ | Búsqueda por mensaje, autor o SHA, con saltos entre resultados ([ADR 0014](docs/adr/0014-busqueda-en-el-nucleo.md)) |
 | ✅ | Lista de ramas y tags para saltar a su commit (el menú lateral de la Fase 2) |
 | ✅ | Columnas redimensionables y ancho del grafo ajustable: se ajusta solo a sus carriles hasta 480 px, y a mano hasta verlos todos |
-| 🟡 | Release `v0.4.0` con el instalador NSIS: búsqueda de commits, columnas redimensionables y ancho del grafo ajustable |
+| ✅ | [Release `v0.4.0`](https://github.com/AlexandreColl/delfos/releases/tag/v0.4.0) con el instalador NSIS: búsqueda de commits, columnas redimensionables y ancho del grafo ajustable |
 
 ## Fase 5 · v0.5.0 — Repositorios vivos y con muchas ramas
 
