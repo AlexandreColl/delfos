@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Branches, LocalBranch } from './api';
-import { aheadBehind, detachedTag, filterBranches, groupLocal } from './sidebar';
+import { aheadBehind, detachedTag, filterBranches, flatRemotes, flowLabel, groupLocal, remotePrefix } from './sidebar';
 
 const local = (name: string, extra: Partial<LocalBranch> = {}): LocalBranch => {
   const slash = name.indexOf('/');
@@ -66,6 +66,46 @@ describe('filterBranches', () => {
 
   it('returns everything for an empty query', () => {
     expect(filterBranches(all, '  ')).toBe(all);
+  });
+});
+
+describe('flatRemotes', () => {
+  const group = (name: string) => ({
+    name,
+    branches: [{ name: `${name}/main`, short: 'main', hasLocal: false, place: null }],
+  });
+
+  it('lists the branches of a single remote without a folder', () => {
+    expect(flatRemotes(branches({ remotes: [group('origin')] }))).toBe(true);
+  });
+
+  it('keeps a folder for each remote when there are several', () => {
+    expect(flatRemotes(branches({ remotes: [group('origin'), group('upstream')] }))).toBe(false);
+  });
+});
+
+describe('remotePrefix', () => {
+  it('is the remote and its slash, also when either has slashes', () => {
+    const remote = (name: string, short: string) => ({ name, short, hasLocal: false, place: null });
+    expect(remotePrefix(remote('origin/main', 'main'))).toBe('origin/');
+    expect(remotePrefix(remote('origin/feature/x', 'feature/x'))).toBe('origin/');
+    expect(remotePrefix(remote('team/upstream/main', 'main'))).toBe('team/upstream/');
+  });
+});
+
+describe('flowLabel', () => {
+  const flow = (source: Branches['flow']['source']) => ({ source, main: 'main', develop: 'develop' });
+
+  it('says gitflow whether it is configured or given away by the names, and the tooltip says which', () => {
+    expect(flowLabel(flow('config'))).toEqual({ text: 'gitflow', title: 'Configurado con git flow init' });
+    expect(flowLabel(flow('convention'))).toEqual({
+      text: 'gitflow',
+      title: 'Deducido de la rama develop: este clon no tiene la configuración de git flow init',
+    });
+  });
+
+  it('is null when the repository does not use gitflow', () => {
+    expect(flowLabel({ source: 'none', main: null, develop: null })).toBeNull();
   });
 });
 

@@ -1,7 +1,7 @@
 use std::path::Path;
 use std::sync::{Arc, Mutex, PoisonError};
 
-use delfos_core::{Branches, CommitDetail, FileDiff, Head, History, Row, SwitchTarget};
+use delfos_core::{Branches, CommitDetail, FileDiff, Head, History, Row, Search, SwitchTarget};
 use serde::{Deserialize, Serialize};
 use tauri::State;
 
@@ -114,6 +114,16 @@ async fn get_diff(
         .map_err(|e| e.to_string())
 }
 
+/// Searches the open repository by message, author or SHA (ADR 0014): how many commits match, and the first one from
+/// row `start` on, downwards or upwards when `forward` is false.
+#[tauri::command]
+async fn search(query: String, start: usize, forward: bool, state: State<'_, AppState>) -> Result<Search, String> {
+    let (_, history) = state.get().ok_or("no hay ningún repositorio abierto")?;
+    tauri::async_runtime::spawn_blocking(move || history.search(&query, start, forward))
+        .await
+        .map_err(|e| e.to_string())
+}
+
 #[derive(Deserialize)]
 #[serde(rename_all = "lowercase")]
 enum TargetKind {
@@ -175,6 +185,7 @@ pub fn run() {
             get_branches,
             get_commit,
             get_diff,
+            search,
             switch_branch,
             initial_path
         ])

@@ -7,12 +7,14 @@
     getDiff,
     initialPath,
     openRepo,
+    search,
     switchBranch,
     type Branches,
     type ChangedFile,
     type CommitDetail,
     type FileDiff,
     type RepoSummary,
+    type Search,
     type SwitchKind,
   } from './lib/api';
   import { RowStore } from './lib/rows.svelte';
@@ -22,6 +24,7 @@
   import Sidebar from './lib/Sidebar.svelte';
   import { SIDEBAR, clampWidth, dragTo, keyWidth, maxWidth, parseWidth } from './lib/layout';
   import { copiedNotice } from './lib/format';
+  import { counter, needle, stepStart } from './lib/search';
   import { detachedTag } from './lib/sidebar';
   import * as storage from './lib/storage';
 
@@ -109,6 +112,65 @@
     if (path) panel?.focusFile(path);
   }
 
+  // Search (ADR 0014): the core answers how many commits match and which one to jump to; the graph marks what it found.
+  let searchBox = $state<HTMLInputElement | null>(null);
+  let query = $state('');
+  let found = $state<{ needle: string; result: Search } | null>(null);
+  let searchTimer: ReturnType<typeof setTimeout> | undefined;
+  let searchRun = 0;
+
+  /** Searches from row `start`, and selects what it finds. Only the answer to the last search counts. */
+  async function runSearch(start: number, forward: boolean) {
+    clearTimeout(searchTimer);
+    const text = needle(query);
+    const run = ++searchRun;
+    if (!text) {
+      found = null;
+      return;
+    }
+    try {
+      const result = await search(text, start, forward);
+      if (run !== searchRun) return;
+      found = { needle: text, result };
+      if (result.hit) graph?.jumpTo(result.hit.row);
+    } catch (e) {
+      if (run === searchRun) error = String(e);
+    }
+  }
+
+  function onSearchInput(e: Event & { currentTarget: HTMLInputElement }) {
+    query = e.currentTarget.value;
+    clearTimeout(searchTimer);
+    // Typing refines the search from the selected commit, so a result that still matches stays selected.
+    searchTimer = setTimeout(() => runSearch(selected ?? 0, true), 150);
+  }
+
+  /** Goes to the next result, or the previous one, around the ends. A query not searched yet starts from the selection. */
+  function step(forward: boolean) {
+    if (!repo || repo.totalRows === 0 || !needle(query)) return;
+    const rows = repo.totalRows;
+    if (found?.needle === needle(query)) runSearch(stepStart(selected, rows, forward), forward);
+    else runSearch(selected ?? (forward ? 0 : rows - 1), forward);
+  }
+
+  function clearSearch() {
+    clearTimeout(searchTimer);
+    searchRun++;
+    query = '';
+    found = null;
+  }
+
+  function onSearchKey(e: KeyboardEvent) {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      step(!e.shiftKey);
+    } else if (e.key === 'Escape') {
+      e.preventDefault();
+      clearSearch();
+      graph?.focus();
+    }
+  }
+
   // Branch sidebar: its width and whether it is collapsed are remembered between sessions. The
   // Sidebar stays mounted while collapsed, so the filter and the open folders survive.
   let innerWidth = $state(window.innerWidth);
@@ -175,11 +237,23 @@
     }
   }
 
-  /** Ctrl+B shows or hides the sidebar, as in VS Code. */
+  /** Ctrl+B shows or hides the sidebar, as in VS Code; Ctrl+F goes to the search, and F3 to the next result. */
   function onWindowKey(e: KeyboardEvent) {
-    if (!repo || !(e.ctrlKey || e.metaKey) || e.shiftKey || e.altKey || e.key.toLowerCase() !== 'b') return;
-    e.preventDefault();
-    setCollapsed(!sidebarCollapsed);
+    if (!repo || e.altKey) return;
+    const ctrl = e.ctrlKey || e.metaKey;
+    const key = e.key.toLowerCase();
+    if (ctrl && !e.shiftKey && key === 'b') {
+      e.preventDefault();
+      setCollapsed(!sidebarCollapsed);
+    } else if (ctrl && !e.shiftKey && key === 'f') {
+      // Also keeps the WebView from opening its own find bar, which only sees the rows on screen.
+      e.preventDefault();
+      searchBox?.focus();
+      searchBox?.select();
+    } else if (!ctrl && e.key === 'F3') {
+      e.preventDefault();
+      step(!e.shiftKey);
+    }
   }
 
   function showNotice(text: string) {
@@ -195,6 +269,7 @@
     try {
       const summary = await openRepo(path);
       selected = null;
+      clearSearch();
       repo = summary;
       store = new RowStore(summary.totalRows);
       branches = await getBranches();
@@ -301,7 +376,62 @@
             {repo.head.branch ?? (headTag ? `HEAD en ${headTag}` : `HEAD ${repo.head.target.slice(0, 7)}`)}
           </span>
         {/if}
-        <span class="dim">{repo.totalRows.toLocaleString('es-ES')} commits</span>
+        <span class="dim commits">{repo.totalRows.toLocaleString('es-ES')} commits</span>
+      </div>
+    {/if}
+
+    {#if repo}
+      <div class="search" class:none={found?.result.total === 0} role="search">
+        <svg class="lens" viewBox="0 0 16 16" aria-hidden="true">
+          <circle cx="7" cy="7" r="4.25" />
+          <path d="m10.25 10.25 3.25 3.25" />
+        </svg>
+        <input
+          bind:this={searchBox}
+          type="text"
+          value={query}
+          placeholder="Buscar mensaje, autor o SHA"
+          aria-label="Buscar commits por mensaje, autor o SHA"
+          title="Buscar commits por mensaje, autor o SHA (Ctrl+F)"
+          spellcheck="false"
+          autocomplete="off"
+          oninput={onSearchInput}
+          onkeydown={onSearchKey}
+        />
+        {#if found}
+          <span class="count" role="status">{counter(found.result, selected)}</span>
+          <button
+            class="ghost"
+            aria-label="Resultado anterior"
+            title="Resultado anterior (Shift+Enter, Shift+F3)"
+            disabled={found.result.total === 0}
+            onclick={() => step(false)}
+          >
+            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4 10 4-4 4 4" /></svg>
+          </button>
+          <button
+            class="ghost"
+            aria-label="Resultado siguiente"
+            title="Resultado siguiente (Enter, F3)"
+            disabled={found.result.total === 0}
+            onclick={() => step(true)}
+          >
+            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4 6 4 4 4-4" /></svg>
+          </button>
+        {/if}
+        {#if query}
+          <button
+            class="ghost"
+            aria-label="Borrar la búsqueda"
+            title="Borrar la búsqueda (Escape)"
+            onclick={() => {
+              clearSearch();
+              searchBox?.focus();
+            }}
+          >
+            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4.5 4.5 7 7m0-7-7 7" /></svg>
+          </button>
+        {/if}
       </div>
     {/if}
 
@@ -359,7 +489,7 @@
           <div class="empty"><p>Este repositorio todavía no tiene commits.</p></div>
         {:else}
           {#key store}
-            <GraphView bind:this={graph} bind:selected {repo} {store} />
+            <GraphView bind:this={graph} bind:selected {repo} {store} find={found?.needle ?? ''} />
           {/key}
         {/if}
         {#if opened}
@@ -436,6 +566,12 @@
     overflow: hidden;
     text-overflow: ellipsis;
   }
+  /* Narrower still, the number of commits gives way before the name. */
+  .commits {
+    flex-shrink: 10;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
   .pill {
     padding: 2px 8px;
     border-radius: 10px;
@@ -450,7 +586,81 @@
   .actions {
     margin-left: auto;
     display: flex;
+    align-items: center;
     gap: 8px;
+  }
+  .search {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    margin-left: auto;
+    /* In a narrow window the search gives up its width before the name of the repository does. */
+    flex: 0 10 340px;
+    min-width: 160px;
+    height: 30px;
+    padding: 0 2px 0 8px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: var(--bg);
+  }
+  .search + .actions {
+    margin-left: 0;
+  }
+  .actions > button {
+    flex: none;
+    white-space: nowrap;
+  }
+  .search:focus-within {
+    outline: 2px solid color-mix(in srgb, var(--accent) 60%, transparent);
+    outline-offset: -1px;
+  }
+  .search.none:focus-within {
+    outline-color: color-mix(in srgb, var(--danger) 60%, transparent);
+  }
+  .search .lens {
+    flex: none;
+    width: 14px;
+    height: 14px;
+    fill: none;
+    stroke: var(--text-dim);
+    stroke-width: 1.6;
+    stroke-linecap: round;
+  }
+  .search input {
+    flex: 1;
+    /* Without a width of its own, the input does not keep the search from shrinking. */
+    width: 0;
+    min-width: 0;
+    height: 100%;
+    padding: 0 4px;
+    border: none;
+    outline: none;
+    background: transparent;
+    color: var(--text);
+    font: inherit;
+    user-select: text;
+  }
+  .search .count {
+    flex: none;
+    padding: 0 4px;
+    color: var(--text-dim);
+    font-size: 12px;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+  }
+  .search.none .count {
+    color: var(--danger);
+  }
+  .search button {
+    flex: none;
+    width: 24px;
+    height: 24px;
+    padding: 0;
+    justify-content: center;
+  }
+  .search button svg {
+    width: 14px;
+    height: 14px;
   }
   button {
     display: inline-flex;

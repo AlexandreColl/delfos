@@ -14,6 +14,7 @@
 ## Checklist
 
 - [ ] `pnpm verify` en verde (lint, tipos y tests de la UI y de Rust)
+- [ ] Si es una funcionalidad o cambia una: su spec en `docs/specs`, Implementada y con la verificación de cada criterio
 - [ ] Si cambia el orden o el layout: test del grafo que lo motiva en `order.rs` o `graph.rs`
 - [ ] Si cambia la interfaz: captura antes / después
 - [ ] Si es una decisión de arquitectura: ADR nueva en `docs/adr`, enlazada en su índice
