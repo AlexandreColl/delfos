@@ -108,8 +108,8 @@ viewing the graph does not.
 | Section | What it shows | Where it comes from |
 |---|---|---|
 | **Local** | Local branches. `main` and `develop` on top; the rest grouped in folders by prefix (`feature/`, `hotfix/`…). The current one with ✓. Branches tracking a remote show a cloud and `↑2 ↓1` (commits ahead and behind); if the remote branch is gone, "remota borrada". A folders icon means the branch is checked out in another worktree | `refs/heads`, and `branch.<name>.remote` / `.merge` in the config |
-| **gitflow** | A label on the Local header when the repository uses gitflow | `gitflow.*` in `.git/config` (written by `git flow init`); otherwise a `develop` branch and the usual prefixes |
-| **Remotes** | The branches of each remote, grouped by remote (`origin`, `upstream`…). Those that already have a local branch are dimmed | `refs/remotes` |
+| **gitflow** | A label on the Local header when the repository uses gitflow; its tooltip says whether it is configured or inferred from the `develop` branch | `gitflow.*` in `.git/config` (written by `git flow init`); otherwise a `develop` branch and the usual prefixes |
+| **Remotes** | The remote branches. With a single remote, listed by their full name (`origin/main`); with several, grouped by remote (`origin`, `upstream`…). Those that already have a local branch are dimmed | `refs/remotes` |
 | **Worktrees** | Each worktree with its folder and branch, when there is more than one | `.git/worktrees` |
 | **Tags** | Tags from newest to oldest version (`v0.10` after `v0.9`), annotated or lightweight; the message of annotated ones in the tooltip. When `HEAD` is detached at one, that one with ✓ | `refs/tags` |
 
@@ -177,7 +177,7 @@ The core goes through the whole history on each search, and only two numbers rea
 
 Selecting a commit (with a click, the arrows or from the branch menu) opens a panel on the right with:
 
-- the whole message, title and body;
+- the whole message, title and body. A long body shows its first 3 lines and **Mostrar más** (show more);
 - the branches and tags pointing at it;
 - the author and their date, in the time zone the commit was made in (as `git log` shows it), and the committer when
   it is someone else or another moment (a rebase, a cherry-pick);
@@ -186,9 +186,9 @@ Selecting a commit (with a click, the arrows or from the branch menu) opens a pa
 - the files changed against the first parent, by path: added (**A**), modified (**M**), deleted (**D**) and renamed
   (**R**, with the path they come from). For a merge, those the merged branch brought in.
 
-**Copiar mensaje** and the SHA in the header copy to the clipboard. Close the panel with ✕ or **Escape**, which also
-clears the selection. The whole message, the parents and the files are read when the commit is selected, not when
-the repository opens: graph rows only carry what the list shows.
+The copy icon next to the title copies the whole message, and the SHA in the header, the SHA. Close the panel with ✕
+or **Escape**, which also clears the selection. The whole message, the parents and the files are read when the
+commit is selected, not when the repository opens: graph rows only carry what the list shows.
 
 Renames are detected as git does, following `diff.renames` (and copies, **C**, if it asks for them). A commit with
 more than 1,000 files shows the first 1,000 and how many are left. In a partial clone (`--filter`), which lacks the

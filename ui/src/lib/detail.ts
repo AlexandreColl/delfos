@@ -34,18 +34,26 @@ export function showCommitter(author: Signature, committer: Signature): boolean 
 /** Lines that start a line of their own: indented code, list items, quotes and trailers (`Signed-off-by: …`). */
 const OWN_LINE = /^(\s|[-*+•>]\s|\d+[.)]\s|[A-Za-z][\w-]*:\s)/;
 
+/** The start of a list item (`- `, `* `, `1. `…), nested ones included. */
+const LIST_ITEM = /^\s*([-*+•]|\d+[.)])\s/;
+
 /**
  * Joins the lines git messages are wrapped at (around 72 columns) back into paragraphs, so they flow
- * in the width of the panel. Blank lines, lists, indented code and trailers keep their line breaks.
+ * in the width of the panel. Blank lines, lists, indented code and trailers keep their line breaks; the
+ * indented lines right after a list item carry on with its text, as they do when a list item is wrapped.
  */
 export function reflow(body: string): string {
   const lines = body.split(/\r?\n/);
   let out = lines[0] ?? '';
+  let inItem = LIST_ITEM.test(out);
   for (let i = 1; i < lines.length; i++) {
     const line = lines[i];
     const prev = lines[i - 1];
-    const join = line.trim() !== '' && prev.trim() !== '' && !OWN_LINE.test(line);
+    const item = LIST_ITEM.test(line);
+    const carriesOn = inItem && !item && /^\s/.test(line);
+    const join = line.trim() !== '' && prev.trim() !== '' && (carriesOn || !OWN_LINE.test(line));
     out += join ? ` ${line.trimStart()}` : `\n${line}`;
+    inItem = item || (inItem && join);
   }
   return out;
 }

@@ -1,6 +1,6 @@
 <script lang="ts">
   import { SvelteSet } from 'svelte/reactivity';
-  import type { Branches, LocalBranch, Place, SwitchKind, TagInfo } from './api';
+  import type { Branches, LocalBranch, Place, RemoteBranch, SwitchKind, TagInfo } from './api';
   import ContextMenu from './ContextMenu.svelte';
   import {
     localMenu,
@@ -13,7 +13,15 @@
     type MenuItem,
   } from './contextmenu';
   import { laneColor } from './palette';
-  import { aheadBehind, detachedTag, filterBranches, groupLocal } from './sidebar';
+  import {
+    aheadBehind,
+    detachedTag,
+    filterBranches,
+    flatRemotes,
+    flowLabel,
+    groupLocal,
+    remotePrefix,
+  } from './sidebar';
 
   let {
     branches,
@@ -37,14 +45,9 @@
   const view = $derived(filterBranches(branches, query));
   const localItems = $derived(groupLocal(view.local));
   const remoteCount = $derived(view.remotes.reduce((n, g) => n + g.branches.length, 0));
+  const flat = $derived(flatRemotes(branches));
   const headTag = $derived(detachedTag(branches));
-  const flowLabel = $derived(
-    branches.flow.source === 'config'
-      ? 'gitflow'
-      : branches.flow.source === 'convention'
-        ? 'gitflow (por nombres)'
-        : null,
-  );
+  const flow = $derived(flowLabel(branches.flow));
 
   // While filtering, everything that matches is shown, even inside collapsed folders.
   const isOpen = (key: string) => query.trim() !== '' || !collapsed.has(key);
@@ -166,12 +169,18 @@
   </svg>
 {/snippet}
 
-{#snippet section(key: string, label: string, iconName: string, count: number, extra: string | null = null)}
+{#snippet section(
+  key: string,
+  label: string,
+  iconName: string,
+  count: number,
+  extra: { text: string; title: string } | null = null,
+)}
   <button class="section" onclick={() => toggle(key)} aria-expanded={isOpen(key)}>
     <span class="chevron" class:open={isOpen(key)}>{@render icon('chevron')}</span>
     {@render icon(iconName)}
     <span>{label}</span>
-    {#if extra}<span class="flow">{extra}</span>{/if}
+    {#if extra}<span class="flow" title={extra.title}>{extra.text}</span>{/if}
     <span class="count">{count}</span>
   </button>
 {/snippet}
@@ -204,6 +213,29 @@
   </button>
 {/snippet}
 
+{#snippet remoteRow(b: RemoteBranch, flat: boolean)}
+  <button
+    class="item"
+    class:indent={!flat}
+    class:has-local={b.hasLocal}
+    class:busy={busy === b.name}
+    class:menu-open={menu?.key === `remote:${b.name}`}
+    style:--c={b.place ? laneColor(b.place.color) : 'transparent'}
+    title={b.hasLocal
+      ? `${b.name}\nDoble clic para cambiar a la rama local ${b.short}`
+      : `${b.name}\nDoble clic para crear la rama local ${b.short} y cambiar a ella`}
+    onclick={() => jump(b.place)}
+    ondblclick={() => onswitch('remote', b.name)}
+    onkeydown={(e) => onKey(e, () => onswitch('remote', b.name))}
+    oncontextmenu={(e) => openMenu(e, `remote:${b.name}`, b.name, remoteMenu(b, busy !== null))}
+  >
+    {@render icon('branch')}
+    <span class="name">
+      {#if flat}<span class="prefix">{remotePrefix(b)}</span>{/if}{b.short}
+    </span>
+  </button>
+{/snippet}
+
 <aside class="sidebar" aria-label="Ramas">
   <div class="filter">
     <input type="search" placeholder="Filtrar ramas" bind:value={query} aria-label="Filtrar ramas y tags" />
@@ -224,7 +256,7 @@
       </div>
     {/if}
 
-    {@render section('local', 'Local', 'laptop', view.local.length, flowLabel)}
+    {@render section('local', 'Local', 'laptop', view.local.length, flow)}
     {#if isOpen('local')}
       {#each localItems as item (item.type === 'branch' ? item.branch.name : `folder:${item.name}`)}
         {#if item.type === 'branch'}
@@ -248,35 +280,25 @@
 
     {@render section('remote', 'Remotas', 'cloud', remoteCount)}
     {#if isOpen('remote')}
-      {#each view.remotes as group (group.name)}
-        {@const key = `remote/${group.name}`}
-        <button class="item folder" onclick={() => toggle(key)} aria-expanded={isOpen(key)}>
-          <span class="chevron" class:open={isOpen(key)}>{@render icon('chevron')}</span>
-          <span class="name">{group.name}</span>
-          <span class="meta">{group.branches.length}</span>
-        </button>
-        {#if isOpen(key)}
-          {#each group.branches as b (b.name)}
-            <button
-              class="item indent"
-              class:has-local={b.hasLocal}
-              class:busy={busy === b.name}
-              class:menu-open={menu?.key === `remote:${b.name}`}
-              style:--c={b.place ? laneColor(b.place.color) : 'transparent'}
-              title={b.hasLocal
-                ? `${b.name}\nDoble clic para cambiar a la rama local ${b.short}`
-                : `${b.name}\nDoble clic para crear la rama local ${b.short} y cambiar a ella`}
-              onclick={() => jump(b.place)}
-              ondblclick={() => onswitch('remote', b.name)}
-              onkeydown={(e) => onKey(e, () => onswitch('remote', b.name))}
-              oncontextmenu={(e) => openMenu(e, `remote:${b.name}`, b.name, remoteMenu(b, busy !== null))}
-            >
-              {@render icon('branch')}
-              <span class="name">{b.short}</span>
-            </button>
-          {/each}
-        {/if}
-      {/each}
+      {#if flat}
+        {#each view.remotes[0]?.branches ?? [] as b (b.name)}
+          {@render remoteRow(b, true)}
+        {/each}
+      {:else}
+        {#each view.remotes as group (group.name)}
+          {@const key = `remote/${group.name}`}
+          <button class="item folder" onclick={() => toggle(key)} aria-expanded={isOpen(key)}>
+            <span class="chevron" class:open={isOpen(key)}>{@render icon('chevron')}</span>
+            <span class="name">{group.name}</span>
+            <span class="meta">{group.branches.length}</span>
+          </button>
+          {#if isOpen(key)}
+            {#each group.branches as b (b.name)}
+              {@render remoteRow(b, false)}
+            {/each}
+          {/if}
+        {/each}
+      {/if}
       {#if remoteCount === 0}<p class="empty">Sin ramas remotas</p>{/if}
     {/if}
 
@@ -424,6 +446,10 @@
     cursor: default;
   }
   .item.has-local {
+    color: var(--text-dim);
+  }
+  /* `origin/` in a remote branch without a folder: the eye goes to the part that changes. */
+  .prefix {
     color: var(--text-dim);
   }
   .item.busy {

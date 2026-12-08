@@ -109,8 +109,8 @@ instalado; para ver el grafo no hace falta.
 | Sección | Qué muestra | De dónde sale |
 |---|---|---|
 | **Local** | Las ramas locales. `main` y `develop` arriba; el resto agrupado en carpetas por su prefijo (`feature/`, `hotfix/`…). La actual con ✓. Las que siguen a una remota llevan una nube y `↑2 ↓1` (commits por delante y por detrás); si la remota ya no existe, "remota borrada". Un icono de carpetas indica que la rama está abierta en otro worktree | `refs/heads`, y `branch.<rama>.remote` / `.merge` de la configuración |
-| **gitflow** | Etiqueta en la cabecera de Local cuando el repositorio usa gitflow | `gitflow.*` en `.git/config` (lo escribe `git flow init`); si no hay, una rama `develop` y los prefijos de siempre |
-| **Remotas** | Las ramas de cada remoto, agrupadas por remoto (`origin`, `upstream`…). Las que ya tienen rama local, atenuadas | `refs/remotes` |
+| **gitflow** | Etiqueta en la cabecera de Local cuando el repositorio usa gitflow; su tooltip dice si está configurado o se deduce de la rama `develop` | `gitflow.*` en `.git/config` (lo escribe `git flow init`); si no hay, una rama `develop` y los prefijos de siempre |
+| **Remotas** | Las ramas remotas. Con un solo remoto, sueltas y con su nombre completo (`origin/main`); con varios, agrupadas por remoto (`origin`, `upstream`…). Las que ya tienen rama local, atenuadas | `refs/remotes` |
 | **Worktrees** | Cada worktree con su carpeta y su rama, si hay más de uno | `.git/worktrees` |
 | **Tags** | Los tags, de la versión más nueva a la más vieja (`v0.10` después de `v0.9`), anotados o ligeros; el mensaje de los anotados en el tooltip. Si `HEAD` está desacoplado en uno, ese con ✓ | `refs/tags` |
 
@@ -176,7 +176,7 @@ El núcleo recorre todo el historial en cada búsqueda y a la UI solo le llegan 
 
 Al seleccionar un commit (con un clic, las flechas o desde el menú de ramas) se abre a la derecha un panel con:
 
-- el mensaje completo, con el título y el cuerpo;
+- el mensaje completo, con el título y el cuerpo. Un cuerpo largo enseña sus 3 primeras líneas y **Mostrar más**;
 - las ramas y tags que apuntan a él;
 - el autor y su fecha, en la zona horaria en que se hizo el commit (como `git log`), y el committer cuando es otra
   persona u otro momento (un rebase, un cherry-pick);
@@ -185,9 +185,9 @@ Al seleccionar un commit (con un clic, las flechas o desde el menú de ramas) se
 - los ficheros cambiados respecto al primer padre, por ruta: añadidos (**A**), modificados (**M**), borrados (**D**)
   y renombrados (**R**, con la ruta de la que vienen). En un merge son los que trajo la rama fusionada.
 
-**Copiar mensaje** y el SHA de la cabecera copian al portapapeles. El panel se cierra con ✕ o con **Escape**, que
-también quita la selección. El mensaje completo, los padres y los ficheros se leen al seleccionar el commit, no al
-abrir el repositorio: las filas del grafo solo llevan lo que se ve en la lista.
+El icono de copiar junto al título copia el mensaje completo, y el SHA de la cabecera, el SHA. El panel se cierra con
+✕ o con **Escape**, que también quita la selección. El mensaje completo, los padres y los ficheros se leen al
+seleccionar el commit, no al abrir el repositorio: las filas del grafo solo llevan lo que se ve en la lista.
 
 Los renombrados se detectan como lo hace git, según `diff.renames` (y las copias, **C**, si pide detectarlas). Un
 commit con más de 1.000 ficheros muestra los 1.000 primeros y cuántos faltan. En un clon parcial (`--filter`), donde

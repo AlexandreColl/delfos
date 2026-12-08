@@ -23,6 +23,22 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y
   manual check behind each criterion, written after the fact for everything up to here. From now on a feature starts
   with its spec, reviewed in its own pull request before the code (CONTRIBUTING, rule 6).
 
+### Changed
+
+- Sidebar: with a single remote, its branches are listed under Remotas without a folder, by their full name, as in the
+  graph (`origin/main`, the remote dimmed). With several remotes, each one keeps its folder.
+- Sidebar: the Local header says «gitflow» also when it is inferred from a `develop` branch, instead of «gitflow (por
+  nombres)»; its tooltip says whether `git flow init` configured it. That configuration is per clone and never pushed,
+  so most clones of a gitflow team showed the longer label.
+- Commit panel: a body longer than 3 lines shows those, ending in «…», and «Mostrar más» to unfold it («Mostrar
+  menos» folds it back); each commit starts folded, so its files stay in sight. The message is copied with a copy icon
+  next to the title instead of the «Copiar mensaje» button.
+
+### Fixed
+
+- Commit panel: the indented lines that follow a list item in a message carry on with that item, instead of each one
+  showing on a line of its own.
+
 ## [0.3.0] - 2026-12-07
 
 ### Added

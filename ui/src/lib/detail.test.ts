@@ -38,8 +38,18 @@ describe('reflow', () => {
     );
   });
   it('keeps lists, indented code and trailers on their own lines', () => {
-    const body = 'Changes:\n- one\n- two\n  still two\n1. first\n\n    cargo test\n\nSigned-off-by: Ana <a@x>';
+    const body =
+      'Changes:\n- one\n- two\n1. first\n\n    cargo test\n\nRun:\n    pnpm test\n\nSigned-off-by: Ana <a@x>';
     expect(reflow(body)).toBe(body);
+  });
+  it('carries on a list item with the indented lines that follow it', () => {
+    expect(reflow('- specs/: one per\n  feature;\n  tests/x.py checks\n  them\n- docs/: the rest')).toBe(
+      '- specs/: one per feature; tests/x.py checks them\n- docs/: the rest',
+    );
+    expect(reflow('1. top\n   wrapped\n   - nested\n     wrapped too\n\n    code')).toBe(
+      '1. top wrapped\n   - nested wrapped too\n\n    code',
+    );
+    expect(reflow('- fix the build\n  note: it was slow')).toBe('- fix the build note: it was slow');
   });
   it('handles Windows line endings and a single line', () => {
     expect(reflow('a\r\nb')).toBe('a b');

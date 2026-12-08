@@ -48,12 +48,12 @@ lo tiene.
 |---|---|---|---|
 | [0001](0001-abrir-un-repositorio.md) | Abrir un repositorio y ver su historial | Implementada (v0.1.0) | [0003](../adr/0003-leer-el-repositorio-con-gitoxide.md), [0004](../adr/0004-orden-de-los-commits-en-el-nucleo.md), [0006](../adr/0006-ventanas-de-filas.md) |
 | [0002](0002-grafo-de-carriles.md) | Grafo de carriles y etiquetas | Implementada (v0.1.0) | [0005](../adr/0005-layout-de-carriles-por-filas.md), [0007](../adr/0007-svelte-y-canvas.md) |
-| [0003](0003-menu-lateral-de-ramas.md) | Menú lateral de ramas | Implementada (v0.1.0) | — |
+| [0003](0003-menu-lateral-de-ramas.md) | Menú lateral de ramas | Implementada (v0.1.0; CA-3 y CA-5, *Unreleased*) | — |
 | [0004](0004-cambiar-de-rama.md) | Cambiar de rama | Implementada (v0.1.0) | [0011](../adr/0011-cambiar-de-rama.md) |
 | [0005](0005-redimensionar-y-ocultar-el-menu-lateral.md) | Redimensionar y ocultar el menú lateral | Implementada (v0.2.0) | — |
 | [0006](0006-menu-contextual.md) | Menú contextual del menú lateral | Implementada (v0.2.0) | — |
 | [0007](0007-cambiar-a-un-tag.md) | Cambiar a un tag con `HEAD` desacoplado | Implementada (v0.2.0) | [0012](../adr/0012-checkout-de-un-tag.md) |
-| [0008](0008-detalle-del-commit.md) | Panel de detalle del commit | Implementada (v0.3.0) | — |
+| [0008](0008-detalle-del-commit.md) | Panel de detalle del commit | Implementada (v0.3.0; CA-2, CA-6 y CA-9, *Unreleased*) | — |
 | [0009](0009-ficheros-cambiados.md) | Ficheros cambiados de un commit | Implementada (v0.3.0) | — |
 | [0010](0010-diff-de-un-fichero.md) | Diff de un fichero | Implementada (v0.3.0) | [0013](../adr/0013-diff-de-un-fichero.md) |
 | [0011](0011-busqueda.md) | Buscar commits por mensaje, autor o SHA | Implementada (*Unreleased*) | [0014](../adr/0014-busqueda-en-el-nucleo.md) |
