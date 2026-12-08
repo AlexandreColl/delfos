@@ -1,6 +1,6 @@
 # 0003 · Menú lateral de ramas
 
-- **Estado:** Implementada (v0.1.0; CA-3 y CA-5 cambiaron en *Unreleased*, para v0.4.0)
+- **Estado:** Implementada (v0.1.0; CA-3 y CA-5 cambiaron en v0.4.0)
 - **Fecha:** 2026-12-07, escrita después del código
 
 ## Problema
