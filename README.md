@@ -101,8 +101,9 @@ pnpm tauri build                          # instalador NSIS en target/release/bu
 | `pnpm test` · `pnpm test:rust` | Vitest · tests del núcleo, incluidos los de repositorios reales |
 | `pnpm format` | Aplica Prettier y los arreglos de ESLint |
 
-La app recuerda el último repositorio abierto y lo vuelve a abrir al arrancar. Cambiar de rama necesita `git`
-instalado; para ver el grafo no hace falta.
+La app recuerda los 10 últimos repositorios abiertos: vuelve a abrir el último al arrancar, y el botón ▾ junto a
+«Abrir repositorio…» lleva a los demás. El título de la ventana dice el repositorio abierto. Cambiar de rama necesita
+`git` instalado; para ver el grafo no hace falta.
 
 ## Menú lateral de ramas
 

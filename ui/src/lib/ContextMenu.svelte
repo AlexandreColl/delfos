@@ -7,6 +7,7 @@
     x,
     y,
     label,
+    trigger = null,
     onselect,
     onclose,
   }: {
@@ -16,6 +17,8 @@
     y: number;
     /** Accessible name: what the menu is about. */
     label: string;
+    /** The button that opens and closes it: pressing it is not a click elsewhere, so it can close the menu itself. */
+    trigger?: HTMLElement | null;
     onselect: (action: MenuAction) => void;
     /** `refocus`: give the focus back to what opened the menu (Escape), not when clicking elsewhere. */
     onclose: (refocus: boolean) => void;
@@ -60,7 +63,8 @@
   }
 
   function onOutside(e: PointerEvent) {
-    if (menu && !menu.contains(e.target as Node)) onclose(false);
+    const target = e.target as Node;
+    if (menu && !menu.contains(target) && !trigger?.contains(target)) onclose(false);
   }
 </script>
 
@@ -95,8 +99,10 @@
       disabled={item.disabled}
       onclick={() => onselect(item.action)}
       onpointerenter={() => !item.disabled && buttons[i]?.focus()}
+      title={item.detail}
     >
       {item.label}
+      {#if item.detail}<span class="detail">{item.detail}</span>{/if}
     </button>
   {/each}
 </div>
@@ -140,6 +146,11 @@
     color: var(--text-dim);
     opacity: 0.6;
     cursor: default;
+  }
+  .detail {
+    margin-left: 8px;
+    color: var(--text-dim);
+    font-size: 12px;
   }
   .separator {
     height: 1px;

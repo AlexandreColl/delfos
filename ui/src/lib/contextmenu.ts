@@ -7,10 +7,13 @@ export type MenuAction =
   | { kind: 'switch-tag'; name: string }
   | { kind: 'open-worktree'; path: string }
   | { kind: 'jump'; row: number }
-  | { kind: 'copy'; text: string };
+  | { kind: 'copy'; text: string }
+  | { kind: 'open-repo'; path: string };
 
 export interface MenuItem {
   label: string;
+  /** Shown dimmed after the label, such as the folder of a recent repository. */
+  detail?: string;
   action: MenuAction;
   disabled?: boolean;
   /** Draws a line above the entry, to group related entries. */

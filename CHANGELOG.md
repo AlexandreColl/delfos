@@ -5,6 +5,14 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y
 
 ## [Unreleased]
 
+### Added
+
+- Recent repositories: a ▾ button next to «Abrir repositorio…» lists the last 10 opened, newest first, with the folder
+  each one is in, and opens the one chosen in the same window. The open one is left out, the same folder written
+  another way (case, slashes, a trailing slash) counts once, and one that can no longer be opened says why and leaves
+  the list. Delfos still reopens the latest on start.
+- The window title names the open repository (`delfos — Delfos`), to tell windows apart in the taskbar and Alt+Tab.
+
 ## [0.4.0] - 2026-12-08
 
 ### Added

@@ -100,8 +100,9 @@ pnpm tauri build                          # NSIS installer in target/release/bun
 | `pnpm test` · `pnpm test:rust` | Vitest · core tests, including the real-repository ones |
 | `pnpm format` | Applies Prettier and ESLint fixes |
 
-The app remembers the last repository opened and reopens it on start. Switching branches needs `git` installed;
-viewing the graph does not.
+The app remembers the last 10 repositories opened: it reopens the latest on start, and the ▾ button next to
+**Abrir repositorio…** (open repository) goes back to the others. The window title names the open repository.
+Switching branches needs `git` installed; viewing the graph does not.
 
 ## Branch sidebar
 

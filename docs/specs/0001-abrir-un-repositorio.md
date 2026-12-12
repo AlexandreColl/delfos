@@ -53,8 +53,9 @@ tiene que abrirse en lo que tarda `git log` y recorrerse sin tirones.
   [ADR 0005](../adr/0005-layout-de-carriles-por-filas.md)).
 - **El historial se queda en el backend** y la UI le pide las filas por ventanas
   ([ADR 0006](../adr/0006-ventanas-de-filas.md)). La carga se hace en un hilo aparte para no bloquear la ventana.
-- **El último repositorio se guarda en el `localStorage`** de la WebView (`delfos.lastRepo`), no en un fichero de
-  configuración.
+- **El último repositorio se guarda en el `localStorage`** de la WebView, no en un fichero de configuración: hasta
+  v0.4.0 en `delfos.lastRepo`; después, el primero de la lista de recientes (`delfos.recentRepos`,
+  [0013](0013-repositorios-recientes.md)).
 - **Abrir un repositorio quita la selección y la búsqueda**; después de cambiar de rama, la vista va al nuevo `HEAD`
   ([0004](0004-cambiar-de-rama.md)).
 
