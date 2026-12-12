@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { getCurrentWindow } from '@tauri-apps/api/window';
   import { open } from '@tauri-apps/plugin-dialog';
   import { tick } from 'svelte';
   import {
@@ -19,6 +20,7 @@
   } from './lib/api';
   import { RowStore } from './lib/rows.svelte';
   import CommitPanel from './lib/CommitPanel.svelte';
+  import ContextMenu from './lib/ContextMenu.svelte';
   import DiffView from './lib/DiffView.svelte';
   import GraphView from './lib/GraphView.svelte';
   import Sidebar from './lib/Sidebar.svelte';
@@ -26,8 +28,11 @@
   import { copiedNotice } from './lib/format';
   import { counter, needle, stepStart } from './lib/search';
   import { detachedTag } from './lib/sidebar';
+  import { addRecent, parseRecent, recentMenu, removeRecent } from './lib/recent';
   import * as storage from './lib/storage';
 
+  const RECENT_KEY = 'delfos.recentRepos';
+  /** Up to v0.4.0 only the last repository was remembered, here. */
   const LAST_PATH_KEY = 'delfos.lastRepo';
   const SIDEBAR_WIDTH_KEY = 'delfos.sidebarWidth';
   const SIDEBAR_COLLAPSED_KEY = 'delfos.sidebarCollapsed';
@@ -42,6 +47,48 @@
   let graph = $state<ReturnType<typeof GraphView> | null>(null);
   let noticeTimer: ReturnType<typeof setTimeout> | undefined;
   const headTag = $derived(branches ? detachedTag(branches) : null);
+
+  $effect(() => {
+    void getCurrentWindow().setTitle(repo ? `${repo.name} — Delfos` : 'Delfos');
+  });
+
+  // Recent repositories, newest first; the list menu leaves out the open one.
+  let recent = $state(readRecent());
+  const recentItems = $derived(recentMenu(recent, repo?.path ?? null));
+  let recentButton = $state<HTMLButtonElement | null>(null);
+  let recentAt = $state<{ x: number; y: number } | null>(null);
+
+  function readRecent(): string[] {
+    return parseRecent(storage.load(RECENT_KEY));
+  }
+
+  function updateRecent(change: (list: string[]) => string[]) {
+    // Read it again first: another window may have added its own.
+    recent = change(readRecent());
+    storage.save(RECENT_KEY, JSON.stringify(recent));
+  }
+
+  function toggleRecent() {
+    if (recentAt || !recentButton) return closeRecent(false);
+    const r = recentButton.getBoundingClientRect();
+    // Opened at the right edge of the button, the menu flips left and lines up with it.
+    recentAt = { x: r.right, y: r.bottom + 4 };
+  }
+
+  function closeRecent(refocus: boolean) {
+    recentAt = null;
+    if (refocus) recentButton?.focus();
+  }
+
+  async function openRecent(path: string) {
+    closeRecent(false);
+    await load(path);
+    // Moved or deleted: `load` says why, and the list stops offering it.
+    if (error) updateRecent((list) => removeRecent(list, path));
+    // The button was disabled while loading, which took the focus away; it does nothing if it still is.
+    await tick();
+    recentButton?.focus();
+  }
 
   // Detail panel: the selected row is shown at once; the rest of its commit is read on demand.
   let selected = $state<number | null>(null);
@@ -273,7 +320,7 @@
       repo = summary;
       store = new RowStore(summary.totalRows);
       branches = await getBranches();
-      storage.save(LAST_PATH_KEY, path);
+      updateRecent((list) => addRecent(list, path));
       if (jumpToHead && summary.headRow !== null) {
         await tick();
         graph?.jumpTo(summary.headRow);
@@ -326,14 +373,14 @@
   }
 
   async function start() {
-    const path = (await initialPath()) ?? storage.load(LAST_PATH_KEY);
+    const path = (await initialPath()) ?? recent[0] ?? storage.load(LAST_PATH_KEY);
     if (path) await load(path);
   }
 
   start();
 </script>
 
-<svelte:window bind:innerWidth onkeydown={onWindowKey} />
+<svelte:window bind:innerWidth onkeydown={onWindowKey} onfocus={() => (recent = readRecent())} />
 
 <main>
   <header class="toolbar">
@@ -441,7 +488,27 @@
           <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M13.5 8a5.5 5.5 0 1 1-1.6-3.9M13.5 2.5v3h-3" /></svg>
         </button>
       {/if}
-      <button class="primary" onclick={pick} disabled={loading}>Abrir repositorio…</button>
+      <div class="open">
+        <button class="primary" onclick={pick} disabled={loading}>Abrir repositorio…</button>
+        <button
+          bind:this={recentButton}
+          class="primary more"
+          aria-label="Repositorios recientes"
+          title={recentItems.length ? 'Repositorios recientes' : 'Sin otros repositorios recientes'}
+          aria-haspopup="menu"
+          aria-expanded={recentAt !== null}
+          disabled={loading || recentItems.length === 0}
+          onclick={toggleRecent}
+          onkeydown={(e) => {
+            if (e.key === 'ArrowDown' && !recentAt) {
+              e.preventDefault();
+              toggleRecent();
+            }
+          }}
+        >
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4 6 4 4 4-4" /></svg>
+        </button>
+      </div>
     </div>
   </header>
 
@@ -523,6 +590,18 @@
     </div>
   {/if}
 </main>
+
+{#if recentAt}
+  <ContextMenu
+    items={recentItems}
+    x={recentAt.x}
+    y={recentAt.y}
+    label="Repositorios recientes"
+    trigger={recentButton}
+    onselect={(action) => action.kind === 'open-repo' && openRecent(action.path)}
+    onclose={closeRecent}
+  />
+{/if}
 
 <style>
   main {
@@ -606,9 +685,31 @@
   .search + .actions {
     margin-left: 0;
   }
-  .actions > button {
+  .actions > button,
+  .open {
     flex: none;
     white-space: nowrap;
+  }
+  /* «Abrir repositorio…» and the arrow of the recent list, joined in one split button. */
+  .open {
+    display: flex;
+  }
+  .open > :first-child {
+    border-radius: 6px 0 0 6px;
+  }
+  .more {
+    padding: 0 6px;
+    border-radius: 0 6px 6px 0;
+    border-left-color: rgb(0 0 0 / 0.25);
+  }
+  .more svg {
+    width: 14px;
+    height: 14px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
   }
   .search:focus-within {
     outline: 2px solid color-mix(in srgb, var(--accent) 60%, transparent);
