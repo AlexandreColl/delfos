@@ -58,3 +58,4 @@ lo tiene.
 | [0010](0010-diff-de-un-fichero.md) | Diff de un fichero | Implementada (v0.3.0) | [0013](../adr/0013-diff-de-un-fichero.md) |
 | [0011](0011-busqueda.md) | Buscar commits por mensaje, autor o SHA | Implementada (v0.4.0) | [0014](../adr/0014-busqueda-en-el-nucleo.md) |
 | [0012](0012-columnas-redimensionables.md) | Columnas redimensionables y ancho del grafo | Implementada (v0.4.0) | — |
+| [0013](0013-repositorios-recientes.md) | Título de la ventana y repositorios recientes | Aprobada | — |
