@@ -1,6 +1,6 @@
 # 0013 · Título de la ventana y repositorios recientes
 
-- **Estado:** Aprobada
+- **Estado:** Implementada (*Unreleased*)
 - **Fecha:** 2026-12-12
 
 ## Problema
@@ -60,10 +60,11 @@ leer lo guardado (lo que no sea una lista de textos se ignora) y las entradas de
 `App.svelte` las usa al abrir un repositorio, pinta el botón ▾ con su menú y pone el título de la ventana. No hay
 comandos nuevos ni cambios en el núcleo.
 
-## Tareas
+## Entregado en
 
-- [ ] Esta spec, revisada en su PR.
-- [ ] `recent.ts` con sus tests, el botón ▾ con la lista y el título de la ventana.
+- [AlexandreColl/delfos#24](https://github.com/AlexandreColl/delfos/pull/24): esta spec.
+- [AlexandreColl/delfos#25](https://github.com/AlexandreColl/delfos/pull/25): `recent.ts` con sus tests, el botón ▾
+  con la lista y el título de la ventana.
 
 ## Verificación
 
