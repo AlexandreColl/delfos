@@ -29,6 +29,7 @@
   import { counter, needle, stepStart } from './lib/search';
   import { detachedTag } from './lib/sidebar';
   import { addRecent, parseRecent, recentMenu, removeRecent } from './lib/recent';
+  import { parseTheme, themeLabel, themeMenu, type Theme } from './lib/theme';
   import * as storage from './lib/storage';
 
   const RECENT_KEY = 'delfos.recentRepos';
@@ -36,6 +37,7 @@
   const LAST_PATH_KEY = 'delfos.lastRepo';
   const SIDEBAR_WIDTH_KEY = 'delfos.sidebarWidth';
   const SIDEBAR_COLLAPSED_KEY = 'delfos.sidebarCollapsed';
+  const THEME_KEY = 'delfos.theme';
 
   let repo = $state<RepoSummary | null>(null);
   let store = $state<RowStore | null>(null);
@@ -68,11 +70,23 @@
     storage.save(RECENT_KEY, JSON.stringify(recent));
   }
 
+  /** Where a menu opened from a toolbar button goes: at its right edge, so it flips left and lines up with it. */
+  function below(button: HTMLElement) {
+    const r = button.getBoundingClientRect();
+    return { x: r.right, y: r.bottom + 4 };
+  }
+
+  /** The arrow down opens a toolbar menu too, like a menu button. */
+  function arrowOpens(e: KeyboardEvent, open: boolean, toggle: () => void) {
+    if (e.key === 'ArrowDown' && !open) {
+      e.preventDefault();
+      toggle();
+    }
+  }
+
   function toggleRecent() {
     if (recentAt || !recentButton) return closeRecent(false);
-    const r = recentButton.getBoundingClientRect();
-    // Opened at the right edge of the button, the menu flips left and lines up with it.
-    recentAt = { x: r.right, y: r.bottom + 4 };
+    recentAt = below(recentButton);
   }
 
   function closeRecent(refocus: boolean) {
@@ -88,6 +102,32 @@
     // The button was disabled while loading, which took the focus away; it does nothing if it still is.
     await tick();
     recentButton?.focus();
+  }
+
+  // Theme: the system one unless another is chosen. It is set on the window, so the title bar follows it and so does
+  // the CSS, through the webview's `prefers-color-scheme`.
+  let theme = $state(parseTheme(storage.load(THEME_KEY)));
+  let themeButton = $state<HTMLButtonElement | null>(null);
+  let themeAt = $state<{ x: number; y: number } | null>(null);
+
+  $effect(() => {
+    void getCurrentWindow().setTheme(theme === 'system' ? null : theme);
+  });
+
+  function toggleTheme() {
+    if (themeAt || !themeButton) return closeTheme(false);
+    themeAt = below(themeButton);
+  }
+
+  function closeTheme(refocus: boolean) {
+    themeAt = null;
+    if (refocus) themeButton?.focus();
+  }
+
+  function chooseTheme(value: Theme) {
+    theme = value;
+    storage.save(THEME_KEY, value);
+    closeTheme(true);
   }
 
   // Detail panel: the selected row is shown at once; the rest of its commit is read on demand.
@@ -380,7 +420,15 @@
   start();
 </script>
 
-<svelte:window bind:innerWidth onkeydown={onWindowKey} onfocus={() => (recent = readRecent())} />
+<svelte:window
+  bind:innerWidth
+  onkeydown={onWindowKey}
+  onfocus={() => {
+    // Another window may have opened a repository or chosen another theme.
+    recent = readRecent();
+    theme = parseTheme(storage.load(THEME_KEY));
+  }}
+/>
 
 <main>
   <header class="toolbar">
@@ -483,6 +531,30 @@
     {/if}
 
     <div class="actions">
+      <button
+        bind:this={themeButton}
+        class="ghost"
+        aria-label="Tema"
+        title="Tema: {themeLabel(theme).toLowerCase()}"
+        aria-haspopup="menu"
+        aria-expanded={themeAt !== null}
+        onclick={toggleTheme}
+        onkeydown={(e) => arrowOpens(e, themeAt !== null, toggleTheme)}
+      >
+        <svg viewBox="0 0 16 16" aria-hidden="true">
+          {#if theme === 'light'}
+            <circle cx="8" cy="8" r="2.75" />
+            <path
+              d="M8 1.5V3m0 10v1.5M1.5 8H3m10 0h1.5M3.4 3.4l1.06 1.06m7.08 7.08 1.06 1.06M3.4 12.6l1.06-1.06m7.08-7.08L12.6 3.4"
+            />
+          {:else if theme === 'dark'}
+            <path d="M13.25 9.75A5.5 5.5 0 1 1 6.25 2.75a4.5 4.5 0 0 0 7 7Z" />
+          {:else}
+            <rect x="1.75" y="2.75" width="12.5" height="8.5" rx="1.5" />
+            <path d="M5.5 13.75h5M8 11.25v2.5" />
+          {/if}
+        </svg>
+      </button>
       {#if repo}
         <button class="ghost" onclick={() => repo && load(repo.path)} disabled={loading} title="Recargar">
           <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M13.5 8a5.5 5.5 0 1 1-1.6-3.9M13.5 2.5v3h-3" /></svg>
@@ -499,12 +571,7 @@
           aria-expanded={recentAt !== null}
           disabled={loading || recentItems.length === 0}
           onclick={toggleRecent}
-          onkeydown={(e) => {
-            if (e.key === 'ArrowDown' && !recentAt) {
-              e.preventDefault();
-              toggleRecent();
-            }
-          }}
+          onkeydown={(e) => arrowOpens(e, recentAt !== null, toggleRecent)}
         >
           <svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4 6 4 4 4-4" /></svg>
         </button>
@@ -600,6 +667,17 @@
     trigger={recentButton}
     onselect={(action) => action.kind === 'open-repo' && openRecent(action.path)}
     onclose={closeRecent}
+  />
+{/if}
+{#if themeAt}
+  <ContextMenu
+    items={themeMenu(theme)}
+    x={themeAt.x}
+    y={themeAt.y}
+    label="Tema"
+    trigger={themeButton}
+    onselect={(action) => action.kind === 'theme' && chooseTheme(action.theme)}
+    onclose={closeTheme}
   />
 {/if}
 

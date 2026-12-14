@@ -12,6 +12,12 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y
   another way (case, slashes, a trailing slash) counts once, and one that can no longer be opened says why and leaves
   the list. Delfos still reopens the latest on start.
 - The window title names the open repository (`delfos — Delfos`), to tell windows apart in the taskbar and Alt+Tab.
+- Manual theme: a toolbar button picks light or dark, or following Windows, which is still the default. The choice
+  covers the title bar too, is remembered, and reaches every open window.
+
+### Fixed
+
+- The graph is repainted when the theme changes: the outline of its nodes kept the old background until scrolling.
 
 ## [0.4.0] - 2026-12-08
 

@@ -36,7 +36,8 @@ tiene que abrirse en lo que tarda `git log` y recorrerse sin tirones.
   mover la selección, y Escape quitarla.
 - **CA-10.** «Recargar» debe volver a leer el repositorio. Al arrancar, Delfos debe abrir el repositorio que se le
   pasa en la línea de comandos o, si no hay, el último que se abrió.
-- **CA-11.** Delfos debe seguir el tema claro u oscuro del sistema.
+- **CA-11.** Delfos debe seguir el tema claro u oscuro del sistema, salvo que se elija otro
+  ([0014](0014-tema-manual.md)).
 
 ## Fuera de alcance
 
