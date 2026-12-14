@@ -1,6 +1,6 @@
 # 0014 · Tema manual
 
-- **Estado:** Aprobada
+- **Estado:** Implementada (*Unreleased*)
 - **Fecha:** 2026-12-14
 
 ## Problema
@@ -53,10 +53,11 @@ Delfos sigue siempre el tema claro u oscuro de Windows. Quien tiene Windows en c
 pinta el botón con su menú, guarda la elección y la aplica a la ventana. `GraphView.svelte` se repinta cuando cambia
 `prefers-color-scheme`. No hay comandos nuevos ni cambios en el núcleo.
 
-## Tareas
+## Entregado en
 
-- [ ] Esta spec, revisada en su PR.
-- [ ] `theme.ts` con sus tests, el botón con su menú, el tema de la ventana y el repintado del grafo.
+- [AlexandreColl/delfos#26](https://github.com/AlexandreColl/delfos/pull/26): esta spec.
+- [AlexandreColl/delfos#27](https://github.com/AlexandreColl/delfos/pull/27): `theme.ts` con sus tests, el botón con su
+  menú, el tema de la ventana y el repintado del grafo.
 
 ## Verificación
 
