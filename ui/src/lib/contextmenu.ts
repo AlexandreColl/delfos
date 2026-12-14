@@ -1,4 +1,5 @@
 import type { LocalBranch, Place, RemoteBranch, TagInfo, WorktreeInfo } from './api';
+import type { Theme } from './theme';
 
 /** What a context menu entry does when chosen. */
 export type MenuAction =
@@ -8,7 +9,8 @@ export type MenuAction =
   | { kind: 'open-worktree'; path: string }
   | { kind: 'jump'; row: number }
   | { kind: 'copy'; text: string }
-  | { kind: 'open-repo'; path: string };
+  | { kind: 'open-repo'; path: string }
+  | { kind: 'theme'; theme: Theme };
 
 export interface MenuItem {
   label: string;
@@ -16,6 +18,8 @@ export interface MenuItem {
   detail?: string;
   action: MenuAction;
   disabled?: boolean;
+  /** An option of a group, such as the chosen theme: marked with ✓ when true. */
+  checked?: boolean;
   /** Draws a line above the entry, to group related entries. */
   separator?: boolean;
 }

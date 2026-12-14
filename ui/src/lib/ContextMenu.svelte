@@ -95,12 +95,14 @@
     {#if item.separator}<div class="separator" role="separator"></div>{/if}
     <button
       bind:this={buttons[i]}
-      role="menuitem"
+      role={item.checked === undefined ? 'menuitem' : 'menuitemradio'}
+      aria-checked={item.checked}
       disabled={item.disabled}
       onclick={() => onselect(item.action)}
       onpointerenter={() => !item.disabled && buttons[i]?.focus()}
       title={item.detail}
     >
+      {#if item.checked !== undefined}<span class="check" aria-hidden="true">{item.checked ? '✓' : ''}</span>{/if}
       {item.label}
       {#if item.detail}<span class="detail">{item.detail}</span>{/if}
     </button>
@@ -146,6 +148,11 @@
     color: var(--text-dim);
     opacity: 0.6;
     cursor: default;
+  }
+  .check {
+    display: inline-block;
+    width: 18px;
+    color: var(--accent);
   }
   .detail {
     margin-left: 8px;

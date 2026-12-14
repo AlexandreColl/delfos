@@ -112,7 +112,7 @@ el menú contextual y el cambio a un tag.
 | Estado | Tarea |
 |---|---|
 | ⬜ | Avatares reales de los autores (Gravatar o GitHub), con opción de desactivarlos: envían el correo (hasheado) a un tercero |
-| ⬜ | Tema manual (claro / oscuro / sistema) |
+| ✅ | Tema manual (claro / oscuro / sistema), por defecto el del sistema ([spec 0014](docs/specs/0014-tema-manual.md)) |
 | ⬜ | Exportar el grafo visible como imagen |
 | ⬜ | Mostrar los stashes como GitKraken, colgados de su commit |
 | ⬜ | Ocultar y mostrar ramas (p. ej. solo locales, o sin remotas), recalculando el layout en el núcleo: útil en repositorios con muchas ramas remotas |

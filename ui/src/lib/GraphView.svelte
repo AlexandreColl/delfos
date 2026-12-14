@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { MediaQuery } from 'svelte/reactivity';
   import type { RepoSummary } from './api';
   import type { RowStore } from './rows.svelte';
   import { drawGraph, ROW_H, type GraphRow } from './graph';
@@ -107,7 +108,11 @@
     store.ensure(first, end);
   });
 
+  // Light or dark, from the system or chosen in the toolbar: the canvas takes its background from the CSS.
+  const dark = new MediaQuery('(prefers-color-scheme: dark)');
+
   $effect(() => {
+    void dark.current;
     const background = getComputedStyle(scroller).getPropertyValue('--bg').trim() || '#16181d';
     drawGraph(canvas, visible, graphW, background);
   });
