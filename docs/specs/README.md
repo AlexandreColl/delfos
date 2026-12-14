@@ -59,3 +59,4 @@ lo tiene.
 | [0011](0011-busqueda.md) | Buscar commits por mensaje, autor o SHA | Implementada (v0.4.0) | [0014](../adr/0014-busqueda-en-el-nucleo.md) |
 | [0012](0012-columnas-redimensionables.md) | Columnas redimensionables y ancho del grafo | Implementada (v0.4.0) | — |
 | [0013](0013-repositorios-recientes.md) | Título de la ventana y repositorios recientes | Implementada (*Unreleased*) | — |
+| [0014](0014-tema-manual.md) | Tema manual | Aprobada | — |
