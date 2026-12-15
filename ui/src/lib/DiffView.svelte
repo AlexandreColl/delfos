@@ -2,6 +2,7 @@
   import type { ChangedFile, FileDiff } from './api';
   import ChangeLetter from './ChangeLetter.svelte';
   import { formatCount, splitPath } from './detail';
+  import { m } from './i18n.svelte';
   import { diffMessage, diffRows, lineDigits, modeChange, widestRow, type DiffRow } from './diff';
 
   let {
@@ -56,21 +57,21 @@
 </script>
 
 <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
-<section class="diff-view" aria-label={`Diff de ${file.path}`} {onkeydown}>
+<section class="diff-view" aria-label={m().diff.label(file.path)} {onkeydown}>
   <header>
     <ChangeLetter kind={file.kind} />
     <div class="title" title={file.path}>
       <span class="name">{path.name}</span>
       {#if path.dir}<span class="dim">{path.dir}</span>{/if}
-      {#if file.from}<span class="dim from">desde {file.from}</span>{/if}
+      {#if file.from}<span class="dim from">{m().commit.from(file.from)}</span>{/if}
     </div>
     {#if text && (text.added > 0 || text.removed > 0)}
-      <span class="stats" title="Líneas añadidas y quitadas">
+      <span class="stats" title={m().diff.stats}>
         <span class="plus">+{formatCount(text.added)}</span>
         <span class="minus">−{formatCount(text.removed)}</span>
       </span>
     {/if}
-    <button class="ghost close" aria-label="Cerrar el diff" title="Cerrar (Esc)" onclick={onclose}>✕</button>
+    <button class="ghost close" aria-label={m().diff.close} title={m().commit.closeTitle} onclick={onclose}>✕</button>
   </header>
   {#if mode}
     <p class="note">{mode}</p>
@@ -79,7 +80,7 @@
   {#if error}
     <p class="message error-text">{error}</p>
   {:else if !diff}
-    <p class="message dim">Leyendo el diff…</p>
+    <p class="message dim">{m().diff.reading}</p>
   {:else if message}
     <p class="message dim">{message}</p>
   {:else}
@@ -91,7 +92,7 @@
       onscroll={() => scroller && (scrollTop = scroller.scrollTop)}
       tabindex="0"
       role="region"
-      aria-label="Líneas del diff"
+      aria-label={m().diff.lines}
       style:--digits={digits}
     >
       <div class="spacer" style:height="{rows.length * ROW_H}px" style:--widest={widest}>
@@ -109,7 +110,7 @@
       </div>
     </div>
     {#if text?.truncated}
-      <p class="note">Se muestran las primeras {formatCount(rows.length - text.hunks.length)} líneas del diff</p>
+      <p class="note">{m().diff.truncated(formatCount(rows.length - text.hunks.length))}</p>
     {/if}
   {/if}
 </section>

@@ -1,6 +1,7 @@
 <script lang="ts">
   import type { RefLabel } from './api';
   import { groupBadges } from './badges';
+  import { m } from './i18n.svelte';
   import { laneColor } from './palette';
 
   let {
@@ -25,21 +26,21 @@
     {#each shown as b (b.name)}
       <span class="badge" class:current={b.current} class:tag={b.tag}>
         {#if b.current}
-          <svg viewBox="0 0 16 16" aria-label="rama actual"><path d="M3 8.5l3 3 7-7" /></svg>
+          <svg viewBox="0 0 16 16" aria-label={m().badges.current}><path d="M3 8.5l3 3 7-7" /></svg>
         {/if}
         <span class="name">{b.name}</span>
         {#if b.local}
-          <svg viewBox="0 0 16 16" aria-label="local">
+          <svg viewBox="0 0 16 16" aria-label={m().badges.local}>
             <rect x="2.5" y="3" width="11" height="7.5" rx="1" /><path d="M1 13h14" />
           </svg>
         {/if}
         {#if b.remote}
-          <svg viewBox="0 0 16 16" aria-label="remota">
+          <svg viewBox="0 0 16 16" aria-label={m().badges.remote}>
             <path d="M4.5 12.5h7.2a2.8 2.8 0 0 0 .3-5.6 4 4 0 0 0-7.7-.9A3.3 3.3 0 0 0 4.5 12.5z" />
           </svg>
         {/if}
         {#if b.tag}
-          <svg viewBox="0 0 16 16" aria-label="tag">
+          <svg viewBox="0 0 16 16" aria-label={m().badges.tag}>
             <path d="M2 2.5h5.5l6.5 6.5-5 5-6.5-6.5z" /><circle cx="5.2" cy="5.7" r="0.9" />
           </svg>
         {/if}

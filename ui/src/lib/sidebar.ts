@@ -1,4 +1,5 @@
 import type { Branches, LocalBranch, RemoteBranch } from './api';
+import { m } from './i18n.svelte';
 
 /** A local branch shown on its own, or a folder (`feature/`) with its branches. */
 export type LocalItem =
@@ -66,10 +67,7 @@ export function flowLabel(flow: Branches['flow']): { text: string; title: string
   if (flow.source === 'none') return null;
   return {
     text: 'gitflow',
-    title:
-      flow.source === 'config'
-        ? 'Configurado con git flow init'
-        : 'Deducido de la rama develop: este clon no tiene la configuración de git flow init',
+    title: flow.source === 'config' ? m().sidebar.flowConfig : m().sidebar.flowGuessed,
   };
 }
 

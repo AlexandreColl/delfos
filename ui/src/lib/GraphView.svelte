@@ -17,6 +17,7 @@
   import RefBadges from './RefBadges.svelte';
   import { hashColor } from './palette';
   import { absoluteTime, initials, relativeTime } from './format';
+  import { m } from './i18n.svelte';
   import { marks, shaMark } from './search';
   import * as storage from './storage';
 
@@ -173,14 +174,12 @@
     class:dragging={drag?.column === column}
     role="separator"
     aria-orientation="vertical"
-    aria-label="Ancho de la columna {label}"
+    aria-label={m().graph.columnWidth(label)}
     aria-valuemin={limits(column, repo.maxLanes).min}
     aria-valuemax={limits(column, repo.maxLanes).max}
     aria-valuenow={widthOf(column)}
     tabindex="0"
-    title={column === 'graph'
-      ? 'Arrastra para cambiar el ancho. Doble clic: ajustar a los carriles'
-      : 'Arrastra para cambiar el ancho. Doble clic: ancho por defecto'}
+    title={column === 'graph' ? m().graph.edgeGraph : m().graph.edge}
     onpointerdown={(e) => onEdgeDown(e, column)}
     onpointermove={onEdgeMove}
     onpointerup={onEdgeUp}
@@ -202,12 +201,12 @@
     aria-rowcount={repo.totalRows}
   >
     <header class="row head" role="row">
-      <span class="cell refs-cell" role="columnheader">Rama / Tag{@render edge('refs', 'Rama / Tag')}</span>
-      <span class="cell" role="columnheader">Grafo{@render edge('graph', 'Grafo')}</span>
-      <span class="cell" role="columnheader">Mensaje</span>
-      <span class="cell" role="columnheader">{@render edge('author', 'Autor')}Autor</span>
-      <span class="cell" role="columnheader">{@render edge('date', 'Fecha')}Fecha</span>
-      <span class="cell" role="columnheader">{@render edge('sha', 'SHA')}SHA</span>
+      <span class="cell refs-cell" role="columnheader">{m().graph.refs}{@render edge('refs', m().graph.refs)}</span>
+      <span class="cell" role="columnheader">{m().graph.graph}{@render edge('graph', m().graph.graph)}</span>
+      <span class="cell" role="columnheader">{m().graph.message}</span>
+      <span class="cell" role="columnheader">{@render edge('author', m().graph.author)}{m().graph.author}</span>
+      <span class="cell" role="columnheader">{@render edge('date', m().graph.date)}{m().graph.date}</span>
+      <span class="cell" role="columnheader">{@render edge('sha', m().graph.sha)}{m().graph.sha}</span>
     </header>
     <div class="spacer" style:height="{repo.totalRows * ROW_H}px">
       {#each visible as { index, row } (index)}

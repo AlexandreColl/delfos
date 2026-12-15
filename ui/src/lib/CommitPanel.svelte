@@ -3,6 +3,7 @@
   import ChangeLetter from './ChangeLetter.svelte';
   import { changeTitle, formatCount, moreFiles, recordedTime, reflow, showCommitter, splitPath } from './detail';
   import { initials, relativeTime } from './format';
+  import { m } from './i18n.svelte';
   import { hashColor } from './palette';
   import RefBadges from './RefBadges.svelte';
 
@@ -112,14 +113,14 @@
 {/snippet}
 
 <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
-<aside class="panel" aria-label="Detalle del commit" {onkeydown}>
+<aside class="panel" aria-label={m().commit.label} {onkeydown}>
   <header>
-    <span class="title">Commit</span>
-    <button class="ghost sha" title={`Copiar el SHA completo\n${row.id}`} onclick={() => oncopy(row.id)}>
+    <span class="title">{m().commit.title}</span>
+    <button class="ghost sha" title={m().commit.copySha(row.id)} onclick={() => oncopy(row.id)}>
       {row.shortId}
       {@render copyIcon()}
     </button>
-    <button class="ghost close" aria-label="Cerrar el detalle" title="Cerrar (Esc)" onclick={onclose}>✕</button>
+    <button class="ghost close" aria-label={m().commit.close} title={m().commit.closeTitle} onclick={onclose}>✕</button>
   </header>
 
   <div class="scroll" bind:this={scroller}>
@@ -131,8 +132,8 @@
       <h2 class="summary">{d?.summary ?? row.summary}</h2>
       <button
         class="ghost copy"
-        aria-label="Copiar el mensaje completo"
-        title="Copiar el mensaje completo"
+        aria-label={m().commit.copyMessage}
+        title={m().commit.copyMessage}
         disabled={!d}
         onclick={() => d && oncopy(d.message)}
       >
@@ -144,27 +145,27 @@
         <p class="body" class:folded={!expanded} bind:this={bodyEl}>{reflow(d.body)}</p>
         {#if overflows}
           <button class="more" aria-expanded={expanded} onclick={() => (expanded = !expanded)}>
-            {expanded ? 'Mostrar menos' : 'Mostrar más'}
+            {expanded ? m().commit.showLess : m().commit.showMore}
           </button>
         {/if}
       </div>
     {/if}
 
     <section>
-      {@render person('Autor', author, d !== null)}
+      {@render person(m().commit.author, author, d !== null)}
       {#if d && showCommitter(d.author, d.committer)}
-        {@render person('Committer', d.committer, true)}
+        {@render person(m().commit.committer, d.committer, true)}
       {/if}
     </section>
 
     <section>
-      <h3>{d && d.parents.length === 1 ? 'Padre' : 'Padres'}</h3>
+      <h3>{m().commit.parents(d ? d.parents.length : 2)}</h3>
       {#if error}
         <p class="error-text">{error}</p>
       {:else if !d}
-        <p class="dim">Leyendo el commit…</p>
+        <p class="dim">{m().commit.reading}</p>
       {:else if d.parents.length === 0}
-        <p class="dim">Ninguno: es el primer commit</p>
+        <p class="dim">{m().commit.noParents}</p>
       {:else}
         <ul class="parents">
           {#each d.parents as p (p.id)}
@@ -172,7 +173,7 @@
               <button
                 class="parent"
                 disabled={!p.place}
-                title={p.place ? `Ir a ${p.shortId}` : 'No está en el grafo (clon superficial)'}
+                title={p.place ? m().commit.goTo(p.shortId) : m().commit.notInGraph}
                 onclick={() => p.place && onjump(p.place.row)}
               >
                 <span class="mono">{p.shortId}</span>
@@ -191,14 +192,14 @@
 
     {#if d}
       <section>
-        <h3>Ficheros{d.changes?.total ? ` · ${formatCount(d.changes.total)}` : ''}</h3>
+        <h3>{m().commit.files}{d.changes?.total ? ` · ${formatCount(d.changes.total)}` : ''}</h3>
         {#if d.parents.length > 1}
-          <p class="dim small">Respecto al primer padre, {d.parents[0].shortId}</p>
+          <p class="dim small">{m().commit.againstFirstParent(d.parents[0].shortId)}</p>
         {/if}
         {#if !d.changes}
-          <p class="dim">No se pueden listar: el primer padre no está en el repositorio (clon superficial)</p>
+          <p class="dim">{m().commit.shallow}</p>
         {:else if d.changes.total === 0}
-          <p class="dim">Ninguno: el commit no cambia ningún fichero</p>
+          <p class="dim">{m().commit.noFiles}</p>
         {:else}
           <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
           <ul class="files" onkeydown={onFilesKey}>
@@ -216,7 +217,7 @@
                   <span class="path">
                     <span class="name">{name}</span>{#if dir}<span class="dir">{dir}</span>{/if}
                   </span>
-                  {#if f.from}<span class="from">desde {f.from}</span>{/if}
+                  {#if f.from}<span class="from">{m().commit.from(f.from)}</span>{/if}
                 </button>
               </li>
             {/each}

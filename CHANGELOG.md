@@ -12,8 +12,13 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y
   another way (case, slashes, a trailing slash) counts once, and one that can no longer be opened says why and leaves
   the list. Delfos still reopens the latest on start.
 - The window title names the open repository (`delfos — Delfos`), to tell windows apart in the taskbar and Alt+Tab.
-- Manual theme: a toolbar button picks light or dark, or following Windows, which is still the default. The choice
-  covers the title bar too, is remembered, and reaches every open window.
+- Manual theme: the ⚙ settings menu in the toolbar picks light or dark, or following Windows, which is still the
+  default. The choice covers the title bar too, is remembered, and reaches every open window.
+- The interface in Catalan, Spanish and English: Delfos uses the Windows language, or English for any other, and the
+  ⚙ settings menu picks another. The whole window changes at once, keeping the selection, the search and the diff.
+  Dates, numbers and error messages follow it; what git or gitoxide add to an error is shown as they write it. The
+  core sends its errors as a code and its data, and the UI writes them
+  ([ADR 0015](docs/adr/0015-errores-como-datos.md)).
 
 ### Fixed
 

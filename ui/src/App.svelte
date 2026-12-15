@@ -21,15 +21,18 @@
   import { RowStore } from './lib/rows.svelte';
   import CommitPanel from './lib/CommitPanel.svelte';
   import ContextMenu from './lib/ContextMenu.svelte';
+  import type { MenuAction } from './lib/contextmenu';
   import DiffView from './lib/DiffView.svelte';
   import GraphView from './lib/GraphView.svelte';
   import Sidebar from './lib/Sidebar.svelte';
   import { SIDEBAR, clampWidth, dragTo, keyWidth, maxWidth, parseWidth } from './lib/layout';
   import { copiedNotice } from './lib/format';
+  import { formatCount } from './lib/detail';
+  import { errorText, locale, m, rereadLang, setLang, type UiError } from './lib/i18n.svelte';
   import { counter, needle, stepStart } from './lib/search';
   import { detachedTag } from './lib/sidebar';
   import { addRecent, parseRecent, recentMenu, removeRecent } from './lib/recent';
-  import { parseTheme, themeLabel, themeMenu, type Theme } from './lib/theme';
+  import { parseTheme, settingsMenu } from './lib/settings';
   import * as storage from './lib/storage';
 
   const RECENT_KEY = 'delfos.recentRepos';
@@ -43,7 +46,8 @@
   let store = $state<RowStore | null>(null);
   let branches = $state<Branches | null>(null);
   let loading = $state(false);
-  let error = $state<string | null>(null);
+  /** An error as it came (ADR 0015): it is written when shown, so it follows a change of language. */
+  let error = $state<unknown>(null);
   let notice = $state<string | null>(null);
   let busy = $state<string | null>(null);
   let graph = $state<ReturnType<typeof GraphView> | null>(null);
@@ -52,6 +56,10 @@
 
   $effect(() => {
     void getCurrentWindow().setTitle(repo ? `${repo.name} — Delfos` : 'Delfos');
+  });
+
+  $effect(() => {
+    document.documentElement.lang = locale.lang;
   });
 
   // Recent repositories, newest first; the list menu leaves out the open one.
@@ -104,36 +112,40 @@
     recentButton?.focus();
   }
 
-  // Theme: the system one unless another is chosen. It is set on the window, so the title bar follows it and so does
-  // the CSS, through the webview's `prefers-color-scheme`.
+  // Settings: the theme and the language (spec 0015). The theme is the system one unless another is chosen. It is set
+  // on the window, so the title bar follows it and so does the CSS, through the webview's `prefers-color-scheme`.
   let theme = $state(parseTheme(storage.load(THEME_KEY)));
-  let themeButton = $state<HTMLButtonElement | null>(null);
-  let themeAt = $state<{ x: number; y: number } | null>(null);
+  let settingsButton = $state<HTMLButtonElement | null>(null);
+  let settingsAt = $state<{ x: number; y: number } | null>(null);
 
   $effect(() => {
     void getCurrentWindow().setTheme(theme === 'system' ? null : theme);
   });
 
-  function toggleTheme() {
-    if (themeAt || !themeButton) return closeTheme(false);
-    themeAt = below(themeButton);
+  function toggleSettings() {
+    if (settingsAt || !settingsButton) return closeSettings(false);
+    settingsAt = below(settingsButton);
   }
 
-  function closeTheme(refocus: boolean) {
-    themeAt = null;
-    if (refocus) themeButton?.focus();
+  function closeSettings(refocus: boolean) {
+    settingsAt = null;
+    if (refocus) settingsButton?.focus();
   }
 
-  function chooseTheme(value: Theme) {
-    theme = value;
-    storage.save(THEME_KEY, value);
-    closeTheme(true);
+  function chooseSetting(action: MenuAction) {
+    if (action.kind === 'theme') {
+      theme = action.theme;
+      storage.save(THEME_KEY, action.theme);
+    } else if (action.kind === 'lang') {
+      setLang(action.lang);
+    }
+    closeSettings(true);
   }
 
   // Detail panel: the selected row is shown at once; the rest of its commit is read on demand.
   let selected = $state<number | null>(null);
   let detail = $state<CommitDetail | null>(null);
-  let detailError = $state<string | null>(null);
+  let detailError = $state<unknown>(null);
   const selectedRow = $derived(selected !== null ? store?.get(selected) : undefined);
   const selectedId = $derived(selectedRow?.id ?? null);
 
@@ -148,7 +160,7 @@
     const timer = setTimeout(() => {
       getCommit(id)
         .then((d) => !stale && (detail = d))
-        .catch((e) => !stale && (detailError = String(e)));
+        .catch((e) => !stale && (detailError = e));
     }, 120);
     return () => {
       stale = true;
@@ -165,7 +177,7 @@
   let panel = $state<ReturnType<typeof CommitPanel> | null>(null);
   let opened = $state<{ id: string; file: ChangedFile } | null>(null);
   let fileDiff = $state<FileDiff | null>(null);
-  let diffError = $state<string | null>(null);
+  let diffError = $state<unknown>(null);
 
   $effect(() => {
     if (opened && opened.id !== selectedId) opened = null;
@@ -181,7 +193,7 @@
     const timer = setTimeout(() => {
       getDiff(current.id, current.file.path, current.file.from)
         .then((d) => !stale && (fileDiff = d))
-        .catch((e) => !stale && (diffError = String(e)));
+        .catch((e) => !stale && (diffError = e));
     }, 80);
     return () => {
       stale = true;
@@ -221,7 +233,7 @@
       found = { needle: text, result };
       if (result.hit) graph?.jumpTo(result.hit.row);
     } catch (e) {
-      if (run === searchRun) error = String(e);
+      if (run === searchRun) error = e;
     }
   }
 
@@ -366,7 +378,7 @@
         graph?.jumpTo(summary.headRow);
       }
     } catch (e) {
-      error = String(e);
+      error = e;
     } finally {
       loading = false;
     }
@@ -381,13 +393,13 @@
       await load(repo.path, true);
       showNotice(
         result.detached
-          ? `HEAD desacoplado en el tag ${result.name}`
+          ? m().app.detachedAtTag(result.name)
           : result.created
-            ? `Rama ${result.name} creada desde ${name}`
-            : `Cambiado a ${result.name}`,
+            ? m().app.created(result.name, name)
+            : m().app.switched(result.name),
       );
     } catch (e) {
-      error = String(e);
+      error = e;
     } finally {
       busy = null;
     }
@@ -398,17 +410,17 @@
       await navigator.clipboard.writeText(text);
       showNotice(copiedNotice(text));
     } catch (e) {
-      error = `No se ha podido copiar al portapapeles: ${e}`;
+      error = { code: 'clipboard', detail: String(e) } satisfies UiError;
     }
   }
 
   async function onopenworktree(path: string) {
     await load(path, true);
-    if (!error) showNotice(`Abierto el worktree ${path}`);
+    if (!error) showNotice(m().app.worktreeOpened(path));
   }
 
   async function pick() {
-    const dir = await open({ directory: true, multiple: false, title: 'Abrir repositorio git' });
+    const dir = await open({ directory: true, multiple: false, title: m().app.openDialog });
     if (typeof dir === 'string') await load(dir);
   }
 
@@ -424,9 +436,10 @@
   bind:innerWidth
   onkeydown={onWindowKey}
   onfocus={() => {
-    // Another window may have opened a repository or chosen another theme.
+    // Another window may have opened a repository or chosen another theme or language.
     recent = readRecent();
     theme = parseTheme(storage.load(THEME_KEY));
+    rereadLang();
   }}
 />
 
@@ -454,8 +467,8 @@
         bind:this={sidebarToggle}
         class="ghost"
         aria-pressed={!sidebarCollapsed}
-        aria-label="Menú de ramas"
-        title={sidebarCollapsed ? 'Mostrar el menú de ramas (Ctrl+B)' : 'Ocultar el menú de ramas (Ctrl+B)'}
+        aria-label={m().app.sidebar}
+        title={sidebarCollapsed ? m().app.showSidebar : m().app.hideSidebar}
         onclick={() => setCollapsed(!sidebarCollapsed)}
       >
         <svg viewBox="0 0 16 16" aria-hidden="true">
@@ -468,10 +481,10 @@
         <span class="repo-name">{repo.name}</span>
         {#if repo.head}
           <span class="pill">
-            {repo.head.branch ?? (headTag ? `HEAD en ${headTag}` : `HEAD ${repo.head.target.slice(0, 7)}`)}
+            {repo.head.branch ?? (headTag ? m().app.headAtTag(headTag) : `HEAD ${repo.head.target.slice(0, 7)}`)}
           </span>
         {/if}
-        <span class="dim commits">{repo.totalRows.toLocaleString('es-ES')} commits</span>
+        <span class="dim commits">{m().app.commits(repo.totalRows, formatCount(repo.totalRows))}</span>
       </div>
     {/if}
 
@@ -485,9 +498,9 @@
           bind:this={searchBox}
           type="text"
           value={query}
-          placeholder="Buscar mensaje, autor o SHA"
-          aria-label="Buscar commits por mensaje, autor o SHA"
-          title="Buscar commits por mensaje, autor o SHA (Ctrl+F)"
+          placeholder={m().search.placeholder}
+          aria-label={m().search.label}
+          title={m().search.title}
           spellcheck="false"
           autocomplete="off"
           oninput={onSearchInput}
@@ -497,8 +510,8 @@
           <span class="count" role="status">{counter(found.result, selected)}</span>
           <button
             class="ghost"
-            aria-label="Resultado anterior"
-            title="Resultado anterior (Shift+Enter, Shift+F3)"
+            aria-label={m().search.previous}
+            title={m().search.previousTitle}
             disabled={found.result.total === 0}
             onclick={() => step(false)}
           >
@@ -506,8 +519,8 @@
           </button>
           <button
             class="ghost"
-            aria-label="Resultado siguiente"
-            title="Resultado siguiente (Enter, F3)"
+            aria-label={m().search.next}
+            title={m().search.nextTitle}
             disabled={found.result.total === 0}
             onclick={() => step(true)}
           >
@@ -517,8 +530,8 @@
         {#if query}
           <button
             class="ghost"
-            aria-label="Borrar la búsqueda"
-            title="Borrar la búsqueda (Escape)"
+            aria-label={m().search.clear}
+            title={m().search.clearTitle}
             onclick={() => {
               clearSearch();
               searchBox?.focus();
@@ -532,41 +545,40 @@
 
     <div class="actions">
       <button
-        bind:this={themeButton}
+        bind:this={settingsButton}
         class="ghost"
-        aria-label="Tema"
-        title="Tema: {themeLabel(theme).toLowerCase()}"
+        aria-label={m().settings.label}
+        title={m().settings.label}
         aria-haspopup="menu"
-        aria-expanded={themeAt !== null}
-        onclick={toggleTheme}
-        onkeydown={(e) => arrowOpens(e, themeAt !== null, toggleTheme)}
+        aria-expanded={settingsAt !== null}
+        onclick={toggleSettings}
+        onkeydown={(e) => arrowOpens(e, settingsAt !== null, toggleSettings)}
       >
         <svg viewBox="0 0 16 16" aria-hidden="true">
-          {#if theme === 'light'}
-            <circle cx="8" cy="8" r="2.75" />
-            <path
-              d="M8 1.5V3m0 10v1.5M1.5 8H3m10 0h1.5M3.4 3.4l1.06 1.06m7.08 7.08 1.06 1.06M3.4 12.6l1.06-1.06m7.08-7.08L12.6 3.4"
-            />
-          {:else if theme === 'dark'}
-            <path d="M13.25 9.75A5.5 5.5 0 1 1 6.25 2.75a4.5 4.5 0 0 0 7 7Z" />
-          {:else}
-            <rect x="1.75" y="2.75" width="12.5" height="8.5" rx="1.5" />
-            <path d="M5.5 13.75h5M8 11.25v2.5" />
-          {/if}
+          <circle cx="8" cy="8" r="2.25" />
+          <path
+            d="M6.9 1.75h2.2l.35 1.8 1.25.72 1.73-.6 1.1 1.9-1.38 1.2v1.45l1.38 1.2-1.1 1.9-1.73-.6-1.25.72-.35 1.8H6.9l-.35-1.8-1.25-.72-1.73.6-1.1-1.9 1.38-1.2V7.27l-1.38-1.2 1.1-1.9 1.73.6 1.25-.72Z"
+          />
         </svg>
       </button>
       {#if repo}
-        <button class="ghost" onclick={() => repo && load(repo.path)} disabled={loading} title="Recargar">
+        <button
+          class="ghost"
+          onclick={() => repo && load(repo.path)}
+          disabled={loading}
+          title={m().app.reload}
+          aria-label={m().app.reload}
+        >
           <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M13.5 8a5.5 5.5 0 1 1-1.6-3.9M13.5 2.5v3h-3" /></svg>
         </button>
       {/if}
       <div class="open">
-        <button class="primary" onclick={pick} disabled={loading}>Abrir repositorio…</button>
+        <button class="primary" onclick={pick} disabled={loading}>{m().app.open}</button>
         <button
           bind:this={recentButton}
           class="primary more"
-          aria-label="Repositorios recientes"
-          title={recentItems.length ? 'Repositorios recientes' : 'Sin otros repositorios recientes'}
+          aria-label={m().app.recent}
+          title={recentItems.length ? m().app.recent : m().app.noRecent}
           aria-haspopup="menu"
           aria-expanded={recentAt !== null}
           disabled={loading || recentItems.length === 0}
@@ -581,8 +593,8 @@
 
   {#if error}
     <div class="error" role="alert">
-      <span>{error}</span>
-      <button class="ghost" onclick={() => (error = null)} aria-label="Cerrar">✕</button>
+      <span>{errorText(error)}</span>
+      <button class="ghost" onclick={() => (error = null)} aria-label={m().app.close}>✕</button>
     </div>
   {/if}
   {#if notice}
@@ -603,12 +615,12 @@
             class="splitter"
             role="separator"
             aria-orientation="vertical"
-            aria-label="Ancho del menú de ramas"
+            aria-label={m().app.sidebarWidth}
             aria-valuemin={SIDEBAR.min}
             aria-valuemax={maxWidth(innerWidth)}
             aria-valuenow={width}
             tabindex="0"
-            title="Arrastra para cambiar el ancho, o hasta el borde para ocultarlo. Doble clic: ancho por defecto"
+            title={m().app.splitter}
             onpointerdown={onSplitterDown}
             onpointermove={onSplitterMove}
             onpointerup={onSplitterUp}
@@ -620,14 +632,19 @@
       {/if}
       <div class="center">
         {#if repo.totalRows === 0}
-          <div class="empty"><p>Este repositorio todavía no tiene commits.</p></div>
+          <div class="empty"><p>{m().app.noCommits}</p></div>
         {:else}
           {#key store}
             <GraphView bind:this={graph} bind:selected {repo} {store} find={found?.needle ?? ''} />
           {/key}
         {/if}
         {#if opened}
-          <DiffView file={opened.file} diff={fileDiff} error={diffError} onclose={closeDiff} />
+          <DiffView
+            file={opened.file}
+            diff={fileDiff}
+            error={diffError === null ? null : errorText(diffError)}
+            onclose={closeDiff}
+          />
         {/if}
       </div>
       {#if selectedRow}
@@ -635,7 +652,7 @@
           bind:this={panel}
           row={selectedRow}
           {detail}
-          error={detailError}
+          error={detailError === null ? null : errorText(detailError)}
           openPath={opened?.file.path ?? null}
           onjump={(row) => graph?.jumpTo(row)}
           onopen={openDiff}
@@ -648,11 +665,11 @@
   {:else}
     <div class="empty">
       {#if loading}
-        <p class="dim">Cargando repositorio…</p>
+        <p class="dim">{m().app.loading}</p>
       {:else}
-        <h1>Visualiza las ramas de un repositorio</h1>
-        <p class="dim">Abre una carpeta con un repositorio git para ver su historial.</p>
-        <button class="primary" onclick={pick}>Abrir repositorio…</button>
+        <h1>{m().app.welcome}</h1>
+        <p class="dim">{m().app.welcomeText}</p>
+        <button class="primary" onclick={pick}>{m().app.open}</button>
       {/if}
     </div>
   {/if}
@@ -663,21 +680,21 @@
     items={recentItems}
     x={recentAt.x}
     y={recentAt.y}
-    label="Repositorios recientes"
+    label={m().app.recent}
     trigger={recentButton}
     onselect={(action) => action.kind === 'open-repo' && openRecent(action.path)}
     onclose={closeRecent}
   />
 {/if}
-{#if themeAt}
+{#if settingsAt}
   <ContextMenu
-    items={themeMenu(theme)}
-    x={themeAt.x}
-    y={themeAt.y}
-    label="Tema"
-    trigger={themeButton}
-    onselect={(action) => action.kind === 'theme' && chooseTheme(action.theme)}
-    onclose={closeTheme}
+    items={settingsMenu(theme, locale.choice)}
+    x={settingsAt.x}
+    y={settingsAt.y}
+    label={m().settings.label}
+    trigger={settingsButton}
+    onselect={chooseSetting}
+    onclose={closeSettings}
   />
 {/if}
 

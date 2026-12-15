@@ -2,6 +2,7 @@
   import { SvelteSet } from 'svelte/reactivity';
   import type { Branches, LocalBranch, Place, RemoteBranch, SwitchKind, TagInfo } from './api';
   import ContextMenu from './ContextMenu.svelte';
+  import { m } from './i18n.svelte';
   import {
     localMenu,
     primaryLocal,
@@ -129,19 +130,17 @@
   function localTitle(b: LocalBranch): string {
     const lines = [b.name];
     if (b.upstream)
-      lines.push(b.upstream.gone ? `Sigue a ${b.upstream.name}, que ya no existe` : `Sigue a ${b.upstream.name}`);
-    if (b.current) lines.push('Rama actual');
-    else if (b.worktree) lines.push(`Abierta en otro worktree: ${b.worktree}`, 'Doble clic para abrir ese worktree');
-    else lines.push('Doble clic (o Ctrl+Enter) para cambiar a esta rama');
+      lines.push(b.upstream.gone ? m().sidebar.tracksGone(b.upstream.name) : m().sidebar.tracks(b.upstream.name));
+    if (b.current) lines.push(m().sidebar.current);
+    else if (b.worktree) lines.push(m().sidebar.inOtherWorktree(b.worktree), m().sidebar.openThatWorktree);
+    else lines.push(m().sidebar.switchHint);
     return lines.join('\n');
   }
 
   function tagTitle(t: TagInfo): string {
-    const lines = [t.name, t.annotated ? 'Anotado' : 'Ligero'];
+    const lines = [t.name, t.annotated ? m().sidebar.annotated : m().sidebar.lightweight];
     if (t.message) lines.push(t.message);
-    lines.push(
-      t.current ? 'HEAD está en este tag' : 'Doble clic (o Ctrl+Enter) para cambiar a este tag (HEAD desacoplado)',
-    );
+    lines.push(t.current ? m().sidebar.headOnTag : m().sidebar.tagHint);
     return lines.join('\n');
   }
 </script>
@@ -203,7 +202,7 @@
     <span class="name">{label}</span>
     <span class="meta">
       {#if b.upstream?.gone}
-        <span class="warn">remota borrada</span>
+        <span class="warn">{m().sidebar.remoteGone}</span>
       {:else}
         {aheadBehind(b)}
       {/if}
@@ -221,9 +220,7 @@
     class:busy={busy === b.name}
     class:menu-open={menu?.key === `remote:${b.name}`}
     style:--c={b.place ? laneColor(b.place.color) : 'transparent'}
-    title={b.hasLocal
-      ? `${b.name}\nDoble clic para cambiar a la rama local ${b.short}`
-      : `${b.name}\nDoble clic para crear la rama local ${b.short} y cambiar a ella`}
+    title={`${b.name}\n${b.hasLocal ? m().sidebar.switchToLocalHint(b.short) : m().sidebar.createLocalHint(b.short)}`}
     onclick={() => jump(b.place)}
     ondblclick={() => onswitch('remote', b.name)}
     onkeydown={(e) => onKey(e, () => onswitch('remote', b.name))}
@@ -236,9 +233,9 @@
   </button>
 {/snippet}
 
-<aside class="sidebar" aria-label="Ramas">
+<aside class="sidebar" aria-label={m().sidebar.label}>
   <div class="filter">
-    <input type="search" placeholder="Filtrar ramas" bind:value={query} aria-label="Filtrar ramas y tags" />
+    <input type="search" placeholder={m().sidebar.filter} bind:value={query} aria-label={m().sidebar.filterLabel} />
   </div>
 
   <div class="scroll">
@@ -246,17 +243,17 @@
       <div
         class="item current static"
         title={headTag
-          ? `HEAD apunta al commit del tag ${headTag} (${branches.detached.slice(0, 7)}), no a una rama`
-          : 'HEAD apunta a un commit, no a una rama'}
+          ? m().sidebar.detachedOnTag(headTag, branches.detached.slice(0, 7))
+          : m().sidebar.detachedOnCommit}
       >
         {@render icon('detached')}
         <span class="name">
-          {headTag ? `HEAD desacoplado en ${headTag}` : `HEAD desacoplado (${branches.detached.slice(0, 7)})`}
+          {headTag ? m().sidebar.detachedAtTag(headTag) : m().sidebar.detachedAt(branches.detached.slice(0, 7))}
         </span>
       </div>
     {/if}
 
-    {@render section('local', 'Local', 'laptop', view.local.length, flow)}
+    {@render section('local', m().sidebar.local, 'laptop', view.local.length, flow)}
     {#if isOpen('local')}
       {#each localItems as item (item.type === 'branch' ? item.branch.name : `folder:${item.name}`)}
         {#if item.type === 'branch'}
@@ -275,10 +272,10 @@
           {/if}
         {/if}
       {/each}
-      {#if view.local.length === 0}<p class="empty">Sin ramas locales</p>{/if}
+      {#if view.local.length === 0}<p class="empty">{m().sidebar.noLocal}</p>{/if}
     {/if}
 
-    {@render section('remote', 'Remotas', 'cloud', remoteCount)}
+    {@render section('remote', m().sidebar.remote, 'cloud', remoteCount)}
     {#if isOpen('remote')}
       {#if flat}
         {#each view.remotes[0]?.branches ?? [] as b (b.name)}
@@ -299,11 +296,11 @@
           {/if}
         {/each}
       {/if}
-      {#if remoteCount === 0}<p class="empty">Sin ramas remotas</p>{/if}
+      {#if remoteCount === 0}<p class="empty">{m().sidebar.noRemote}</p>{/if}
     {/if}
 
     {#if branches.worktrees.length > 1}
-      {@render section('worktrees', 'Worktrees', 'worktree', view.worktrees.length)}
+      {@render section('worktrees', m().sidebar.worktrees, 'worktree', view.worktrees.length)}
       {#if isOpen('worktrees')}
         {#each view.worktrees as w (w.path)}
           <button
@@ -311,7 +308,7 @@
             class:current={w.current}
             class:menu-open={menu?.key === `worktree:${w.path}`}
             style:--c={w.place ? laneColor(w.place.color) : 'transparent'}
-            title={`${w.path}${w.current ? '\nAbierto ahora' : '\nDoble clic para abrir este worktree'}`}
+            title={`${w.path}\n${w.current ? m().sidebar.worktreeOpen : m().sidebar.worktreeHint}`}
             onclick={() => jump(w.place)}
             ondblclick={() => !w.current && onopenworktree(w.path)}
             onkeydown={(e) => onKey(e, () => !w.current && onopenworktree(w.path))}
@@ -319,13 +316,13 @@
           >
             {@render icon(w.current ? 'check' : 'worktree')}
             <span class="name">{w.main ? `${w.name} (principal)` : w.name}</span>
-            <span class="meta mono">{w.branch ?? 'desacoplado'}</span>
+            <span class="meta mono">{w.branch ?? m().sidebar.worktreeDetached}</span>
           </button>
         {/each}
       {/if}
     {/if}
 
-    {@render section('tags', 'Tags', 'tag', view.tags.length)}
+    {@render section('tags', m().sidebar.tags, 'tag', view.tags.length)}
     {#if isOpen('tags')}
       {#each view.tags as t (t.name)}
         <button
@@ -342,10 +339,10 @@
         >
           {@render icon(t.current ? 'check' : 'tag')}
           <span class="name">{t.name}</span>
-          <span class="meta">{t.annotated ? 'anotado' : 'ligero'}</span>
+          <span class="meta">{t.annotated ? m().sidebar.annotatedShort : m().sidebar.lightweightShort}</span>
         </button>
       {/each}
-      {#if view.tags.length === 0}<p class="empty">Sin tags</p>{/if}
+      {#if view.tags.length === 0}<p class="empty">{m().sidebar.noTags}</p>{/if}
     {/if}
   </div>
 </aside>

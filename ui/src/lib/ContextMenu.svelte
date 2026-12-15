@@ -32,6 +32,16 @@
   let innerHeight = $state(window.innerHeight);
   const place = $derived(placeMenu(x, y, width, height, innerWidth, innerHeight));
 
+  /** The entries split where a group starts, each with its index for the keyboard. */
+  const sections = $derived.by(() => {
+    const out: { name?: string; entries: { item: MenuItem; i: number }[] }[] = [];
+    items.forEach((item, i) => {
+      if (item.group !== undefined || out.length === 0) out.push({ name: item.group, entries: [] });
+      out[out.length - 1].entries.push({ item, i });
+    });
+    return out;
+  });
+
   onMount(async () => {
     await tick();
     focusAt(nextEnabled(items, -1, 1));
@@ -91,23 +101,35 @@
   onkeydown={onKey}
   oncontextmenu={(e) => e.preventDefault()}
 >
-  {#each items as item, i (i)}
-    {#if item.separator}<div class="separator" role="separator"></div>{/if}
-    <button
-      bind:this={buttons[i]}
-      role={item.checked === undefined ? 'menuitem' : 'menuitemradio'}
-      aria-checked={item.checked}
-      disabled={item.disabled}
-      onclick={() => onselect(item.action)}
-      onpointerenter={() => !item.disabled && buttons[i]?.focus()}
-      title={item.detail}
-    >
-      {#if item.checked !== undefined}<span class="check" aria-hidden="true">{item.checked ? '✓' : ''}</span>{/if}
-      {item.label}
-      {#if item.detail}<span class="detail">{item.detail}</span>{/if}
-    </button>
+  {#each sections as section, s (s)}
+    {#if section.name}
+      {#if s > 0}<div class="separator" role="separator"></div>{/if}
+      <div role="group" aria-label={section.name}>
+        <div class="group" aria-hidden="true">{section.name}</div>
+        {#each section.entries as { item, i } (i)}{@render entry(item, i)}{/each}
+      </div>
+    {:else}
+      {#each section.entries as { item, i } (i)}{@render entry(item, i)}{/each}
+    {/if}
   {/each}
 </div>
+
+{#snippet entry(item: MenuItem, i: number)}
+  {#if item.separator}<div class="separator" role="separator"></div>{/if}
+  <button
+    bind:this={buttons[i]}
+    role={item.checked === undefined ? 'menuitem' : 'menuitemradio'}
+    aria-checked={item.checked}
+    disabled={item.disabled}
+    onclick={() => onselect(item.action)}
+    onpointerenter={() => !item.disabled && buttons[i]?.focus()}
+    title={item.detail}
+  >
+    {#if item.checked !== undefined}<span class="check" aria-hidden="true">{item.checked ? '✓' : ''}</span>{/if}
+    {item.label}
+    {#if item.detail}<span class="detail">{item.detail}</span>{/if}
+  </button>
+{/snippet}
 
 <style>
   .menu {
@@ -158,6 +180,13 @@
     margin-left: 8px;
     color: var(--text-dim);
     font-size: 12px;
+  }
+  .group {
+    padding: 6px 10px 2px;
+    color: var(--text-dim);
+    font-size: 11px;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
   }
   .separator {
     height: 1px;

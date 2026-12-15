@@ -12,14 +12,14 @@ Delfos sigue siempre el tema claro u oscuro de Windows. Quien tiene Windows en c
 
 - **CA-1.** Mientras no se elija otro, Delfos debe seguir el tema del sistema, como hasta ahora, también si Windows
   cambia de tema con la app abierta.
-- **CA-2.** En la barra de arriba, también sin repositorio abierto, debe haber un botón de tema que abre un menú con
-  «Como el sistema», «Claro» y «Oscuro», con el elegido marcado. El icono del botón dice cuál está elegido: una
-  pantalla, un sol o una luna.
+- **CA-2.** En la barra de arriba, también sin repositorio abierto, debe haber un botón que abre un menú con «Como el
+  sistema», «Claro» y «Oscuro», con el elegido marcado. Desde la [spec 0015](0015-idiomas.md) es el botón de ajustes
+  (⚙), que agrupa el tema y el idioma; antes era un botón de tema cuyo icono decía cuál estaba elegido.
 - **CA-3.** Elegir «Claro» u «Oscuro» debe cambiar al momento toda la ventana a ese tema, sea cual sea el del sistema:
   la barra de título, la lista y el grafo, los paneles, el diff y los menús. Elegir «Como el sistema» vuelve a
   seguirlo.
 - **CA-4.** La elección debe recordarse al cerrar Delfos y aplicarse desde el arranque. Vale para todas las ventanas
-  abiertas: su contenido cambia a la vez, y su barra de título y el icono del botón al recibir el foco.
+  abiertas: su contenido cambia a la vez, y su barra de título al recibir el foco.
 - **CA-5.** Si lo guardado no es un tema conocido, Delfos debe seguir el del sistema.
 - **CA-6.** El menú debe usarse con el teclado como el de repositorios recientes: el botón se alcanza con Tab y lo
   abre con Intro, Espacio o la flecha abajo; las flechas se mueven por las entradas, Intro elige y Escape lo cierra y
@@ -49,9 +49,10 @@ Delfos sigue siempre el tema claro u oscuro de Windows. Quien tiene Windows en c
 
 ## Diseño
 
-`theme.ts` tiene las funciones puras: leer lo guardado y las entradas del menú con la elegida marcada. `App.svelte`
-pinta el botón con su menú, guarda la elección y la aplica a la ventana. `GraphView.svelte` se repinta cuando cambia
-`prefers-color-scheme`. No hay comandos nuevos ni cambios en el núcleo.
+`theme.ts` (hoy `settings.ts`, [spec 0015](0015-idiomas.md)) tiene las funciones puras: leer lo guardado y las
+entradas del menú con la elegida marcada. `App.svelte` pinta el botón con su menú, guarda la elección y la aplica a la
+ventana. `GraphView.svelte` se repinta cuando cambia `prefers-color-scheme`. No hay comandos nuevos ni cambios en el
+núcleo.
 
 ## Entregado en
 
@@ -64,8 +65,8 @@ pinta el botón con su menú, guarda la elección y la aplica a la ventana. `Gra
 | Criterio | Cómo se comprueba |
 |---|---|
 | CA-1 | A mano: sin elegir nada, cambiar el tema de Windows con la app abierta |
-| CA-2 | Vitest, `theme.test.ts`: *marks the chosen theme in the menu*. A mano: el icono con cada elección y sin repositorio |
+| CA-2 | Vitest, `settings.test.ts`: *lists the theme and the language in the settings menu, marking the chosen ones*. A mano: sin repositorio |
 | CA-3 | A mano: con Windows en claro, elegir «Oscuro», y al revés; revisar la barra de título, el grafo, el detalle, el diff y los menús |
 | CA-4 | A mano: reiniciar la app con «Oscuro» elegido y Windows en claro; con dos ventanas, cambiarlo en una y pasar a la otra |
-| CA-5 | Vitest, `theme.test.ts`: *reads the stored theme and falls back to the system one* |
+| CA-5 | Vitest, `settings.test.ts`: *reads the stored theme and falls back to the system one* |
 | CA-6 | A mano |

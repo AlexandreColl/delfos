@@ -102,9 +102,10 @@ pnpm tauri build                          # instalador NSIS en target/release/bu
 | `pnpm format` | Aplica Prettier y los arreglos de ESLint |
 
 La app recuerda los 10 últimos repositorios abiertos: vuelve a abrir el último al arrancar, y el botón ▾ junto a
-«Abrir repositorio…» lleva a los demás. El título de la ventana dice el repositorio abierto. El tema sigue al de
-Windows, o se elige claro u oscuro con el botón de la barra. Cambiar de rama necesita `git` instalado; para ver el
-grafo no hace falta.
+«Abrir repositorio…» lleva a los demás. El título de la ventana dice el repositorio abierto. La interfaz está en
+catalán, castellano e inglés: usa el idioma de Windows (o el inglés, si es otro) y su tema claro u oscuro, y los dos se
+cambian en el menú de ajustes (⚙) de la barra. Cambiar de rama necesita `git` instalado; para ver el grafo no hace
+falta.
 
 ## Menú lateral de ramas
 

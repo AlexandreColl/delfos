@@ -1,11 +1,11 @@
 <script lang="ts">
   import type { ChangeKind } from './api';
-  import { CHANGE } from './detail';
+  import { CHANGE_LETTER, changeLabel } from './detail';
 
   let { kind }: { kind: ChangeKind } = $props();
 </script>
 
-<span class="letter {kind}" title={CHANGE[kind].label}>{CHANGE[kind].letter}</span>
+<span class="letter {kind}" title={changeLabel(kind)}>{CHANGE_LETTER[kind]}</span>
 
 <style>
   .letter {

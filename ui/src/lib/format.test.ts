@@ -1,5 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { formatCount } from './detail';
 import { copiedNotice, initials, relativeTime } from './format';
+import { locale } from './i18n.svelte';
 
 describe('initials', () => {
   it('takes the first letters of the first and last words', () => {
@@ -33,6 +35,19 @@ describe('relativeTime', () => {
   });
   it('uses natural words for one unit', () => {
     expect(relativeTime(ago(24 * 3600))).toBe('ayer');
+  });
+  it('writes relative dates and numbers in the chosen language', () => {
+    locale.lang = 'ca';
+    expect(relativeTime(ago(3 * 24 * 3600))).toBe('fa 3 dies');
+    expect(relativeTime(ago(30))).toBe('ara');
+    expect(formatCount(12345)).toBe('12.345');
+    locale.lang = 'en';
+    expect(relativeTime(ago(3 * 24 * 3600))).toBe('3 days ago');
+    expect(relativeTime(ago(24 * 3600))).toBe('yesterday');
+    expect(formatCount(12345)).toBe('12,345');
+    locale.lang = 'es';
+    expect(relativeTime(ago(3 * 24 * 3600))).toBe('hace 3 días');
+    expect(formatCount(12345)).toBe('12.345');
   });
 });
 

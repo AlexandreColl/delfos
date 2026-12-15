@@ -1,6 +1,6 @@
 # 0015 · Idiomas de la interfaz
 
-- **Estado:** Aprobada
+- **Estado:** Implementada (*Unreleased*)
 - **Fecha:** 2026-12-15
 - **ADR:** [0015](../adr/0015-errores-como-datos.md)
 
@@ -64,11 +64,11 @@ un idioma que no ha elegido, y los errores del núcleo también llegan escritos 
 - **Núcleo y comandos.** Los errores (`Error`, `SwitchError` y los de los comandos) se serializan como
   `{ code, detail }`. `api.ts` los tipa y `errorText()` los escribe en el idioma actual.
 
-## Tareas
+## Entregado en
 
-- [ ] Esta spec y la ADR 0015, revisadas en su PR.
-- [ ] Los errores del núcleo como datos, el diccionario de cada idioma, el menú de ajustes y las fechas y números por
-  idioma.
+- [AlexandreColl/delfos#28](https://github.com/AlexandreColl/delfos/pull/28): esta spec y la ADR 0015.
+- [AlexandreColl/delfos#29](https://github.com/AlexandreColl/delfos/pull/29): los errores del núcleo como datos, el
+  diccionario de cada idioma, el menú de ajustes y las fechas y números por idioma.
 
 ## Verificación
 

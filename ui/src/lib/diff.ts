@@ -1,4 +1,6 @@
 import type { DiffContent, Hunk, LineKind } from './api';
+import { fmt, m } from './i18n.svelte';
+import type { Messages } from './messages/es';
 
 /** A row of the diff view: the header of a block of changes, or one of its lines. */
 export type DiffRow =
@@ -38,8 +40,6 @@ export function lineDigits(hunks: Hunk[]): number {
   return String(Math.max(last.oldStart + last.oldLines, last.newStart + last.newLines, 2) - 1).length;
 }
 
-const decimal = new Intl.NumberFormat('es-ES', { maximumFractionDigits: 1 });
-
 /** `512 B`, `12,3 KB`, `4 MB`. */
 export function formatSize(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`;
@@ -50,21 +50,21 @@ export function formatSize(bytes: number): string {
     value /= 1024;
     unit++;
   }
-  return `${decimal.format(value)} ${units[unit]}`;
+  return `${fmt().decimal.format(value)} ${units[unit]}`;
 }
 
-const MODES: Record<string, string> = {
-  '100644': 'fichero',
-  '100755': 'ejecutable',
-  '120000': 'enlace simbólico',
-  '160000': 'submódulo',
+const MODES: Record<string, keyof Messages['diff']['modes']> = {
+  '100644': 'file',
+  '100755': 'executable',
+  '120000': 'symlink',
+  '160000': 'submodule',
 };
 
 /** `Modo: 100644 (fichero) → 100755 (ejecutable)` when the mode changed; `null` otherwise. */
 export function modeChange(oldMode: string | null, newMode: string | null): string | null {
   if (!oldMode || !newMode || oldMode === newMode) return null;
-  const name = (mode: string) => (MODES[mode] ? `${mode} (${MODES[mode]})` : mode);
-  return `Modo: ${name(oldMode)} → ${name(newMode)}`;
+  const name = (mode: string) => (MODES[mode] ? `${mode} (${m().diff.modes[MODES[mode]]})` : mode);
+  return m().diff.mode(`${name(oldMode)} → ${name(newMode)}`);
 }
 
 function sizes(oldSize: number | null, newSize: number | null): string {
@@ -75,19 +75,20 @@ function sizes(oldSize: number | null, newSize: number | null): string {
 /** What the view says instead of lines, or `null` when there are lines to show. */
 export function diffMessage(c: DiffContent): string | null {
   const short = (id: string) => id.slice(0, 7);
+  const t = m().diff;
   switch (c.type) {
     case 'text':
-      return c.hunks.length > 0 ? null : 'Solo cambian los finales de línea (CRLF o LF, o el salto de línea del final)';
+      return c.hunks.length > 0 ? null : t.lineEndings;
     case 'unchanged':
-      return 'El contenido no cambia, solo el modo';
+      return t.modeOnly;
     case 'binary':
-      return `Fichero binario, sin diff de texto: ${sizes(c.oldSize, c.newSize)}`;
+      return t.binary(sizes(c.oldSize, c.newSize));
     case 'tooLarge':
-      return `Demasiado grande para compararlo (más de 2 MB): ${sizes(c.oldSize, c.newSize)}`;
+      return t.tooLarge(sizes(c.oldSize, c.newSize));
     case 'submodule':
-      if (c.old && c.new) return `Submódulo: pasa de ${short(c.old)} a ${short(c.new)}`;
-      return c.new ? `Submódulo añadido en ${short(c.new)}` : `Submódulo quitado; estaba en ${short(c.old ?? '')}`;
+      if (c.old && c.new) return t.submodule(short(c.old), short(c.new));
+      return c.new ? t.submoduleAdded(short(c.new)) : t.submoduleRemoved(short(c.old ?? ''));
     case 'missing':
-      return 'El contenido no está en este clon parcial, y Delfos no lo descarga';
+      return t.missing;
   }
 }
