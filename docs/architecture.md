@@ -203,5 +203,6 @@ son lineales en el número de commits por el número de carriles activos, que en
 - No se actualiza sola cuando el repositorio cambia; hay un botón de recargar (Fase 5).
 - Los stashes y las notas no se muestran.
 - La única operación es cambiar de rama o a un tag: no hay fetch, ni crear o borrar ramas.
-- La fecha relativa y la interfaz están solo en castellano.
+- La interfaz está en catalán, castellano e inglés, pero lo que añaden git y gitoxide a un error sale en inglés
+  ([ADR 0015](adr/0015-errores-como-datos.md)).
 - Solo se publica el instalador de Windows.

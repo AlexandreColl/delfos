@@ -1,5 +1,4 @@
-const rtf = new Intl.RelativeTimeFormat('es', { numeric: 'auto' });
-const abs = new Intl.DateTimeFormat('es-ES', { dateStyle: 'medium', timeStyle: 'short' });
+import { fmt, m } from './i18n.svelte';
 
 const UNITS: [Intl.RelativeTimeFormatUnit, number][] = [
   ['year', 365 * 24 * 3600],
@@ -13,12 +12,12 @@ const UNITS: [Intl.RelativeTimeFormatUnit, number][] = [
 export function relativeTime(seconds: number): string {
   const diff = seconds - Date.now() / 1000;
   for (const [unit, size] of UNITS) {
-    if (Math.abs(diff) >= size) return rtf.format(Math.round(diff / size), unit);
+    if (Math.abs(diff) >= size) return fmt().relative.format(Math.round(diff / size), unit);
   }
-  return 'ahora';
+  return m().graph.now;
 }
 
-export const absoluteTime = (seconds: number) => abs.format(new Date(seconds * 1000));
+export const absoluteTime = (seconds: number) => fmt().date.format(new Date(seconds * 1000));
 
 export function initials(name: string): string {
   const parts = name.trim().split(/\s+/).filter(Boolean);
@@ -31,5 +30,5 @@ export function initials(name: string): string {
 export function copiedNotice(text: string, max = 80): string {
   const first = text.split(/\r?\n/)[0];
   const cut = first.length > max ? `${first.slice(0, max).trimEnd()}…` : first;
-  return `Copiado: ${cut}${cut === first && first !== text.trimEnd() ? '…' : ''}`;
+  return m().app.copied(`${cut}${cut === first && first !== text.trimEnd() ? '…' : ''}`);
 }

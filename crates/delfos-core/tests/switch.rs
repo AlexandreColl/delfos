@@ -209,10 +209,6 @@ fn never_leaves_the_commits_of_a_detached_head_behind() {
 
     let err = switch_branch(&r.path, SwitchTarget::Local("main")).unwrap_err();
     assert_eq!(err, SwitchError::WouldLeaveCommits(2));
-    assert!(
-        err.to_string()
-            .contains("2 commits que no están en ninguna rama ni tag")
-    );
     assert_eq!(
         switch_branch(&r.path, SwitchTarget::Tag("v1")),
         Err(SwitchError::WouldLeaveCommits(2))

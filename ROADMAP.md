@@ -105,7 +105,7 @@ el menú contextual y el cambio a un tag.
 | ⬜ | Instalador firmado (Authenticode) para evitar el aviso de SmartScreen |
 | ⬜ | Actualizaciones automáticas con el plugin `updater` de Tauri y las Releases de GitHub |
 | ⬜ | Builds de Linux (AppImage, deb) y macOS en la release |
-| ⬜ | Interfaz en catalán, castellano e inglés |
+| ✅ | Interfaz en catalán, castellano e inglés, por defecto la de Windows ([spec 0015](docs/specs/0015-idiomas.md)) |
 
 ## Extras opcionales
 

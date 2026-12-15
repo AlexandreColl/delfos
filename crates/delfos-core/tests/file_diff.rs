@@ -275,9 +275,12 @@ fn a_partial_clone_without_the_contents() {
 fn a_file_in_neither_side_is_an_error() {
     let r = repo();
     let id = commit_file(&r.path, "a.txt", "a\n", "add");
-    assert!(matches!(file_diff(&r.path, &id, "nope.txt", None), Err(Error::Diff(_))));
+    assert!(matches!(
+        file_diff(&r.path, &id, "nope.txt", None),
+        Err(Error::FileNotFound { .. })
+    ));
     assert!(matches!(
         file_diff(&r.path, "not-an-id", "a.txt", None),
-        Err(Error::Diff(_))
+        Err(Error::Diff { .. })
     ));
 }

@@ -96,10 +96,10 @@ fn unknown_or_invalid_ids_are_errors() {
     let history = load(&r.path).unwrap();
     assert!(matches!(
         commit_detail(&r.path, "not-an-id", &history),
-        Err(Error::Commit(_))
+        Err(Error::Commit { .. })
     ));
     assert!(matches!(
         commit_detail(&r.path, &"1".repeat(40), &history),
-        Err(Error::Commit(_))
+        Err(Error::Commit { .. })
     ));
 }

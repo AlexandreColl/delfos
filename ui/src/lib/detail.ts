@@ -1,6 +1,5 @@
 import type { ChangeKind, ChangedFile, Changes, Signature } from './api';
-
-const recorded = new Intl.DateTimeFormat('es-ES', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'UTC' });
+import { fmt, m } from './i18n.svelte';
 
 /** `+02:00`, `-05:30`: the time zone offset as git records it, in seconds. */
 export function formatOffset(offset: number): string {
@@ -15,7 +14,7 @@ export function formatOffset(offset: number): string {
  * made at 10:00 in Madrid reads 10:00 everywhere.
  */
 export function recordedTime(s: Pick<Signature, 'time' | 'offset'>): string {
-  return `${recorded.format(new Date((s.time + s.offset) * 1000))} (${formatOffset(s.offset)})`;
+  return `${fmt().recorded.format(new Date((s.time + s.offset) * 1000))} (${formatOffset(s.offset)})`;
 }
 
 /**
@@ -58,19 +57,20 @@ export function reflow(body: string): string {
   return out;
 }
 
-/** The letter `git status --short` shows for each kind of change, and its name. */
-export const CHANGE: Record<ChangeKind, { letter: string; label: string }> = {
-  added: { letter: 'A', label: 'Añadido' },
-  modified: { letter: 'M', label: 'Modificado' },
-  deleted: { letter: 'D', label: 'Borrado' },
-  renamed: { letter: 'R', label: 'Renombrado' },
-  copied: { letter: 'C', label: 'Copiado' },
+/** The letter `git status --short` shows for each kind of change. */
+export const CHANGE_LETTER: Record<ChangeKind, string> = {
+  added: 'A',
+  modified: 'M',
+  deleted: 'D',
+  renamed: 'R',
+  copied: 'C',
 };
 
-const count = new Intl.NumberFormat('es-ES');
+/** The name of a kind of change: `Añadido`. */
+export const changeLabel = (kind: ChangeKind) => m().changes[kind];
 
-/** `12.345`: thousands separated as in the rest of the Spanish text. */
-export const formatCount = (n: number) => count.format(n);
+/** `12.345`: thousands separated as the language on screen does it. */
+export const formatCount = (n: number) => fmt().count.format(n);
 
 /** `ui/src/App.svelte` is `App.svelte` in `ui/src`; a file at the root has no folder. */
 export function splitPath(path: string): { name: string; dir: string } {
@@ -80,7 +80,7 @@ export function splitPath(path: string): { name: string; dir: string } {
 
 /** The tooltip of a changed file: `Renombrado: old.txt → docs/new.txt`. */
 export function changeTitle(f: ChangedFile): string {
-  const label = CHANGE[f.kind].label;
+  const label = changeLabel(f.kind);
   return f.from ? `${label}: ${f.from} → ${f.path}` : `${label}: ${f.path}`;
 }
 
@@ -88,5 +88,5 @@ export function changeTitle(f: ChangedFile): string {
 export function moreFiles(c: Changes): string {
   const more = c.total - c.files.length;
   if (more <= 0) return '';
-  return `Y ${formatCount(more)} ${more === 1 ? 'fichero' : 'ficheros'} más`;
+  return m().commit.moreFiles(more, formatCount(more));
 }

@@ -1,7 +1,7 @@
 use std::path::Path;
 use std::sync::{Arc, Mutex, PoisonError};
 
-use delfos_core::{Branches, CommitDetail, FileDiff, Head, History, Row, Search, SwitchTarget};
+use delfos_core::{Branches, CommitDetail, FileDiff, Head, History, Row, Search, SwitchError, SwitchTarget};
 use serde::{Deserialize, Serialize};
 use tauri::State;
 
@@ -33,6 +33,48 @@ impl AppState {
     }
 }
 
+/// What a command fails with. It crosses to the UI as `{ code, detail }`, and the UI writes it in the chosen language
+/// (ADR 0015).
+#[derive(Debug, Serialize)]
+#[serde(untagged)]
+enum CommandError {
+    Core(delfos_core::Error),
+    Switch(SwitchError),
+    App(AppError),
+}
+
+#[derive(Debug, Serialize)]
+#[serde(tag = "code", content = "detail", rename_all = "kebab-case")]
+enum AppError {
+    /// No repository is open yet.
+    NoRepository,
+    /// The work never finished, because its thread panicked or was cancelled.
+    Task(String),
+}
+
+impl From<delfos_core::Error> for CommandError {
+    fn from(e: delfos_core::Error) -> Self {
+        Self::Core(e)
+    }
+}
+
+impl From<SwitchError> for CommandError {
+    fn from(e: SwitchError) -> Self {
+        Self::Switch(e)
+    }
+}
+
+impl From<tauri::Error> for CommandError {
+    fn from(e: tauri::Error) -> Self {
+        Self::App(AppError::Task(e.to_string()))
+    }
+}
+
+/// The open repository, or the error to give back when there is none.
+fn opened(state: &AppState) -> Result<(String, Arc<History>), CommandError> {
+    state.get().ok_or(CommandError::App(AppError::NoRepository))
+}
+
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 struct RepoSummary {
@@ -46,12 +88,9 @@ struct RepoSummary {
 }
 
 #[tauri::command]
-async fn open_repo(path: String, state: State<'_, AppState>) -> Result<RepoSummary, String> {
+async fn open_repo(path: String, state: State<'_, AppState>) -> Result<RepoSummary, CommandError> {
     let load_path = path.clone();
-    let history = tauri::async_runtime::spawn_blocking(move || delfos_core::load(load_path))
-        .await
-        .map_err(|e| e.to_string())?
-        .map_err(|e| e.to_string())?;
+    let history = tauri::async_runtime::spawn_blocking(move || delfos_core::load(load_path)).await??;
 
     let name = Path::new(&path)
         .file_name()
@@ -91,12 +130,9 @@ fn get_branches(state: State<'_, AppState>) -> Branches {
 
 /// Full details of one commit of the open repository, for the detail panel.
 #[tauri::command]
-async fn get_commit(id: String, state: State<'_, AppState>) -> Result<CommitDetail, String> {
-    let (path, history) = state.get().ok_or("no hay ningún repositorio abierto")?;
-    tauri::async_runtime::spawn_blocking(move || delfos_core::commit_detail(&path, &id, &history))
-        .await
-        .map_err(|e| e.to_string())?
-        .map_err(|e| e.to_string())
+async fn get_commit(id: String, state: State<'_, AppState>) -> Result<CommitDetail, CommandError> {
+    let (path, history) = opened(&state)?;
+    Ok(tauri::async_runtime::spawn_blocking(move || delfos_core::commit_detail(&path, &id, &history)).await??)
 }
 
 /// The diff of one file of a commit against its first parent (ADR 0013). `from` is where a renamed file came from.
@@ -106,22 +142,25 @@ async fn get_diff(
     path: String,
     from: Option<String>,
     state: State<'_, AppState>,
-) -> Result<FileDiff, String> {
-    let (repo, _) = state.get().ok_or("no hay ningún repositorio abierto")?;
-    tauri::async_runtime::spawn_blocking(move || delfos_core::file_diff(&repo, &id, &path, from.as_deref()))
-        .await
-        .map_err(|e| e.to_string())?
-        .map_err(|e| e.to_string())
+) -> Result<FileDiff, CommandError> {
+    let (repo, _) = opened(&state)?;
+    Ok(
+        tauri::async_runtime::spawn_blocking(move || delfos_core::file_diff(&repo, &id, &path, from.as_deref()))
+            .await??,
+    )
 }
 
 /// Searches the open repository by message, author or SHA (ADR 0014): how many commits match, and the first one from
 /// row `start` on, downwards or upwards when `forward` is false.
 #[tauri::command]
-async fn search(query: String, start: usize, forward: bool, state: State<'_, AppState>) -> Result<Search, String> {
-    let (_, history) = state.get().ok_or("no hay ningún repositorio abierto")?;
-    tauri::async_runtime::spawn_blocking(move || history.search(&query, start, forward))
-        .await
-        .map_err(|e| e.to_string())
+async fn search(
+    query: String,
+    start: usize,
+    forward: bool,
+    state: State<'_, AppState>,
+) -> Result<Search, CommandError> {
+    let (_, history) = opened(&state)?;
+    Ok(tauri::async_runtime::spawn_blocking(move || history.search(&query, start, forward)).await?)
 }
 
 #[derive(Deserialize)]
@@ -143,9 +182,13 @@ struct SwitchResult {
 
 /// Switches the open repository to a branch or a tag. The UI reloads the repository afterwards.
 #[tauri::command]
-async fn switch_branch(kind: TargetKind, name: String, state: State<'_, AppState>) -> Result<SwitchResult, String> {
-    let (path, _) = state.get().ok_or("no hay ningún repositorio abierto")?;
-    tauri::async_runtime::spawn_blocking(move || {
+async fn switch_branch(
+    kind: TargetKind,
+    name: String,
+    state: State<'_, AppState>,
+) -> Result<SwitchResult, CommandError> {
+    let (path, _) = opened(&state)?;
+    let switched = tauri::async_runtime::spawn_blocking(move || {
         let target = match kind {
             TargetKind::Local => SwitchTarget::Local(&name),
             TargetKind::Remote => SwitchTarget::Remote(&name),
@@ -153,14 +196,12 @@ async fn switch_branch(kind: TargetKind, name: String, state: State<'_, AppState
         };
         delfos_core::switch_branch(&path, target)
     })
-    .await
-    .map_err(|e| e.to_string())?
-    .map(|s| SwitchResult {
-        name: s.name,
-        created: s.created,
-        detached: s.detached,
+    .await??;
+    Ok(SwitchResult {
+        name: switched.name,
+        created: switched.created,
+        detached: switched.detached,
     })
-    .map_err(|e| e.to_string())
 }
 
 /// Repository path passed on the command line (`delfos <ruta>`), if any.

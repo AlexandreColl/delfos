@@ -1,4 +1,5 @@
 import type { Search } from './api';
+import { m } from './i18n.svelte';
 import { formatCount } from './detail';
 
 /**
@@ -52,8 +53,9 @@ export function stepStart(selected: number | null, rows: number, forward: boolea
 
 /** `3 de 120` on a result; `120 resultados` once the selection moves elsewhere; `Sin resultados`. */
 export function counter(search: Search, selected: number | null): string {
-  if (search.total === 0) return 'Sin resultados';
+  const t = m().search;
+  if (search.total === 0) return t.none;
   if (search.hit && search.hit.row === selected)
-    return `${formatCount(search.hit.index + 1)} de ${formatCount(search.total)}`;
-  return `${formatCount(search.total)} ${search.total === 1 ? 'resultado' : 'resultados'}`;
+    return t.at(formatCount(search.hit.index + 1), formatCount(search.total));
+  return t.results(search.total, formatCount(search.total));
 }

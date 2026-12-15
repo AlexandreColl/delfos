@@ -101,9 +101,10 @@ pnpm tauri build                          # NSIS installer in target/release/bun
 | `pnpm format` | Applies Prettier and ESLint fixes |
 
 The app remembers the last 10 repositories opened: it reopens the latest on start, and the ▾ button next to
-**Abrir repositorio…** (open repository) goes back to the others. The window title names the open repository. The
-theme follows Windows, or the toolbar button picks light or dark. Switching branches needs `git` installed; viewing
-the graph does not.
+**Open repository…** goes back to the others. The window title names the open repository. The interface is in
+Catalan, Spanish and English: it uses the Windows language (or English, for any other) and its light or dark theme,
+and the settings menu (⚙) in the toolbar changes both. Switching branches needs `git` installed; viewing the graph
+does not.
 
 ## Branch sidebar
 
@@ -179,7 +180,7 @@ The core goes through the whole history on each search, and only two numbers rea
 
 Selecting a commit (with a click, the arrows or from the branch menu) opens a panel on the right with:
 
-- the whole message, title and body. A long body shows its first 3 lines and **Mostrar más** (show more);
+- the whole message, title and body. A long body shows its first 3 lines and **Show more**;
 - the branches and tags pointing at it;
 - the author and their date, in the time zone the commit was made in (as `git log` shows it), and the committer when
   it is someone else or another moment (a rebase, a cherry-pick);
