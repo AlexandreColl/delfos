@@ -4,6 +4,7 @@ use crate::branches::{Branches, Place};
 use crate::graph;
 use crate::model::{CommitInfo, Head, RefLabel, Row};
 use crate::order::date_order;
+use crate::watch::RefsState;
 
 /// The laid-out history of a repository.
 #[derive(Debug, Clone)]
@@ -13,6 +14,9 @@ pub struct History {
     pub head: Option<Head>,
     /// Branch sidebar; empty unless the history was read with [`crate::load`].
     pub branches: Branches,
+    /// What the references were when the history was read with [`crate::load`]: a different [`crate::refs_state`]
+    /// means it has to be read again.
+    pub refs: RefsState,
 }
 
 impl History {
@@ -104,6 +108,7 @@ impl History {
             max_lanes: layout.max_lanes,
             head,
             branches: Branches::default(),
+            refs: RefsState::default(),
         }
     }
 }

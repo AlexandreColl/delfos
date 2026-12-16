@@ -33,7 +33,9 @@ entero a la interfaz.
 - **CA-8.** Con 50.000 commits, cada búsqueda debe tardar del orden de 10 ms en el núcleo, y a la interfaz solo deben
   llegarle cuántos commits coinciden y a cuál saltar.
 - **CA-9.** Si se escribe deprisa, solo debe contar la respuesta a la última búsqueda.
-- **CA-10.** Abrir o recargar un repositorio debe borrar la búsqueda.
+- **CA-10.** Abrir o recargar un repositorio debe borrar la búsqueda. Desde la
+  [spec 0016](0016-recarga-automatica.md), recargar la conserva y pone al día su contador; abrir otro repositorio la
+  sigue borrando.
 
 ## Fuera de alcance
 

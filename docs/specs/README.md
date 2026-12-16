@@ -61,4 +61,4 @@ lo tiene.
 | [0013](0013-repositorios-recientes.md) | Título de la ventana y repositorios recientes | Implementada (*Unreleased*) | — |
 | [0014](0014-tema-manual.md) | Tema manual | Implementada (*Unreleased*) | — |
 | [0015](0015-idiomas.md) | Idiomas de la interfaz: catalán, castellano e inglés | Implementada (*Unreleased*) | [0015](../adr/0015-errores-como-datos.md) |
-| [0016](0016-recarga-automatica.md) | Recarga automática | Aprobada | [0016](../adr/0016-vigilar-las-referencias.md) |
+| [0016](0016-recarga-automatica.md) | Recarga automática | Implementada (*Unreleased*) | [0016](../adr/0016-vigilar-las-referencias.md) |

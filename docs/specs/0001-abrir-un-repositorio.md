@@ -34,8 +34,9 @@ tiene que abrirse en lo que tarda `git log` y recorrerse sin tirones.
   debe depender del tamaño del repositorio: la UI pide las filas por bloques de 256 y solo pinta las visibles.
 - **CA-9.** Un clic debe seleccionar una fila. Con el foco en la lista, ↑ y ↓, RePág y AvPág, Inicio y Fin deben
   mover la selección, y Escape quitarla.
-- **CA-10.** «Recargar» debe volver a leer el repositorio. Al arrancar, Delfos debe abrir el repositorio que se le
-  pasa en la línea de comandos o, si no hay, el último que se abrió.
+- **CA-10.** «Recargar» debe volver a leer el repositorio; desde la [spec 0016](0016-recarga-automatica.md) también lo
+  hace solo cuando cambia, y conserva lo que se ve. Al arrancar, Delfos debe abrir el repositorio que se le pasa en la
+  línea de comandos o, si no hay, el último que se abrió.
 - **CA-11.** Delfos debe seguir el tema claro u oscuro del sistema, salvo que se elija otro
   ([0014](0014-tema-manual.md)).
 
@@ -43,7 +44,8 @@ tiene que abrirse en lo que tarda `git log` y recorrerse sin tirones.
 
 - Escribir en el repositorio. Solo se escribe al cambiar de rama o a un tag ([0004](0004-cambiar-de-rama.md),
   [0007](0007-cambiar-a-un-tag.md)).
-- Enterarse solo de los cambios que hace otro programa en el repositorio: hay que pulsar «Recargar».
+- Enterarse solo de los cambios que hace otro programa en el repositorio: hay que pulsar «Recargar». Lo añadió la
+  [spec 0016](0016-recarga-automatica.md).
 - Tener varios repositorios abiertos a la vez.
 - El cuerpo del mensaje en la lista; está en el panel de detalle ([0008](0008-detalle-del-commit.md)).
 
