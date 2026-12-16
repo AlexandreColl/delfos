@@ -127,6 +127,17 @@
     else if (top + ROW_H > scroller.scrollTop + visibleH) scroller.scrollTop = top + ROW_H - visibleH;
   }
 
+  /** The row at the top of the view and how far the list is scrolled, to keep it in place across a reload. */
+  export function topRow(): { row: number; scrollTop: number } {
+    return { row: Math.floor(scroller.scrollTop / ROW_H), scrollTop: scroller.scrollTop };
+  }
+
+  /** Scrolls the list to `top` at once, without waiting for the scroll event to draw the rows there. */
+  export function scrollTo(top: number) {
+    scroller.scrollTop = top;
+    scrollTop = scroller.scrollTop;
+  }
+
   /** Selects a row and scrolls so it sits in the middle of the view (used by the sidebar). */
   export function jumpTo(index: number) {
     selected = Math.max(0, Math.min(repo.totalRows - 1, index));

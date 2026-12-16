@@ -19,6 +19,17 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y
   Dates, numbers and error messages follow it; what git or gitoxide add to an error is shown as they write it. The
   core sends its errors as a code and its data, and the UI writes them
   ([ADR 0015](docs/adr/0015-errores-como-datos.md)).
+- Automatic reload: Delfos notices by itself, within a second, a commit, a branch switch, a fetch or a rebase made
+  outside it, and reads the repository again; worktrees and the configuration too. What leaves the references as they
+  were (`git status`, `git gc`, a fetch with no news) reads nothing. The core looks at the reference files every
+  300 ms without keeping the folder open, so the repository can still be renamed or deleted
+  ([ADR 0016](docs/adr/0016-vigilar-las-referencias.md)).
+
+### Changed
+
+- Reloading, by itself or with the button, keeps what is in view: the selected commit with its details and diff, the
+  search with its counter brought up to date, and the commit at the top of the list. Switching branches keeps them too
+  and still lands on the new `HEAD`; opening another repository starts afresh.
 
 ### Fixed
 

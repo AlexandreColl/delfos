@@ -36,9 +36,11 @@ flowchart LR
         D["detail.rs<br/>detalle de un commit"] --> F["changes.rs<br/>ficheros cambiados"]
         FD["file_diff.rs<br/>diff de un fichero"]
         H --> SR["search.rs<br/>búsqueda"]
+        W["watch.rs<br/>vigilar y huella"]
     end
     CORE --> APP["src-tauri<br/>Mutex&lt;Arc&lt;History&gt;&gt;"]
-    APP <-->|"IPC: open_repo, get_rows, get_branches,<br/>get_commit, get_diff, search, switch_branch"| UI
+    APP <-->|"IPC: open_repo, refresh, row_of, get_rows,<br/>get_branches, get_commit, get_diff,<br/>search, switch_branch"| UI
+    APP -.->|"evento repo-changed"| UI
     APP -->|switch_branch| GIT["git switch"]
     subgraph UI["ui (WebView2)"]
         direction TB
@@ -130,7 +132,26 @@ flowchart LR
    `git switch --detach refs/tags/<tag>` para un tag, con mensajes en inglés y sin poder pedir contraseñas. Nunca con
    `--force`.
 5. Si git se niega porque se perderían cambios, devuelve los ficheros afectados y la UI los muestra; nada ha cambiado.
-6. Si sale bien, la UI vuelve a abrir el repositorio y salta a la fila del nuevo `HEAD`.
+6. Si sale bien, la UI vuelve a abrir el repositorio, conservando lo que se ve como al recargar, y salta a la fila del
+   nuevo `HEAD`.
+
+### Recargar sola, paso a paso
+
+1. Al abrir un repositorio, `open_repo` arranca con `watch.rs` un hilo que mira cada 300 ms la fecha y el tamaño de
+   `HEAD`, `packed-refs`, `config`, las ramas, las remotas, los tags y el `HEAD` de cada worktree, en la carpeta
+   común del repositorio. No deja nada abierto, así que la carpeta se puede renombrar o borrar
+   ([ADR 0016](adr/0016-vigilar-las-referencias.md)).
+2. Cuando algo cambia y en la mirada siguiente ya no, el comando manda a la UI el evento `repo-changed`, sin datos.
+   La UI hace lo mismo al recibir el foco.
+3. La UI llama a `refresh`. El núcleo calcula la huella de las referencias (ramas, tags y su destino, el `HEAD` de
+   cada worktree y la configuración) y la compara con la del historial que se ve, que se tomó antes de leerlo. Si es
+   la misma (`git gc`, un fetch sin novedades, el cambio de rama que acaba de hacer Delfos), no lee nada.
+4. Si ha cambiado, vuelve a leer el historial como al abrir y devuelve el resumen nuevo. La UI pregunta con `row_of`
+   en qué fila están ahora el commit seleccionado y el de arriba de la vista, carga en un `RowStore` nuevo las filas
+   que se van a ver, y solo entonces lo cambia todo a la vez: sin parpadeos, con el panel y el diff abiertos.
+5. Desplaza la lista para que el commit de arriba siga en su sitio (arriba del todo se queda arriba, y los commits
+   nuevos aparecen encima) y vuelve a contar la búsqueda sin mover la selección. Si el seleccionado ya no está, su
+   panel se cierra. Una lectura cada vez: un aviso que llega mientras se lee se comprueba al terminar.
 
 ## 3. Decisiones
 
@@ -150,6 +171,8 @@ flowchart LR
 | [0012](adr/0012-checkout-de-un-tag.md) | Cambiar a un tag deja `HEAD` desacoplado, y nunca se dejan commits atrás | git solo avisa al abandonar commits; Delfos no los deja atrás |
 | [0013](adr/0013-diff-de-un-fichero.md) | El diff de un fichero se calcula en el núcleo y se ve en lugar del grafo, solo para leer | Ver qué cambió sin salir de Delfos, con las reglas de git y sin ejecutar nada del repositorio |
 | [0014](adr/0014-busqueda-en-el-nucleo.md) | La búsqueda recorre el historial en el núcleo y solo devuelve a qué commit saltar | Buscar en todo el historial sin que la respuesta crezca con el repositorio ni con los resultados |
+| [0015](adr/0015-errores-como-datos.md) | El núcleo devuelve los errores como datos y la UI los escribe | Los errores se leen en el idioma elegido, y un código sin texto no compila |
+| [0016](adr/0016-vigilar-las-referencias.md) | El núcleo vigila las referencias del repositorio y avisa a la UI para que recargue | La vista al día sin pulsar nada, sin bloquear la carpeta y sin leer de más |
 
 ## 4. Atributos de calidad
 
@@ -200,7 +223,8 @@ son lineales en el número de commits por el número de carriles activos, que en
   ([ADR 0013](adr/0013-diff-de-un-fichero.md)).
 - La búsqueda mira el resumen del mensaje, no el cuerpo; no admite expresiones regulares ni ignora los acentos
   ([ADR 0014](adr/0014-busqueda-en-el-nucleo.md)).
-- No se actualiza sola cuando el repositorio cambia; hay un botón de recargar (Fase 5).
+- Recargar, solo o con el botón, vuelve a leer todo el historial: en un repositorio enorme que cambia a menudo se nota
+  (la carga incremental de la Fase 5).
 - Los stashes y las notas no se muestran.
 - La única operación es cambiar de rama o a un tag: no hay fetch, ni crear o borrar ramas.
 - La interfaz está en catalán, castellano e inglés, pero lo que añaden git y gitoxide a un error sale en inglés

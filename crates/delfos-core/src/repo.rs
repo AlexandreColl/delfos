@@ -35,6 +35,8 @@ pub enum Error {
 pub fn load(path: impl AsRef<Path>) -> Result<History, Error> {
     let repo = gix::discover(path.as_ref()).map_err(|e| Error::Discover(e.to_string()))?;
 
+    // Taken first: if the references change while the history is read, the next check reads it again.
+    let state = crate::watch::of(&repo)?;
     let head = read_head(&repo);
     let refs = read_refs(&repo, head.as_ref())?;
 
@@ -60,6 +62,7 @@ pub fn load(path: impl AsRef<Path>) -> Result<History, Error> {
     let commits = read_commits(&repo, tips)?;
     let mut history = History::build(commits, refs, head);
     history.place_branches(branches);
+    history.refs = state;
     Ok(history)
 }
 

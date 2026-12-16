@@ -4,7 +4,8 @@ import type { Row } from './api';
 const getRows = vi.fn();
 vi.mock('./api', () => ({ getRows: (start: number, count: number) => getRows(start, count) }));
 
-const { RowStore } = await import('./rows.svelte');
+const { RowStore, keptScroll } = await import('./rows.svelte');
+const { ROW_H } = await import('./graph');
 
 const fakeRows = (start: number, count: number) =>
   Array.from({ length: count }, (_, i) => ({ id: String(start + i) }) as Row);
@@ -44,5 +45,33 @@ describe('RowStore', () => {
   it('returns undefined for rows not loaded yet', () => {
     const store = new RowStore(1000);
     expect(store.get(10)).toBeUndefined();
+  });
+});
+
+describe('RowStore.preload', () => {
+  beforeEach(() => {
+    getRows.mockReset();
+    getRows.mockImplementation(async (start: number, count: number) => fakeRows(start, count));
+  });
+
+  it('waits until the rows are there', async () => {
+    const store = new RowStore(1000);
+    await store.preload(-10, 300);
+    expect(store.get(0)?.id).toBe('0');
+    expect(store.get(299)?.id).toBe('299');
+    expect(getRows).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('keptScroll', () => {
+  it('keeps the top commit in place, and the top of the list at the top', () => {
+    // Three new commits above: the commit on row 10, 5 px under the top, is now on row 13.
+    expect(keptScroll(10 * ROW_H + 5, 10, 13)).toBe(13 * ROW_H + 5);
+    // Commits gone above it (a reset): it moves up as many rows.
+    expect(keptScroll(10 * ROW_H, 10, 8)).toBe(8 * ROW_H);
+    // At the very top, the new commits show up there.
+    expect(keptScroll(0, 0, 3)).toBe(0);
+    // The commit at the top is gone: the list stays where it was.
+    expect(keptScroll(10 * ROW_H, 10, null)).toBe(10 * ROW_H);
   });
 });

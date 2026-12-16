@@ -7,7 +7,10 @@
     getCommit,
     getDiff,
     initialPath,
+    onRepoChanged,
     openRepo,
+    refresh,
+    rowOf,
     search,
     switchBranch,
     type Branches,
@@ -18,7 +21,8 @@
     type Search,
     type SwitchKind,
   } from './lib/api';
-  import { RowStore } from './lib/rows.svelte';
+  import { ROW_H } from './lib/graph';
+  import { keptScroll, RowStore } from './lib/rows.svelte';
   import CommitPanel from './lib/CommitPanel.svelte';
   import ContextMenu from './lib/ContextMenu.svelte';
   import type { MenuAction } from './lib/contextmenu';
@@ -47,7 +51,7 @@
   let branches = $state<Branches | null>(null);
   let loading = $state(false);
   /** An error as it came (ADR 0015): it is written when shown, so it follows a change of language. */
-  let error = $state<unknown>(null);
+  let error = $state.raw<unknown>(null);
   let notice = $state<string | null>(null);
   let busy = $state<string | null>(null);
   let graph = $state<ReturnType<typeof GraphView> | null>(null);
@@ -218,6 +222,19 @@
   let searchTimer: ReturnType<typeof setTimeout> | undefined;
   let searchRun = 0;
 
+  /** Counts the last search again after a reload, without moving the selection. */
+  async function recount() {
+    if (!found) return;
+    const text = found.needle;
+    const run = ++searchRun;
+    try {
+      const result = await search(text, selected ?? 0, true);
+      if (run === searchRun) found = { needle: text, result };
+    } catch (e) {
+      if (run === searchRun) error = e;
+    }
+  }
+
   /** Searches from row `start`, and selects what it finds. Only the answer to the last search counts. */
   async function runSearch(start: number, forward: boolean) {
     clearTimeout(searchTimer);
@@ -361,8 +378,31 @@
     noticeTimer = setTimeout(() => (notice = null), 4000);
   }
 
-  /** Opens a repository; with `jumpToHead`, the view lands on `HEAD` instead of the top. */
+  // One reading at a time: a change told while the repository is being read, or switched, is checked after.
+  let reading = false;
+  let recheck = false;
+  /** The error reading the repository again left on screen (the folder was moved, say), which the next reading that
+   * works takes away. */
+  let readError: unknown = null;
+
+  /** The repository may have changed (spec 0016): told by the watcher, or the window got the focus. */
+  function changed() {
+    if (!repo) return;
+    if (reading || busy) recheck = true;
+    else void reload(false);
+  }
+
+  function afterReading() {
+    reading = false;
+    if (recheck && !busy) {
+      recheck = false;
+      void reload(false);
+    }
+  }
+
+  /** Opens a repository from scratch; with `jumpToHead`, the view lands on `HEAD` instead of the top. */
   async function load(path: string, jumpToHead = false) {
+    reading = true;
     loading = true;
     error = null;
     try {
@@ -373,14 +413,64 @@
       store = new RowStore(summary.totalRows);
       branches = await getBranches();
       updateRecent((list) => addRecent(list, path));
-      if (jumpToHead && summary.headRow !== null) {
-        await tick();
-        graph?.jumpTo(summary.headRow);
-      }
+      // The list is the same component for every repository: a new one starts at the top, or on `HEAD`.
+      await tick();
+      if (jumpToHead && summary.headRow !== null) graph?.jumpTo(summary.headRow);
+      else graph?.scrollTo(0);
     } catch (e) {
       error = e;
     } finally {
       loading = false;
+      afterReading();
+    }
+  }
+
+  /**
+   * Reads the open repository again and keeps what is in view (spec 0016): the selected commit with its panel and diff,
+   * the search, and the commit at the top of the list. Without `force` (a change told), only if its references
+   * changed, and without showing that it reads.
+   */
+  async function reload(force: boolean) {
+    if (!repo || !store) return;
+    const path = repo.path;
+    const keptId = selectedId;
+    const top = graph?.topRow() ?? { row: 0, scrollTop: 0 };
+    const topId = store.get(top.row)?.id ?? null;
+    reading = true;
+    if (force) {
+      loading = true;
+      error = null;
+    }
+    try {
+      const summary = force ? await openRepo(path) : await refresh();
+      if (readError !== null && error === readError) error = null;
+      readError = null;
+      if (!summary) return;
+      const [row, newTop] = await Promise.all([keptId ? rowOf(keptId) : null, topId ? rowOf(topId) : null]);
+      const next = new RowStore(summary.totalRows);
+      const first = Math.floor(keptScroll(top.scrollTop, top.row, newTop) / ROW_H);
+      const [nextBranches] = await Promise.all([
+        getBranches(),
+        next.preload(first - 20, first + 80),
+        row === null ? null : next.preload(row, row + 1),
+      ]);
+      if (repo?.path !== path) return;
+      // From where the list is now, in case it was scrolled while the repository was read.
+      const scroll = keptScroll(graph?.topRow().scrollTop ?? 0, top.row, newTop);
+      repo = summary;
+      store = next;
+      branches = nextBranches;
+      selected = row;
+      // The button opens the repository again, as far as the recent list goes (spec 0013); a change told does not.
+      if (force) updateRecent((list) => addRecent(list, path));
+      await tick();
+      graph?.scrollTo(scroll);
+      void recount();
+    } catch (e) {
+      error = readError = e;
+    } finally {
+      if (force) loading = false;
+      afterReading();
     }
   }
 
@@ -390,7 +480,8 @@
     error = null;
     try {
       const result = await switchBranch(kind, name);
-      await load(repo.path, true);
+      await reload(true);
+      if (repo?.headRow != null) graph?.jumpTo(repo.headRow);
       showNotice(
         result.detached
           ? m().app.detachedAtTag(result.name)
@@ -402,6 +493,7 @@
       error = e;
     } finally {
       busy = null;
+      afterReading();
     }
   }
 
@@ -430,6 +522,7 @@
   }
 
   start();
+  void onRepoChanged(changed);
 </script>
 
 <svelte:window
@@ -440,6 +533,8 @@
     recent = readRecent();
     theme = parseTheme(storage.load(THEME_KEY));
     rereadLang();
+    // Where the folder cannot be watched, or a change was missed (spec 0016).
+    changed();
   }}
 />
 
@@ -564,7 +659,7 @@
       {#if repo}
         <button
           class="ghost"
-          onclick={() => repo && load(repo.path)}
+          onclick={() => reload(true)}
           disabled={loading}
           title={m().app.reload}
           aria-label={m().app.reload}
@@ -634,9 +729,7 @@
         {#if repo.totalRows === 0}
           <div class="empty"><p>{m().app.noCommits}</p></div>
         {:else}
-          {#key store}
-            <GraphView bind:this={graph} bind:selected {repo} {store} find={found?.needle ?? ''} />
-          {/key}
+          <GraphView bind:this={graph} bind:selected {repo} {store} find={found?.needle ?? ''} />
         {/if}
         {#if opened}
           <DiffView

@@ -1,4 +1,5 @@
 import { invoke } from '@tauri-apps/api/core';
+import { listen } from '@tauri-apps/api/event';
 
 export type SegmentKind = 'top' | 'bottom' | 'pass';
 
@@ -237,6 +238,12 @@ export type AppError =
   | { code: 'bare' | 'git-not-found' | 'no-repository' };
 
 export const openRepo = (path: string) => invoke<RepoSummary>('open_repo', { path });
+/** The open repository read again, or `null` when its references have not changed since it was read (spec 0016). */
+export const refresh = () => invoke<RepoSummary | null>('refresh');
+/** Row of a commit by full id, or `null` when it is no longer in the history. */
+export const rowOf = (id: string) => invoke<number | null>('row_of', { id });
+/** Calls `handler` each time the open repository may have changed: its references, worktrees or configuration. */
+export const onRepoChanged = (handler: () => void) => listen('repo-changed', handler);
 export const getRows = (start: number, count: number) => invoke<Row[]>('get_rows', { start, count });
 export const getBranches = () => invoke<Branches>('get_branches');
 export const getCommit = (id: string) => invoke<CommitDetail>('get_commit', { id });

@@ -1,6 +1,6 @@
 # 0016 · Recarga automática
 
-- **Estado:** Aprobada
+- **Estado:** Implementada (*Unreleased*)
 - **Fecha:** 2026-12-16
 - **ADR:** [0016](../adr/0016-vigilar-las-referencias.md)
 
@@ -83,10 +83,11 @@ recargar. Y recargar empieza de cero: borra la selección, la búsqueda y el dif
   seleccionado y el de arriba de la vista, y los vuelve a buscar con `row_of`; `GraphView.svelte` desplaza la lista para
   que el de arriba no se mueva. Una recarga cada vez: un aviso que llega mientras se lee se comprueba al terminar.
 
-## Tareas
+## Entregado en
 
-- [ ] Esta spec y la ADR 0016, revisadas en su PR.
-- [ ] El vigilante y la huella en el núcleo, los comandos y el evento, y la recarga que conserva lo que se ve.
+- [AlexandreColl/delfos#30](https://github.com/AlexandreColl/delfos/pull/30): esta spec y la ADR 0016.
+- [AlexandreColl/delfos#31](https://github.com/AlexandreColl/delfos/pull/31): el vigilante y la huella en el núcleo,
+  los comandos y el evento, y la recarga que conserva lo que se ve.
 
 ## Verificación
 

@@ -77,6 +77,9 @@ The full case, with the context, the constraints, the measured performance and w
 - **Search goes through the history in the core.** The UI does not have every row, so the core searches on each query
   and only answers how many commits match and which one to jump to, keeping no results
   ([ADR 0014](docs/adr/0014-busqueda-en-el-nucleo.md)).
+- **The core watches the references and the UI reloads.** Every 300 ms it looks at the date and size of the reference
+  files, without keeping the folder open, and tells the UI; a fingerprint of the references avoids reading the history
+  when nothing in view has changed ([ADR 0016](docs/adr/0016-vigilar-las-referencias.md)).
 
 ## Getting started
 
@@ -101,7 +104,9 @@ pnpm tauri build                          # NSIS installer in target/release/bun
 | `pnpm format` | Applies Prettier and ESLint fixes |
 
 The app remembers the last 10 repositories opened: it reopens the latest on start, and the ▾ button next to
-**Open repository…** goes back to the others. The window title names the open repository. The interface is in
+**Open repository…** goes back to the others. The window title names the open repository. What changes from outside
+(a commit in the terminal, a fetch by the IDE) shows up by itself, keeping the selection, the diff and the search; the
+reload button does the same. The interface is in
 Catalan, Spanish and English: it uses the Windows language (or English, for any other) and its light or dark theme,
 and the settings menu (⚙) in the toolbar changes both. Switching branches needs `git` installed; viewing the graph
 does not.
