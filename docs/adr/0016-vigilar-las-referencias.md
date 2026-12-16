@@ -16,44 +16,52 @@ terminal, el fetch automático de un IDE) no se ve hasta recargar a mano
 - **Lo que sí cambia lo que se ve llega a ráfagas.** Git escribe cada referencia en un `.lock` y lo renombra, y un
   rebase o un fetch mueven muchas seguidas. Hay cambios que dejan las referencias igual: `git gc` las empaqueta en
   `packed-refs`, y el cambio de rama que hace Delfos ya recarga.
-- **Windows no avisa de los cambios en todas partes**: en las unidades de red y en las rutas de WSL los avisos fallan
-  o no llegan.
+- **En Windows, los avisos del sistema bloquean la carpeta.** Para avisar de los cambios (`ReadDirectoryChangesW`),
+  Windows necesita tener abierta la carpeta vigilada, y mientras lo está no se puede renombrar, mover ni borrar la
+  carpeta que la contiene: el repositorio quedaría atado a Delfos. Esos avisos tampoco llegan en las unidades de red
+  ni en las rutas de WSL.
 - **Hasta ahora la UI siempre pregunta** y el núcleo responde: ningún dato va hacia la UI sin que ella lo pida.
 
 ## Decisión
 
-- **El núcleo vigila la carpeta común del repositorio** con el crate `notify` (`ReadDirectoryChangesW` en Windows,
-  inotify en Linux, FSEvents en macOS), y filtra por ruta: solo `HEAD`, `packed-refs`, `config`, `refs/heads`,
-  `refs/remotes`, `refs/tags` y el `HEAD` de cada worktree, sin los `.lock`.
-- **Agrupa las ráfagas**: avisa 300 ms después del último cambio, desde su propio hilo.
+- **El núcleo mira cada 300 ms la fecha y el tamaño de los ficheros que cambian lo que se ve**, en la carpeta común
+  del repositorio: `HEAD`, `packed-refs`, `config`, las ramas, las ramas remotas y los tags sueltos, y el `HEAD` de
+  cada worktree, sin los `.lock`. Lo hace desde su propio hilo y no deja nada abierto entre una mirada y la siguiente.
+- **Agrupa las ráfagas**: tras un cambio, avisa cuando una mirada encuentra todo igual que la anterior.
 - **Los comandos pasan el aviso a la UI con un evento de Tauri**, `repo-changed`, sin datos. La UI decide cuándo
   recargar (si ya está leyendo, al terminar) y pide lo que necesita con comandos, como siempre.
 - **Una huella de las referencias decide si hay que leer.** Antes de leer el historial, el núcleo calcula una huella de
   `HEAD`, las ramas, los tags, el `HEAD` de cada worktree y la configuración, y la compara con la del historial que se
   ve. Si es la misma, no lee nada.
-- **La UI también comprueba la huella al recibir el foco**, para cuando la vigilancia no funciona o se pierde un aviso.
+- **La UI también comprueba la huella al recibir el foco**, por si se perdió un cambio (un sistema de ficheros que
+  guarda la fecha con poca precisión).
 
 ## Alternativas descartadas
 
-- **Comprobar la huella cada pocos segundos, sin vigilar.** No necesita dependencias y funciona en unidades de red,
-  pero lee las referencias sin parar (miles de ficheros en un repositorio con muchos tags sueltos), gasta batería y
-  tarda hasta el siguiente intervalo.
+- **Los avisos del sistema, con el crate `notify`** (`ReadDirectoryChangesW` en Windows, inotify en Linux, FSEvents en
+  macOS). Fue la primera opción: avisan al momento y no gastan nada mientras no cambia nada. Al probarla, Windows no
+  dejaba renombrar la carpeta del repositorio con Delfos abierto, y no funcionan en unidades de red.
+- **Comprobar la huella cada pocos segundos.** Leería el contenido de todas las referencias en cada vuelta (miles de
+  ficheros en un repositorio con muchos tags sueltos) y tardaría hasta la siguiente. Mirar la fecha y el tamaño cuesta
+  mucho menos: en Windows la lista de una carpeta ya los trae, sin abrir cada fichero.
 - **Comprobar solo al recibir el foco**, como hacen otros clientes. Es lo más simple, pero no sirve para el caso más
   común: Delfos a la vista en otro monitor mientras se trabaja en la terminal.
 - **Vigilar desde la UI con el plugin `fs` de Tauri.** Daría a la WebView acceso al sistema de ficheros y llevaría a
-  TypeScript el filtro y la huella, lejos del núcleo, que es quien sabe qué es una referencia.
-- **Vigilar toda `.git` sin filtrar.** Recargaría con cada `git status` y durante todo un fetch.
+  TypeScript la lista de ficheros y la huella, lejos del núcleo, que es quien sabe qué es una referencia.
+- **Vigilar toda `.git`.** Recargaría con cada `git status` y durante todo un fetch.
 - **Mandar el historial nuevo con el evento.** Rompería la regla de que el historial no cruza el puente entero
   ([ADR 0006](0006-ventanas-de-filas.md)), y la UI no podría esperar a terminar lo que esté leyendo.
 
 ## Consecuencias
 
 - **A favor.**
-  - La vista está al día sin pulsar nada, y vigilar no cuesta nada mientras no cambia nada.
+  - La vista está al día sin pulsar nada, y el repositorio se puede renombrar, mover o borrar con Delfos abierto.
+  - Funciona igual en todas las plataformas y en unidades de red, sin dependencias nuevas.
   - Lo que deja las referencias igual no recarga, y una ráfaga se lee una vez.
-  - La comprobación al recibir el foco cubre las carpetas que no se pueden vigilar.
 - **En contra.**
-  - Una dependencia más (`notify`) y un hilo por ventana.
+  - Un hilo por ventana que mira unas decenas de ficheros cada 300 ms, aunque no cambie nada. Con miles de
+    referencias sueltas es más trabajo, hasta que git las empaqueta.
+  - Un cambio tarda hasta 600 ms en notarse: una mirada para verlo y otra para saber que ha acabado.
   - El evento es un camino nuevo del núcleo a la UI. Se mitiga dejándolo en un solo evento sin datos: lo que hay que
     hacer con él sigue pasando por los comandos de siempre.
   - Recargar vuelve a leer todo el historial. En un repositorio enorme que cambia a menudo se nota; la huella y el
@@ -63,4 +71,5 @@ terminal, el fetch automático de un IDE) no se ve hasta recargar a mano
 
 - Si recargar un repositorio grande pasa de un segundo con la caché caliente, toca leer solo lo nuevo (la carga
   incremental de la Fase 5).
-- Si `notify` falla en alguna plataforma, se puede comprobar la huella cada pocos segundos solo allí.
+- Si mirar cada 300 ms se nota en la batería o con muchísimas referencias sueltas: mirar más despacio con la ventana
+  detrás, o usar los avisos del sistema donde no bloquean la carpeta (Linux, macOS).

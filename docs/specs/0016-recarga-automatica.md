@@ -13,9 +13,9 @@ recargar. Y recargar empieza de cero: borra la selección, la búsqueda y el dif
 ## Criterios de aceptación
 
 - **CA-1.** Cuando cambian desde fuera las ramas, los tags o `HEAD` del repositorio abierto (un commit, un cambio de
-  rama, un fetch, un rebase, crear o borrar una rama o un tag), Delfos debe volver a leerlo solo, en menos de un segundo
-  desde que acaba el cambio. Una operación que cambia muchas referencias seguidas (un rebase, un fetch) se lee una vez,
-  no a cada referencia.
+  rama, un fetch, un rebase, crear o borrar una rama o un tag), Delfos debe darse cuenta solo y empezar a leerlo en
+  menos de un segundo desde que acaba el cambio. Una operación que cambia muchas referencias seguidas (un rebase, un
+  fetch) se lee una vez, no a cada referencia.
 - **CA-2.** También debe enterarse de lo que se ve en el menú lateral y no es una referencia: cambiar de rama en otro
   worktree, añadir o quitar un worktree, y la configuración (la rama que sigue cada una, git flow).
 - **CA-3.** No debe recargar con lo que no cambia lo que se ve: el índice y los ficheros de trabajo (`git status`,
@@ -31,12 +31,13 @@ recargar. Y recargar empieza de cero: borra la selección, la búsqueda y el dif
     de búsqueda mientras se escribe).
 - **CA-5.** Si el commit seleccionado ya no está en el historial (un rebase, un reset, una rama borrada), se cierran su
   panel y su diff. Si el que estaba arriba de la vista ya no está, la lista se queda donde estaba.
-- **CA-6.** Si recargar falla (la carpeta se borró o se movió), Delfos debe decir por qué y seguir enseñando lo que
-  había.
+- **CA-6.** Vigilar no debe impedir renombrar, mover ni borrar la carpeta del repositorio mientras Delfos lo enseña.
+  Si recargar falla (la carpeta se borró o se movió), Delfos debe decir por qué y seguir enseñando lo que había; si
+  vuelve a poder leerlo (la carpeta vuelve a su sitio), el aviso se quita solo.
 - **CA-7.** Abrir otro repositorio sigue empezando de cero, sin selección ni búsqueda. Cambiar de rama desde Delfos
   recarga como en el CA-4 y, como hasta ahora, lleva la vista al nuevo `HEAD`, que queda seleccionado.
-- **CA-8.** Al volver a la ventana de Delfos, también debe comprobar si algo ha cambiado, por si no se pudo vigilar la
-  carpeta (una unidad de red) o se perdió un aviso. Si no ha cambiado nada, no vuelve a leer el historial.
+- **CA-8.** Al volver a la ventana de Delfos, también debe comprobar si algo ha cambiado, por si se perdió un cambio.
+  Si no ha cambiado nada, no vuelve a leer el historial.
 - **CA-9.** Con varias ventanas abiertas, cada una debe estar al día con su repositorio, también si dos enseñan el
   mismo.
 
@@ -52,9 +53,11 @@ recargar. Y recargar empieza de cero: borra la selección, la búsqueda y el dif
 
 - **El núcleo vigila las referencias y la UI decide cuándo recargar**
   ([ADR 0016](../adr/0016-vigilar-las-referencias.md)). Se vigila la carpeta común del repositorio, la misma para todos
-  sus worktrees, con `notify`. Solo cuentan `HEAD`, `packed-refs`, `config`, `refs/heads`, `refs/remotes`,
-  `refs/tags` y el `HEAD` de cada worktree; los `.lock` no.
-- **Se avisa 300 ms después del último cambio**, para leer una vez lo que git escribe de golpe.
+  sus worktrees. Solo cuentan `HEAD`, `packed-refs`, `config`, `refs/heads`, `refs/remotes`, `refs/tags` y el
+  `HEAD` de cada worktree; los `.lock` no.
+- **Se mira cada 300 ms la fecha y el tamaño de esos ficheros**, en vez de pedir al sistema que avise: en Windows, sus
+  avisos dejan la carpeta abierta y no se podría renombrar ni borrar. Se avisa cuando, tras un cambio, una mirada lo
+  encuentra todo igual, para leer una vez lo que git escribe de golpe.
 - **Una huella de las referencias** (`HEAD`, ramas, tags, el `HEAD` de cada worktree y la configuración) se compara
   antes de leer el historial con la del historial que se ve. Si es la misma, no se lee: así no recargan `git gc`, un
   fetch sin novedades ni el cambio de rama que acaba de hacer Delfos.
@@ -63,14 +66,16 @@ recargar. Y recargar empieza de cero: borra la selección, la búsqueda y el dif
 - **Se conserva por commit, no por fila**: un commit nuevo arriba mueve todas las filas. El núcleo dice en qué fila
   está ahora un commit.
 - **Recarga también con la ventana detrás**, para que al volver ya esté al día.
+- **La recarga automática no cuenta como abrir el repositorio**: no lo sube en la lista de recientes
+  ([spec 0013](0013-repositorios-recientes.md)). El botón «Recargar» sí, como hasta ahora.
 - Cambia el CA-10 de la [spec 0001](0001-abrir-un-repositorio.md) y su fuera de alcance (había que pulsar
   «Recargar»), y el CA-10 de la [spec 0011](0011-busqueda.md): recargar ya no borra la búsqueda, abrir otro
   repositorio sí.
 
 ## Diseño
 
-- **Núcleo.** `watch.rs`: `watch(ruta, aviso)` vigila la carpeta común, filtra las rutas y llama al aviso 300 ms
-  después del último cambio, desde su propio hilo. `refs_state(ruta)` calcula la huella.
+- **Núcleo.** `watch.rs`: `watch(ruta, aviso)` mira la fecha y el tamaño de esos ficheros cada 300 ms, desde su propio
+  hilo, y llama al aviso cuando han cambiado y dejan de cambiar. `refs_state(ruta)` calcula la huella.
 - **Comandos.** `open_repo` guarda, con el historial, su huella y el vigilante, que sustituye al del repositorio
   anterior; cada aviso llega a la UI como el evento `repo-changed`, sin datos. `refresh` lee el historial solo si la
   huella ha cambiado, y `row_of(id)` dice la fila de un commit.
@@ -92,7 +97,7 @@ recargar. Y recargar empieza de cero: borra la selección, la búsqueda y el dif
 | CA-3 | Rust, `watch.rs`: *watches only what changes the view*; `tests/watch.rs`: *the index and the working tree are not noticed*, *packing the references keeps the fingerprint*, *a stash keeps the fingerprint* |
 | CA-4 | Vitest: *keeps the top commit in place, and the top of the list at the top*. A mano: con un commit seleccionado, un diff abierto y una búsqueda, hacer un commit en la terminal |
 | CA-5 | A mano: con el último commit seleccionado, `git reset --hard HEAD~1` en la terminal |
-| CA-6 | A mano: renombrar la carpeta del repositorio y pulsar «Recargar» |
+| CA-6 | A mano: con Delfos abierto, renombrar la carpeta del repositorio, pulsar «Recargar» y devolverla a su sitio |
 | CA-7 | A mano: cambiar de rama desde el menú lateral con una búsqueda escrita |
 | CA-8 | A mano: volver a la ventana sin cambios no lee el historial; con un cambio, sí |
 | CA-9 | A mano: dos ventanas del mismo repositorio y un commit en la terminal |
