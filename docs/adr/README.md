@@ -37,3 +37,4 @@ cambio.
 | [0013](0013-diff-de-un-fichero.md) | El diff de un fichero se calcula en el núcleo y se ve en lugar del grafo, solo para leer | Aceptada | 2026-12-06 |
 | [0014](0014-busqueda-en-el-nucleo.md) | La búsqueda recorre el historial en el núcleo y solo devuelve a qué commit saltar | Aceptada | 2026-12-07 |
 | [0015](0015-errores-como-datos.md) | El núcleo devuelve los errores como datos y la UI los escribe | Aceptada | 2026-12-15 |
+| [0016](0016-vigilar-las-referencias.md) | El núcleo vigila las referencias del repositorio y avisa a la UI para que recargue | Aceptada | 2026-12-16 |
