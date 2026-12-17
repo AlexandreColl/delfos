@@ -1,6 +1,6 @@
 # 0015 · Idiomas de la interfaz
 
-- **Estado:** Implementada (*Unreleased*)
+- **Estado:** Implementada (v0.5.0)
 - **Fecha:** 2026-12-15
 - **ADR:** [0015](../adr/0015-errores-como-datos.md)
 

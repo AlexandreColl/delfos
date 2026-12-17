@@ -5,6 +5,8 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-17
+
 ### Added
 
 - Recent repositories: a ▾ button next to «Abrir repositorio…» lists the last 10 opened, newest first, with the folder

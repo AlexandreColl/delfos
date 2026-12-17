@@ -1,6 +1,6 @@
 # 0014 · Tema manual
 
-- **Estado:** Implementada (*Unreleased*)
+- **Estado:** Implementada (v0.5.0)
 - **Fecha:** 2026-12-14
 
 ## Problema
