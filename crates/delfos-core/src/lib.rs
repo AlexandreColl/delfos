@@ -1,7 +1,8 @@
 //! Core of Delfos: reads a git repository and computes the lane layout of its commit graph.
 //!
 //! The crate is UI-agnostic: [`History`] holds every row ready to be drawn and the branch sidebar,
-//! and the UI layer only asks for windows of rows. The only write is [`switch_branch`].
+//! and the UI layer only asks for windows of rows. The only write is [`switch_branch`]; [`watch`] tells when the
+//! repository changes.
 
 pub mod branches;
 mod changes;
@@ -15,6 +16,7 @@ mod paths;
 mod repo;
 mod search;
 mod switch;
+mod watch;
 
 pub use branches::{Branches, Place};
 pub use changes::{ChangeKind, ChangedFile, Changes, MAX_FILES};
@@ -25,3 +27,4 @@ pub use model::{CommitInfo, Head, RefKind, RefLabel, Row};
 pub use repo::{Error, load};
 pub use search::{Hit, MIN_SHA_PREFIX, Search};
 pub use switch::{SwitchError, SwitchTarget, Switched, switch_branch};
+pub use watch::{RefsState, RepoWatcher, refs_state, watch};

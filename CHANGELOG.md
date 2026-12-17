@@ -5,6 +5,38 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-17
+
+### Added
+
+- Recent repositories: a ▾ button next to «Abrir repositorio…» lists the last 10 opened, newest first, with the folder
+  each one is in, and opens the one chosen in the same window. The open one is left out, the same folder written
+  another way (case, slashes, a trailing slash) counts once, and one that can no longer be opened says why and leaves
+  the list. Delfos still reopens the latest on start.
+- The window title names the open repository (`delfos — Delfos`), to tell windows apart in the taskbar and Alt+Tab.
+- Manual theme: the ⚙ settings menu in the toolbar picks light or dark, or following Windows, which is still the
+  default. The choice covers the title bar too, is remembered, and reaches every open window.
+- The interface in Catalan, Spanish and English: Delfos uses the Windows language, or English for any other, and the
+  ⚙ settings menu picks another. The whole window changes at once, keeping the selection, the search and the diff.
+  Dates, numbers and error messages follow it; what git or gitoxide add to an error is shown as they write it. The
+  core sends its errors as a code and its data, and the UI writes them
+  ([ADR 0015](docs/adr/0015-errores-como-datos.md)).
+- Automatic reload: Delfos notices by itself, within a second, a commit, a branch switch, a fetch or a rebase made
+  outside it, and reads the repository again; worktrees and the configuration too. What leaves the references as they
+  were (`git status`, `git gc`, a fetch with no news) reads nothing. The core looks at the reference files every
+  300 ms without keeping the folder open, so the repository can still be renamed or deleted
+  ([ADR 0016](docs/adr/0016-vigilar-las-referencias.md)).
+
+### Changed
+
+- Reloading, by itself or with the button, keeps what is in view: the selected commit with its details and diff, the
+  search with its counter brought up to date, and the commit at the top of the list. Switching branches keeps them too
+  and still lands on the new `HEAD`; opening another repository starts afresh.
+
+### Fixed
+
+- The graph is repainted when the theme changes: the outline of its nodes kept the old background until scrolling.
+
 ## [0.4.0] - 2026-12-08
 
 ### Added

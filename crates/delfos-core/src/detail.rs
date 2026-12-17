@@ -59,7 +59,10 @@ pub struct CommitDetail {
 /// If no repository contains `path`, `id` is not a valid id, or the commit cannot be read.
 pub fn commit_detail(path: impl AsRef<Path>, id: &str, history: &History) -> Result<CommitDetail, Error> {
     let repo = gix::discover(path.as_ref()).map_err(|e| Error::Discover(e.to_string()))?;
-    let err = |e: &dyn std::fmt::Display| Error::Commit(format!("{id}: {e}"));
+    let err = |e: &dyn std::fmt::Display| Error::Commit {
+        id: id.to_owned(),
+        reason: e.to_string(),
+    };
     let oid = gix::ObjectId::from_hex(id.as_bytes()).map_err(|e| err(&e))?;
     let commit = repo.find_commit(oid).map_err(|e| err(&e))?;
     let decoded = commit.decode().map_err(|e| err(&e))?;

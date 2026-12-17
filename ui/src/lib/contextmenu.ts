@@ -1,4 +1,6 @@
 import type { LocalBranch, Place, RemoteBranch, TagInfo, WorktreeInfo } from './api';
+import { m, type LangChoice } from './i18n.svelte';
+import type { Theme } from './settings';
 
 /** What a context menu entry does when chosen. */
 export type MenuAction =
@@ -7,14 +9,23 @@ export type MenuAction =
   | { kind: 'switch-tag'; name: string }
   | { kind: 'open-worktree'; path: string }
   | { kind: 'jump'; row: number }
-  | { kind: 'copy'; text: string };
+  | { kind: 'copy'; text: string }
+  | { kind: 'open-repo'; path: string }
+  | { kind: 'theme'; theme: Theme }
+  | { kind: 'lang'; lang: LangChoice };
 
 export interface MenuItem {
   label: string;
+  /** Shown dimmed after the label, such as the folder of a recent repository. */
+  detail?: string;
   action: MenuAction;
   disabled?: boolean;
+  /** An option of a group, such as the chosen theme: marked with ✓ when true. */
+  checked?: boolean;
   /** Draws a line above the entry, to group related entries. */
   separator?: boolean;
+  /** Starts a group with this name, shown above it and read out by screen readers (Tema, Idioma). */
+  group?: string;
 }
 
 /**
@@ -28,7 +39,7 @@ export function primaryLocal(b: LocalBranch): MenuAction | null {
 }
 
 const jumpItem = (place: Place | null): MenuItem => ({
-  label: 'Ir al commit',
+  label: m().menu.jump,
   action: { kind: 'jump', row: place?.row ?? 0 },
   disabled: !place,
 });
@@ -38,42 +49,42 @@ export function localMenu(b: LocalBranch, busy: boolean): MenuItem[] {
   const primary = primaryLocal(b);
   const first: MenuItem =
     primary?.kind === 'open-worktree'
-      ? { label: 'Abrir el worktree de esta rama', action: primary, disabled: busy }
+      ? { label: m().menu.openBranchWorktree, action: primary, disabled: busy }
       : {
-          label: b.current ? 'Rama actual' : 'Cambiar a esta rama',
+          label: b.current ? m().menu.current : m().menu.switchBranch,
           action: primary ?? { kind: 'switch-local', name: b.name },
           disabled: !primary || busy,
         };
   return [
     first,
     jumpItem(b.place),
-    { label: 'Copiar nombre', action: { kind: 'copy', text: b.name }, separator: true },
+    { label: m().menu.copyName, action: { kind: 'copy', text: b.name }, separator: true },
   ];
 }
 
 export function remoteMenu(b: RemoteBranch, busy: boolean): MenuItem[] {
   return [
     {
-      label: b.hasLocal ? `Cambiar a la rama local ${b.short}` : `Crear la rama local ${b.short} y cambiar a ella`,
+      label: b.hasLocal ? m().menu.switchToLocal(b.short) : m().menu.createLocal(b.short),
       action: { kind: 'switch-remote', name: b.name },
       disabled: busy,
     },
     jumpItem(b.place),
-    { label: 'Copiar nombre', action: { kind: 'copy', text: b.name }, separator: true },
+    { label: m().menu.copyName, action: { kind: 'copy', text: b.name }, separator: true },
   ];
 }
 
 export function worktreeMenu(w: WorktreeInfo, busy: boolean): MenuItem[] {
   const items: MenuItem[] = [
     {
-      label: w.current ? 'Worktree abierto' : 'Abrir este worktree',
+      label: w.current ? m().menu.worktreeOpen : m().menu.openWorktree,
       action: { kind: 'open-worktree', path: w.path },
       disabled: w.current || busy,
     },
     jumpItem(w.place),
-    { label: 'Copiar ruta', action: { kind: 'copy', text: w.path }, separator: true },
+    { label: m().menu.copyPath, action: { kind: 'copy', text: w.path }, separator: true },
   ];
-  if (w.branch) items.push({ label: 'Copiar nombre de la rama', action: { kind: 'copy', text: w.branch } });
+  if (w.branch) items.push({ label: m().menu.copyBranch, action: { kind: 'copy', text: w.branch } });
   return items;
 }
 
@@ -86,12 +97,12 @@ export function tagMenu(t: TagInfo, busy: boolean): MenuItem[] {
   const primary = primaryTag(t);
   return [
     {
-      label: primary ? 'Cambiar a este tag (HEAD desacoplado)' : 'HEAD está en este tag',
+      label: primary ? m().menu.switchTag : m().menu.headOnTag,
       action: primary ?? { kind: 'switch-tag', name: t.name },
       disabled: !primary || busy,
     },
     jumpItem(t.place),
-    { label: 'Copiar nombre', action: { kind: 'copy', text: t.name }, separator: true },
+    { label: m().menu.copyName, action: { kind: 'copy', text: t.name }, separator: true },
   ];
 }
 

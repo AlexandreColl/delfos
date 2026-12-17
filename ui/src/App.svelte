@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { getCurrentWindow } from '@tauri-apps/api/window';
   import { open } from '@tauri-apps/plugin-dialog';
   import { tick } from 'svelte';
   import {
@@ -6,7 +7,10 @@
     getCommit,
     getDiff,
     initialPath,
+    onRepoChanged,
     openRepo,
+    refresh,
+    rowOf,
     search,
     switchBranch,
     type Branches,
@@ -17,36 +21,135 @@
     type Search,
     type SwitchKind,
   } from './lib/api';
-  import { RowStore } from './lib/rows.svelte';
+  import { ROW_H } from './lib/graph';
+  import { keptScroll, RowStore } from './lib/rows.svelte';
   import CommitPanel from './lib/CommitPanel.svelte';
+  import ContextMenu from './lib/ContextMenu.svelte';
+  import type { MenuAction } from './lib/contextmenu';
   import DiffView from './lib/DiffView.svelte';
   import GraphView from './lib/GraphView.svelte';
   import Sidebar from './lib/Sidebar.svelte';
   import { SIDEBAR, clampWidth, dragTo, keyWidth, maxWidth, parseWidth } from './lib/layout';
   import { copiedNotice } from './lib/format';
+  import { formatCount } from './lib/detail';
+  import { errorText, locale, m, rereadLang, setLang, type UiError } from './lib/i18n.svelte';
   import { counter, needle, stepStart } from './lib/search';
   import { detachedTag } from './lib/sidebar';
+  import { addRecent, parseRecent, recentMenu, removeRecent } from './lib/recent';
+  import { parseTheme, settingsMenu } from './lib/settings';
   import * as storage from './lib/storage';
 
+  const RECENT_KEY = 'delfos.recentRepos';
+  /** Up to v0.4.0 only the last repository was remembered, here. */
   const LAST_PATH_KEY = 'delfos.lastRepo';
   const SIDEBAR_WIDTH_KEY = 'delfos.sidebarWidth';
   const SIDEBAR_COLLAPSED_KEY = 'delfos.sidebarCollapsed';
+  const THEME_KEY = 'delfos.theme';
 
   let repo = $state<RepoSummary | null>(null);
   let store = $state<RowStore | null>(null);
   let branches = $state<Branches | null>(null);
   let loading = $state(false);
-  let error = $state<string | null>(null);
+  /** An error as it came (ADR 0015): it is written when shown, so it follows a change of language. */
+  let error = $state.raw<unknown>(null);
   let notice = $state<string | null>(null);
   let busy = $state<string | null>(null);
   let graph = $state<ReturnType<typeof GraphView> | null>(null);
   let noticeTimer: ReturnType<typeof setTimeout> | undefined;
   const headTag = $derived(branches ? detachedTag(branches) : null);
 
+  $effect(() => {
+    void getCurrentWindow().setTitle(repo ? `${repo.name} — Delfos` : 'Delfos');
+  });
+
+  $effect(() => {
+    document.documentElement.lang = locale.lang;
+  });
+
+  // Recent repositories, newest first; the list menu leaves out the open one.
+  let recent = $state(readRecent());
+  const recentItems = $derived(recentMenu(recent, repo?.path ?? null));
+  let recentButton = $state<HTMLButtonElement | null>(null);
+  let recentAt = $state<{ x: number; y: number } | null>(null);
+
+  function readRecent(): string[] {
+    return parseRecent(storage.load(RECENT_KEY));
+  }
+
+  function updateRecent(change: (list: string[]) => string[]) {
+    // Read it again first: another window may have added its own.
+    recent = change(readRecent());
+    storage.save(RECENT_KEY, JSON.stringify(recent));
+  }
+
+  /** Where a menu opened from a toolbar button goes: at its right edge, so it flips left and lines up with it. */
+  function below(button: HTMLElement) {
+    const r = button.getBoundingClientRect();
+    return { x: r.right, y: r.bottom + 4 };
+  }
+
+  /** The arrow down opens a toolbar menu too, like a menu button. */
+  function arrowOpens(e: KeyboardEvent, open: boolean, toggle: () => void) {
+    if (e.key === 'ArrowDown' && !open) {
+      e.preventDefault();
+      toggle();
+    }
+  }
+
+  function toggleRecent() {
+    if (recentAt || !recentButton) return closeRecent(false);
+    recentAt = below(recentButton);
+  }
+
+  function closeRecent(refocus: boolean) {
+    recentAt = null;
+    if (refocus) recentButton?.focus();
+  }
+
+  async function openRecent(path: string) {
+    closeRecent(false);
+    await load(path);
+    // Moved or deleted: `load` says why, and the list stops offering it.
+    if (error) updateRecent((list) => removeRecent(list, path));
+    // The button was disabled while loading, which took the focus away; it does nothing if it still is.
+    await tick();
+    recentButton?.focus();
+  }
+
+  // Settings: the theme and the language (spec 0015). The theme is the system one unless another is chosen. It is set
+  // on the window, so the title bar follows it and so does the CSS, through the webview's `prefers-color-scheme`.
+  let theme = $state(parseTheme(storage.load(THEME_KEY)));
+  let settingsButton = $state<HTMLButtonElement | null>(null);
+  let settingsAt = $state<{ x: number; y: number } | null>(null);
+
+  $effect(() => {
+    void getCurrentWindow().setTheme(theme === 'system' ? null : theme);
+  });
+
+  function toggleSettings() {
+    if (settingsAt || !settingsButton) return closeSettings(false);
+    settingsAt = below(settingsButton);
+  }
+
+  function closeSettings(refocus: boolean) {
+    settingsAt = null;
+    if (refocus) settingsButton?.focus();
+  }
+
+  function chooseSetting(action: MenuAction) {
+    if (action.kind === 'theme') {
+      theme = action.theme;
+      storage.save(THEME_KEY, action.theme);
+    } else if (action.kind === 'lang') {
+      setLang(action.lang);
+    }
+    closeSettings(true);
+  }
+
   // Detail panel: the selected row is shown at once; the rest of its commit is read on demand.
   let selected = $state<number | null>(null);
   let detail = $state<CommitDetail | null>(null);
-  let detailError = $state<string | null>(null);
+  let detailError = $state<unknown>(null);
   const selectedRow = $derived(selected !== null ? store?.get(selected) : undefined);
   const selectedId = $derived(selectedRow?.id ?? null);
 
@@ -61,7 +164,7 @@
     const timer = setTimeout(() => {
       getCommit(id)
         .then((d) => !stale && (detail = d))
-        .catch((e) => !stale && (detailError = String(e)));
+        .catch((e) => !stale && (detailError = e));
     }, 120);
     return () => {
       stale = true;
@@ -78,7 +181,7 @@
   let panel = $state<ReturnType<typeof CommitPanel> | null>(null);
   let opened = $state<{ id: string; file: ChangedFile } | null>(null);
   let fileDiff = $state<FileDiff | null>(null);
-  let diffError = $state<string | null>(null);
+  let diffError = $state<unknown>(null);
 
   $effect(() => {
     if (opened && opened.id !== selectedId) opened = null;
@@ -94,7 +197,7 @@
     const timer = setTimeout(() => {
       getDiff(current.id, current.file.path, current.file.from)
         .then((d) => !stale && (fileDiff = d))
-        .catch((e) => !stale && (diffError = String(e)));
+        .catch((e) => !stale && (diffError = e));
     }, 80);
     return () => {
       stale = true;
@@ -119,6 +222,19 @@
   let searchTimer: ReturnType<typeof setTimeout> | undefined;
   let searchRun = 0;
 
+  /** Counts the last search again after a reload, without moving the selection. */
+  async function recount() {
+    if (!found) return;
+    const text = found.needle;
+    const run = ++searchRun;
+    try {
+      const result = await search(text, selected ?? 0, true);
+      if (run === searchRun) found = { needle: text, result };
+    } catch (e) {
+      if (run === searchRun) error = e;
+    }
+  }
+
   /** Searches from row `start`, and selects what it finds. Only the answer to the last search counts. */
   async function runSearch(start: number, forward: boolean) {
     clearTimeout(searchTimer);
@@ -134,7 +250,7 @@
       found = { needle: text, result };
       if (result.hit) graph?.jumpTo(result.hit.row);
     } catch (e) {
-      if (run === searchRun) error = String(e);
+      if (run === searchRun) error = e;
     }
   }
 
@@ -262,8 +378,31 @@
     noticeTimer = setTimeout(() => (notice = null), 4000);
   }
 
-  /** Opens a repository; with `jumpToHead`, the view lands on `HEAD` instead of the top. */
+  // One reading at a time: a change told while the repository is being read, or switched, is checked after.
+  let reading = false;
+  let recheck = false;
+  /** The error reading the repository again left on screen (the folder was moved, say), which the next reading that
+   * works takes away. */
+  let readError: unknown = null;
+
+  /** The repository may have changed (spec 0016): told by the watcher, or the window got the focus. */
+  function changed() {
+    if (!repo) return;
+    if (reading || busy) recheck = true;
+    else void reload(false);
+  }
+
+  function afterReading() {
+    reading = false;
+    if (recheck && !busy) {
+      recheck = false;
+      void reload(false);
+    }
+  }
+
+  /** Opens a repository from scratch; with `jumpToHead`, the view lands on `HEAD` instead of the top. */
   async function load(path: string, jumpToHead = false) {
+    reading = true;
     loading = true;
     error = null;
     try {
@@ -273,15 +412,65 @@
       repo = summary;
       store = new RowStore(summary.totalRows);
       branches = await getBranches();
-      storage.save(LAST_PATH_KEY, path);
-      if (jumpToHead && summary.headRow !== null) {
-        await tick();
-        graph?.jumpTo(summary.headRow);
-      }
+      updateRecent((list) => addRecent(list, path));
+      // The list is the same component for every repository: a new one starts at the top, or on `HEAD`.
+      await tick();
+      if (jumpToHead && summary.headRow !== null) graph?.jumpTo(summary.headRow);
+      else graph?.scrollTo(0);
     } catch (e) {
-      error = String(e);
+      error = e;
     } finally {
       loading = false;
+      afterReading();
+    }
+  }
+
+  /**
+   * Reads the open repository again and keeps what is in view (spec 0016): the selected commit with its panel and diff,
+   * the search, and the commit at the top of the list. Without `force` (a change told), only if its references
+   * changed, and without showing that it reads.
+   */
+  async function reload(force: boolean) {
+    if (!repo || !store) return;
+    const path = repo.path;
+    const keptId = selectedId;
+    const top = graph?.topRow() ?? { row: 0, scrollTop: 0 };
+    const topId = store.get(top.row)?.id ?? null;
+    reading = true;
+    if (force) {
+      loading = true;
+      error = null;
+    }
+    try {
+      const summary = force ? await openRepo(path) : await refresh();
+      if (readError !== null && error === readError) error = null;
+      readError = null;
+      if (!summary) return;
+      const [row, newTop] = await Promise.all([keptId ? rowOf(keptId) : null, topId ? rowOf(topId) : null]);
+      const next = new RowStore(summary.totalRows);
+      const first = Math.floor(keptScroll(top.scrollTop, top.row, newTop) / ROW_H);
+      const [nextBranches] = await Promise.all([
+        getBranches(),
+        next.preload(first - 20, first + 80),
+        row === null ? null : next.preload(row, row + 1),
+      ]);
+      if (repo?.path !== path) return;
+      // From where the list is now, in case it was scrolled while the repository was read.
+      const scroll = keptScroll(graph?.topRow().scrollTop ?? 0, top.row, newTop);
+      repo = summary;
+      store = next;
+      branches = nextBranches;
+      selected = row;
+      // The button opens the repository again, as far as the recent list goes (spec 0013); a change told does not.
+      if (force) updateRecent((list) => addRecent(list, path));
+      await tick();
+      graph?.scrollTo(scroll);
+      void recount();
+    } catch (e) {
+      error = readError = e;
+    } finally {
+      if (force) loading = false;
+      afterReading();
     }
   }
 
@@ -291,18 +480,20 @@
     error = null;
     try {
       const result = await switchBranch(kind, name);
-      await load(repo.path, true);
+      await reload(true);
+      if (repo?.headRow != null) graph?.jumpTo(repo.headRow);
       showNotice(
         result.detached
-          ? `HEAD desacoplado en el tag ${result.name}`
+          ? m().app.detachedAtTag(result.name)
           : result.created
-            ? `Rama ${result.name} creada desde ${name}`
-            : `Cambiado a ${result.name}`,
+            ? m().app.created(result.name, name)
+            : m().app.switched(result.name),
       );
     } catch (e) {
-      error = String(e);
+      error = e;
     } finally {
       busy = null;
+      afterReading();
     }
   }
 
@@ -311,29 +502,41 @@
       await navigator.clipboard.writeText(text);
       showNotice(copiedNotice(text));
     } catch (e) {
-      error = `No se ha podido copiar al portapapeles: ${e}`;
+      error = { code: 'clipboard', detail: String(e) } satisfies UiError;
     }
   }
 
   async function onopenworktree(path: string) {
     await load(path, true);
-    if (!error) showNotice(`Abierto el worktree ${path}`);
+    if (!error) showNotice(m().app.worktreeOpened(path));
   }
 
   async function pick() {
-    const dir = await open({ directory: true, multiple: false, title: 'Abrir repositorio git' });
+    const dir = await open({ directory: true, multiple: false, title: m().app.openDialog });
     if (typeof dir === 'string') await load(dir);
   }
 
   async function start() {
-    const path = (await initialPath()) ?? storage.load(LAST_PATH_KEY);
+    const path = (await initialPath()) ?? recent[0] ?? storage.load(LAST_PATH_KEY);
     if (path) await load(path);
   }
 
   start();
+  void onRepoChanged(changed);
 </script>
 
-<svelte:window bind:innerWidth onkeydown={onWindowKey} />
+<svelte:window
+  bind:innerWidth
+  onkeydown={onWindowKey}
+  onfocus={() => {
+    // Another window may have opened a repository or chosen another theme or language.
+    recent = readRecent();
+    theme = parseTheme(storage.load(THEME_KEY));
+    rereadLang();
+    // Where the folder cannot be watched, or a change was missed (spec 0016).
+    changed();
+  }}
+/>
 
 <main>
   <header class="toolbar">
@@ -359,8 +562,8 @@
         bind:this={sidebarToggle}
         class="ghost"
         aria-pressed={!sidebarCollapsed}
-        aria-label="Menú de ramas"
-        title={sidebarCollapsed ? 'Mostrar el menú de ramas (Ctrl+B)' : 'Ocultar el menú de ramas (Ctrl+B)'}
+        aria-label={m().app.sidebar}
+        title={sidebarCollapsed ? m().app.showSidebar : m().app.hideSidebar}
         onclick={() => setCollapsed(!sidebarCollapsed)}
       >
         <svg viewBox="0 0 16 16" aria-hidden="true">
@@ -373,10 +576,10 @@
         <span class="repo-name">{repo.name}</span>
         {#if repo.head}
           <span class="pill">
-            {repo.head.branch ?? (headTag ? `HEAD en ${headTag}` : `HEAD ${repo.head.target.slice(0, 7)}`)}
+            {repo.head.branch ?? (headTag ? m().app.headAtTag(headTag) : `HEAD ${repo.head.target.slice(0, 7)}`)}
           </span>
         {/if}
-        <span class="dim commits">{repo.totalRows.toLocaleString('es-ES')} commits</span>
+        <span class="dim commits">{m().app.commits(repo.totalRows, formatCount(repo.totalRows))}</span>
       </div>
     {/if}
 
@@ -390,9 +593,9 @@
           bind:this={searchBox}
           type="text"
           value={query}
-          placeholder="Buscar mensaje, autor o SHA"
-          aria-label="Buscar commits por mensaje, autor o SHA"
-          title="Buscar commits por mensaje, autor o SHA (Ctrl+F)"
+          placeholder={m().search.placeholder}
+          aria-label={m().search.label}
+          title={m().search.title}
           spellcheck="false"
           autocomplete="off"
           oninput={onSearchInput}
@@ -402,8 +605,8 @@
           <span class="count" role="status">{counter(found.result, selected)}</span>
           <button
             class="ghost"
-            aria-label="Resultado anterior"
-            title="Resultado anterior (Shift+Enter, Shift+F3)"
+            aria-label={m().search.previous}
+            title={m().search.previousTitle}
             disabled={found.result.total === 0}
             onclick={() => step(false)}
           >
@@ -411,8 +614,8 @@
           </button>
           <button
             class="ghost"
-            aria-label="Resultado siguiente"
-            title="Resultado siguiente (Enter, F3)"
+            aria-label={m().search.next}
+            title={m().search.nextTitle}
             disabled={found.result.total === 0}
             onclick={() => step(true)}
           >
@@ -422,8 +625,8 @@
         {#if query}
           <button
             class="ghost"
-            aria-label="Borrar la búsqueda"
-            title="Borrar la búsqueda (Escape)"
+            aria-label={m().search.clear}
+            title={m().search.clearTitle}
             onclick={() => {
               clearSearch();
               searchBox?.focus();
@@ -436,19 +639,57 @@
     {/if}
 
     <div class="actions">
+      <button
+        bind:this={settingsButton}
+        class="ghost"
+        aria-label={m().settings.label}
+        title={m().settings.label}
+        aria-haspopup="menu"
+        aria-expanded={settingsAt !== null}
+        onclick={toggleSettings}
+        onkeydown={(e) => arrowOpens(e, settingsAt !== null, toggleSettings)}
+      >
+        <svg viewBox="0 0 16 16" aria-hidden="true">
+          <circle cx="8" cy="8" r="2.25" />
+          <path
+            d="M6.9 1.75h2.2l.35 1.8 1.25.72 1.73-.6 1.1 1.9-1.38 1.2v1.45l1.38 1.2-1.1 1.9-1.73-.6-1.25.72-.35 1.8H6.9l-.35-1.8-1.25-.72-1.73.6-1.1-1.9 1.38-1.2V7.27l-1.38-1.2 1.1-1.9 1.73.6 1.25-.72Z"
+          />
+        </svg>
+      </button>
       {#if repo}
-        <button class="ghost" onclick={() => repo && load(repo.path)} disabled={loading} title="Recargar">
+        <button
+          class="ghost"
+          onclick={() => reload(true)}
+          disabled={loading}
+          title={m().app.reload}
+          aria-label={m().app.reload}
+        >
           <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M13.5 8a5.5 5.5 0 1 1-1.6-3.9M13.5 2.5v3h-3" /></svg>
         </button>
       {/if}
-      <button class="primary" onclick={pick} disabled={loading}>Abrir repositorio…</button>
+      <div class="open">
+        <button class="primary" onclick={pick} disabled={loading}>{m().app.open}</button>
+        <button
+          bind:this={recentButton}
+          class="primary more"
+          aria-label={m().app.recent}
+          title={recentItems.length ? m().app.recent : m().app.noRecent}
+          aria-haspopup="menu"
+          aria-expanded={recentAt !== null}
+          disabled={loading || recentItems.length === 0}
+          onclick={toggleRecent}
+          onkeydown={(e) => arrowOpens(e, recentAt !== null, toggleRecent)}
+        >
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4 6 4 4 4-4" /></svg>
+        </button>
+      </div>
     </div>
   </header>
 
   {#if error}
     <div class="error" role="alert">
-      <span>{error}</span>
-      <button class="ghost" onclick={() => (error = null)} aria-label="Cerrar">✕</button>
+      <span>{errorText(error)}</span>
+      <button class="ghost" onclick={() => (error = null)} aria-label={m().app.close}>✕</button>
     </div>
   {/if}
   {#if notice}
@@ -469,12 +710,12 @@
             class="splitter"
             role="separator"
             aria-orientation="vertical"
-            aria-label="Ancho del menú de ramas"
+            aria-label={m().app.sidebarWidth}
             aria-valuemin={SIDEBAR.min}
             aria-valuemax={maxWidth(innerWidth)}
             aria-valuenow={width}
             tabindex="0"
-            title="Arrastra para cambiar el ancho, o hasta el borde para ocultarlo. Doble clic: ancho por defecto"
+            title={m().app.splitter}
             onpointerdown={onSplitterDown}
             onpointermove={onSplitterMove}
             onpointerup={onSplitterUp}
@@ -486,14 +727,17 @@
       {/if}
       <div class="center">
         {#if repo.totalRows === 0}
-          <div class="empty"><p>Este repositorio todavía no tiene commits.</p></div>
+          <div class="empty"><p>{m().app.noCommits}</p></div>
         {:else}
-          {#key store}
-            <GraphView bind:this={graph} bind:selected {repo} {store} find={found?.needle ?? ''} />
-          {/key}
+          <GraphView bind:this={graph} bind:selected {repo} {store} find={found?.needle ?? ''} />
         {/if}
         {#if opened}
-          <DiffView file={opened.file} diff={fileDiff} error={diffError} onclose={closeDiff} />
+          <DiffView
+            file={opened.file}
+            diff={fileDiff}
+            error={diffError === null ? null : errorText(diffError)}
+            onclose={closeDiff}
+          />
         {/if}
       </div>
       {#if selectedRow}
@@ -501,7 +745,7 @@
           bind:this={panel}
           row={selectedRow}
           {detail}
-          error={detailError}
+          error={detailError === null ? null : errorText(detailError)}
           openPath={opened?.file.path ?? null}
           onjump={(row) => graph?.jumpTo(row)}
           onopen={openDiff}
@@ -514,15 +758,38 @@
   {:else}
     <div class="empty">
       {#if loading}
-        <p class="dim">Cargando repositorio…</p>
+        <p class="dim">{m().app.loading}</p>
       {:else}
-        <h1>Visualiza las ramas de un repositorio</h1>
-        <p class="dim">Abre una carpeta con un repositorio git para ver su historial.</p>
-        <button class="primary" onclick={pick}>Abrir repositorio…</button>
+        <h1>{m().app.welcome}</h1>
+        <p class="dim">{m().app.welcomeText}</p>
+        <button class="primary" onclick={pick}>{m().app.open}</button>
       {/if}
     </div>
   {/if}
 </main>
+
+{#if recentAt}
+  <ContextMenu
+    items={recentItems}
+    x={recentAt.x}
+    y={recentAt.y}
+    label={m().app.recent}
+    trigger={recentButton}
+    onselect={(action) => action.kind === 'open-repo' && openRecent(action.path)}
+    onclose={closeRecent}
+  />
+{/if}
+{#if settingsAt}
+  <ContextMenu
+    items={settingsMenu(theme, locale.choice)}
+    x={settingsAt.x}
+    y={settingsAt.y}
+    label={m().settings.label}
+    trigger={settingsButton}
+    onselect={chooseSetting}
+    onclose={closeSettings}
+  />
+{/if}
 
 <style>
   main {
@@ -606,9 +873,31 @@
   .search + .actions {
     margin-left: 0;
   }
-  .actions > button {
+  .actions > button,
+  .open {
     flex: none;
     white-space: nowrap;
+  }
+  /* «Abrir repositorio…» and the arrow of the recent list, joined in one split button. */
+  .open {
+    display: flex;
+  }
+  .open > :first-child {
+    border-radius: 6px 0 0 6px;
+  }
+  .more {
+    padding: 0 6px;
+    border-radius: 0 6px 6px 0;
+    border-left-color: rgb(0 0 0 / 0.25);
+  }
+  .more svg {
+    width: 14px;
+    height: 14px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
   }
   .search:focus-within {
     outline: 2px solid color-mix(in srgb, var(--accent) 60%, transparent);

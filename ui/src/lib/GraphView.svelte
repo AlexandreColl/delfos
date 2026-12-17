@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { MediaQuery } from 'svelte/reactivity';
   import type { RepoSummary } from './api';
   import type { RowStore } from './rows.svelte';
   import { drawGraph, ROW_H, type GraphRow } from './graph';
@@ -16,6 +17,7 @@
   import RefBadges from './RefBadges.svelte';
   import { hashColor } from './palette';
   import { absoluteTime, initials, relativeTime } from './format';
+  import { m } from './i18n.svelte';
   import { marks, shaMark } from './search';
   import * as storage from './storage';
 
@@ -107,7 +109,11 @@
     store.ensure(first, end);
   });
 
+  // Light or dark, from the system or chosen in the toolbar: the canvas takes its background from the CSS.
+  const dark = new MediaQuery('(prefers-color-scheme: dark)');
+
   $effect(() => {
+    void dark.current;
     const background = getComputedStyle(scroller).getPropertyValue('--bg').trim() || '#16181d';
     drawGraph(canvas, visible, graphW, background);
   });
@@ -119,6 +125,17 @@
     const visibleH = scroller.clientHeight - ROW_H;
     if (top < scroller.scrollTop) scroller.scrollTop = top;
     else if (top + ROW_H > scroller.scrollTop + visibleH) scroller.scrollTop = top + ROW_H - visibleH;
+  }
+
+  /** The row at the top of the view and how far the list is scrolled, to keep it in place across a reload. */
+  export function topRow(): { row: number; scrollTop: number } {
+    return { row: Math.floor(scroller.scrollTop / ROW_H), scrollTop: scroller.scrollTop };
+  }
+
+  /** Scrolls the list to `top` at once, without waiting for the scroll event to draw the rows there. */
+  export function scrollTo(top: number) {
+    scroller.scrollTop = top;
+    scrollTop = scroller.scrollTop;
   }
 
   /** Selects a row and scrolls so it sits in the middle of the view (used by the sidebar). */
@@ -168,14 +185,12 @@
     class:dragging={drag?.column === column}
     role="separator"
     aria-orientation="vertical"
-    aria-label="Ancho de la columna {label}"
+    aria-label={m().graph.columnWidth(label)}
     aria-valuemin={limits(column, repo.maxLanes).min}
     aria-valuemax={limits(column, repo.maxLanes).max}
     aria-valuenow={widthOf(column)}
     tabindex="0"
-    title={column === 'graph'
-      ? 'Arrastra para cambiar el ancho. Doble clic: ajustar a los carriles'
-      : 'Arrastra para cambiar el ancho. Doble clic: ancho por defecto'}
+    title={column === 'graph' ? m().graph.edgeGraph : m().graph.edge}
     onpointerdown={(e) => onEdgeDown(e, column)}
     onpointermove={onEdgeMove}
     onpointerup={onEdgeUp}
@@ -197,12 +212,12 @@
     aria-rowcount={repo.totalRows}
   >
     <header class="row head" role="row">
-      <span class="cell refs-cell" role="columnheader">Rama / Tag{@render edge('refs', 'Rama / Tag')}</span>
-      <span class="cell" role="columnheader">Grafo{@render edge('graph', 'Grafo')}</span>
-      <span class="cell" role="columnheader">Mensaje</span>
-      <span class="cell" role="columnheader">{@render edge('author', 'Autor')}Autor</span>
-      <span class="cell" role="columnheader">{@render edge('date', 'Fecha')}Fecha</span>
-      <span class="cell" role="columnheader">{@render edge('sha', 'SHA')}SHA</span>
+      <span class="cell refs-cell" role="columnheader">{m().graph.refs}{@render edge('refs', m().graph.refs)}</span>
+      <span class="cell" role="columnheader">{m().graph.graph}{@render edge('graph', m().graph.graph)}</span>
+      <span class="cell" role="columnheader">{m().graph.message}</span>
+      <span class="cell" role="columnheader">{@render edge('author', m().graph.author)}{m().graph.author}</span>
+      <span class="cell" role="columnheader">{@render edge('date', m().graph.date)}{m().graph.date}</span>
+      <span class="cell" role="columnheader">{@render edge('sha', m().graph.sha)}{m().graph.sha}</span>
     </header>
     <div class="spacer" style:height="{repo.totalRows * ROW_H}px">
       {#each visible as { index, row } (index)}

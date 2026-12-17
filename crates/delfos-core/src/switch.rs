@@ -12,6 +12,7 @@ use crate::paths::normalize;
 use std::process::Command;
 
 use gix::refs::Category;
+use serde::Serialize;
 
 /// What to switch to.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -25,39 +26,35 @@ pub enum SwitchTarget<'a> {
     Tag(&'a str),
 }
 
-#[derive(Debug, thiserror::Error, PartialEq, Eq)]
+/// Why a switch failed. Like [`crate::Error`], it reaches the UI as `{ code, detail }` and the UI writes it (ADR
+/// 0015); the `String`s that are not names are what gitoxide or git said, in English.
+#[derive(Debug, thiserror::Error, PartialEq, Eq, Serialize)]
+#[serde(tag = "code", content = "detail", rename_all = "kebab-case")]
 pub enum SwitchError {
-    #[error("no se encontró un repositorio git en esa ruta: {0}")]
+    #[error("no git repository at that path: {0}")]
     Discover(String),
-    #[error("el repositorio no tiene directorio de trabajo (es bare)")]
+    #[error("the repository has no working tree (it is bare)")]
     Bare,
-    #[error("la rama {0} no existe")]
+    #[error("branch {0} does not exist")]
+    #[serde(rename = "branch-not-found")]
     NotFound(String),
-    #[error("el tag {0} no existe")]
+    #[error("tag {0} does not exist")]
     TagNotFound(String),
-    #[error("la rama {branch} está abierta en otro worktree: {path}")]
+    #[error("branch {branch} is checked out in another worktree: {path}")]
     InOtherWorktree { branch: String, path: String },
-    #[error("tienes cambios sin guardar que se perderían al cambiar de rama: {}", .0.join(", "))]
+    /// These files have changes the switch would overwrite.
+    #[error("local changes would be lost: {}", .0.join(", "))]
     LocalChanges(Vec<String>),
     /// `HEAD` is detached and has this many commits that no branch or tag reaches.
-    #[error("{}", unreferenced_message(*.0))]
+    #[error("detached HEAD has {0} commits on no branch or tag")]
     WouldLeaveCommits(usize),
-    #[error("no se encontró git; hace falta tenerlo instalado para cambiar de rama")]
+    /// Finding out whether a detached `HEAD` has such commits failed.
+    #[error("could not check the commits of the detached HEAD: {0}")]
+    UnreferencedCheck(String),
+    #[error("git was not found")]
     GitNotFound,
-    #[error("git no pudo cambiar de rama: {0}")]
+    #[error("git could not switch: {0}")]
     Git(String),
-}
-
-fn unreferenced_message(count: usize) -> String {
-    let commits = if count == 1 {
-        "1 commit que no está".to_owned()
-    } else {
-        format!("{count} commits que no están")
-    };
-    format!(
-        "HEAD está desacoplado y tiene {commits} en ninguna rama ni tag: dejarías de verlos al cambiar. \
-         Crea antes una rama en HEAD (git branch <nombre>)"
-    )
 }
 
 /// What happened.
@@ -154,9 +151,7 @@ fn guard_detached_head(repo: &gix::Repository) -> Result<(), SwitchError> {
     match unreferenced_commits(repo) {
         Ok(0) => Ok(()),
         Ok(count) => Err(SwitchError::WouldLeaveCommits(count)),
-        Err(e) => Err(SwitchError::Git(format!(
-            "no se pudo comprobar si HEAD desacoplado tiene commits sin rama: {e}"
-        ))),
+        Err(e) => Err(SwitchError::UnreferencedCheck(e.to_string())),
     }
 }
 
@@ -310,16 +305,23 @@ mod tests {
     }
 
     #[test]
-    fn says_how_many_commits_would_be_left_behind() {
-        assert!(
-            SwitchError::WouldLeaveCommits(1)
-                .to_string()
-                .contains("1 commit que no está en ninguna")
+    fn errors_cross_to_the_ui_as_a_code_and_their_data() {
+        let json = |e: &SwitchError| serde_json::to_value(e).unwrap();
+        assert_eq!(json(&SwitchError::Bare), serde_json::json!({ "code": "bare" }));
+        assert_eq!(
+            json(&SwitchError::NotFound("main".into())),
+            serde_json::json!({ "code": "branch-not-found", "detail": "main" })
         );
-        assert!(
-            SwitchError::WouldLeaveCommits(3)
-                .to_string()
-                .contains("3 commits que no están en ninguna")
+        assert_eq!(
+            json(&SwitchError::InOtherWorktree {
+                branch: "main".into(),
+                path: "C:/wt".into()
+            }),
+            serde_json::json!({ "code": "in-other-worktree", "detail": { "branch": "main", "path": "C:/wt" } })
+        );
+        assert_eq!(
+            json(&SwitchError::WouldLeaveCommits(3)),
+            serde_json::json!({ "code": "would-leave-commits", "detail": 3 })
         );
     }
 

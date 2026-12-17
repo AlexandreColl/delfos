@@ -109,7 +109,11 @@ struct Side {
 /// If no repository contains `path`, the commit or its first parent cannot be read, or the file is in neither.
 pub fn file_diff(path: impl AsRef<Path>, id: &str, file: &str, from: Option<&str>) -> Result<FileDiff, Error> {
     let repo = gix::discover(path.as_ref()).map_err(|e| Error::Discover(e.to_string()))?;
-    let err = |e: &dyn std::fmt::Display| Error::Diff(format!("{file} en {id}: {e}"));
+    let err = |e: &dyn std::fmt::Display| Error::Diff {
+        file: file.to_owned(),
+        id: id.to_owned(),
+        reason: e.to_string(),
+    };
     let oid = ObjectId::from_hex(id.as_bytes()).map_err(|e| err(&e))?;
     let commit = repo.find_commit(oid).map_err(|e| err(&e))?;
     let new = lookup(&commit.tree().map_err(|e| err(&e))?, file).map_err(|e| err(&e))?;
@@ -122,7 +126,10 @@ pub fn file_diff(path: impl AsRef<Path>, id: &str, file: &str, from: Option<&str
         }
     };
     if old.is_none() && new.is_none() {
-        return Err(err(&"no está ni en el commit ni en su primer padre"));
+        return Err(Error::FileNotFound {
+            file: file.to_owned(),
+            id: id.to_owned(),
+        });
     }
 
     let mode = |side: Option<Side>| side.map(|s| s.kind.as_octal_str().to_string());
@@ -201,7 +208,7 @@ fn content(
         Operation::InternalDiff { algorithm, change } => (algorithm, change),
         Operation::ExternalCommand { change, .. } => (gix::diff::blob::Algorithm::default(), change),
         Operation::SourceOrDestinationIsBinary => return Ok(DiffContent::Binary { old_size, new_size }),
-        Operation::NeitherExists => return Err("no hay nada que comparar".into()),
+        Operation::NeitherExists => return Err("nothing to compare".into()),
     };
 
     let input = change.patch_input();

@@ -1,22 +1,29 @@
 use std::path::Path;
 
 use gix::refs::Category;
+use serde::Serialize;
 
 use crate::history::History;
 use crate::model::{CommitInfo, Head, RefKind, RefLabel};
 
-#[derive(Debug, thiserror::Error)]
+/// Why reading a repository failed. It reaches the UI as `{ code, detail }`, and the UI writes it in the chosen
+/// language (ADR 0015): `Display` is only for logs. The `String`s are what gitoxide said, in English.
+#[derive(Debug, thiserror::Error, Serialize)]
+#[serde(tag = "code", content = "detail", rename_all = "kebab-case")]
 pub enum Error {
-    #[error("no se encontró un repositorio git en esa ruta: {0}")]
+    #[error("no git repository at that path: {0}")]
     Discover(String),
-    #[error("no se pudieron leer las referencias: {0}")]
+    #[error("could not read the references: {0}")]
     References(String),
-    #[error("no se pudo recorrer el historial: {0}")]
+    #[error("could not walk the history: {0}")]
     Walk(String),
-    #[error("no se pudo leer el commit {0}")]
-    Commit(String),
-    #[error("no se pudo comparar {0}")]
-    Diff(String),
+    #[error("could not read commit {id}: {reason}")]
+    Commit { id: String, reason: String },
+    #[error("could not compare {file} in {id}: {reason}")]
+    Diff { file: String, id: String, reason: String },
+    /// The file is neither in the commit nor in its first parent.
+    #[error("{file} is neither in {id} nor in its first parent")]
+    FileNotFound { file: String, id: String },
 }
 
 /// Opens the repository containing `path` and lays out the history reachable from all local
@@ -28,6 +35,8 @@ pub enum Error {
 pub fn load(path: impl AsRef<Path>) -> Result<History, Error> {
     let repo = gix::discover(path.as_ref()).map_err(|e| Error::Discover(e.to_string()))?;
 
+    // Taken first: if the references change while the history is read, the next check reads it again.
+    let state = crate::watch::of(&repo)?;
     let head = read_head(&repo);
     let refs = read_refs(&repo, head.as_ref())?;
 
@@ -53,6 +62,7 @@ pub fn load(path: impl AsRef<Path>) -> Result<History, Error> {
     let commits = read_commits(&repo, tips)?;
     let mut history = History::build(commits, refs, head);
     history.place_branches(branches);
+    history.refs = state;
     Ok(history)
 }
 

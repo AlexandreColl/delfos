@@ -78,6 +78,9 @@ y el test que comprueba cada uno. En resumen:
 - **La búsqueda recorre el historial en el núcleo.** La UI no tiene todas las filas, así que el núcleo busca en cada
   consulta y solo le devuelve cuántos commits coinciden y a cuál saltar, sin guardar resultados
   ([ADR 0014](docs/adr/0014-busqueda-en-el-nucleo.md)).
+- **El núcleo vigila las referencias y la UI recarga.** Mira cada 300 ms la fecha y el tamaño de los ficheros de
+  referencias, sin dejar la carpeta abierta, y avisa a la UI; una huella de las referencias evita leer el historial
+  cuando nada de lo que se ve ha cambiado ([ADR 0016](docs/adr/0016-vigilar-las-referencias.md)).
 
 ## Puesta en marcha
 
@@ -101,8 +104,13 @@ pnpm tauri build                          # instalador NSIS en target/release/bu
 | `pnpm test` · `pnpm test:rust` | Vitest · tests del núcleo, incluidos los de repositorios reales |
 | `pnpm format` | Aplica Prettier y los arreglos de ESLint |
 
-La app recuerda el último repositorio abierto y lo vuelve a abrir al arrancar. Cambiar de rama necesita `git`
-instalado; para ver el grafo no hace falta.
+La app recuerda los 10 últimos repositorios abiertos: vuelve a abrir el último al arrancar, y el botón ▾ junto a
+«Abrir repositorio…» lleva a los demás. El título de la ventana dice el repositorio abierto. Lo que cambia desde
+fuera (un commit en la terminal, un fetch del IDE) aparece solo, sin perder la selección, el diff ni la búsqueda; el
+botón de recargar hace lo mismo. La interfaz está en
+catalán, castellano e inglés: usa el idioma de Windows (o el inglés, si es otro) y su tema claro u oscuro, y los dos se
+cambian en el menú de ajustes (⚙) de la barra. Cambiar de rama necesita `git` instalado; para ver el grafo no hace
+falta.
 
 ## Menú lateral de ramas
 
