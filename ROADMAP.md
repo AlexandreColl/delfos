@@ -86,7 +86,10 @@ el menú contextual y el cambio a un tag.
 | ✅ | Columnas redimensionables y ancho del grafo ajustable: se ajusta solo a sus carriles hasta 480 px, y a mano hasta verlos todos |
 | ✅ | [Release `v0.4.0`](https://github.com/AlexandreColl/delfos/releases/tag/v0.4.0) con el instalador NSIS: búsqueda de commits, columnas redimensionables y ancho del grafo ajustable |
 
-## Fase 5 · v0.5.0 — Repositorios vivos y con muchas ramas
+## Fase 5 · v0.5.0 y v0.6.0 — Repositorios vivos y con muchas ramas
+
+La `v0.5.0` trae los repositorios recientes y la recarga automática; las pestañas y lo que necesitan los
+repositorios con muchas ramas quedan para la `v0.6.0`.
 
 | Estado | Tarea |
 |---|---|
@@ -97,6 +100,7 @@ el menú contextual y el cambio a un tag.
 | 🔬 | Compactar carriles: desplazar las líneas hacia la izquierda cuando se liberan carriles, para que los repositorios con muchas ramas abiertas no se corten |
 | 🔬 | Carga incremental: mostrar las primeras filas antes de terminar de leer todo el historial |
 | 🔬 | Leer los commits en paralelo o desde el commit-graph para bajar del medio segundo en repositorios de 100.000+ commits |
+| ✅ | [Release `v0.5.0`](https://github.com/AlexandreColl/delfos/releases/tag/v0.5.0) con el instalador NSIS: repositorios recientes, recarga automática y, de otras fases, el tema manual y la interfaz en tres idiomas |
 
 ## Fase 6 · v1.0.0 — Distribución
 

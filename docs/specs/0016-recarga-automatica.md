@@ -1,6 +1,6 @@
 # 0016 · Recarga automática
 
-- **Estado:** Implementada (*Unreleased*)
+- **Estado:** Implementada (v0.5.0)
 - **Fecha:** 2026-12-16
 - **ADR:** [0016](../adr/0016-vigilar-las-referencias.md)
 

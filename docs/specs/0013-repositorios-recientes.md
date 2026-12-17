@@ -1,6 +1,6 @@
 # 0013 · Título de la ventana y repositorios recientes
 
-- **Estado:** Implementada (*Unreleased*)
+- **Estado:** Implementada (v0.5.0)
 - **Fecha:** 2026-12-12
 
 ## Problema
