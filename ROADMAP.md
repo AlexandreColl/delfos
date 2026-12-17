@@ -100,7 +100,7 @@ repositorios con muchas ramas quedan para la `v0.6.0`.
 | 🔬 | Compactar carriles: desplazar las líneas hacia la izquierda cuando se liberan carriles, para que los repositorios con muchas ramas abiertas no se corten |
 | 🔬 | Carga incremental: mostrar las primeras filas antes de terminar de leer todo el historial |
 | 🔬 | Leer los commits en paralelo o desde el commit-graph para bajar del medio segundo en repositorios de 100.000+ commits |
-| 🟡 | Release `v0.5.0` con el instalador NSIS: repositorios recientes, recarga automática y, de otras fases, el tema manual y la interfaz en tres idiomas |
+| ✅ | [Release `v0.5.0`](https://github.com/AlexandreColl/delfos/releases/tag/v0.5.0) con el instalador NSIS: repositorios recientes, recarga automática y, de otras fases, el tema manual y la interfaz en tres idiomas |
 
 ## Fase 6 · v1.0.0 — Distribución
 
