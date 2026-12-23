@@ -27,7 +27,8 @@ tiene que abrirse en lo que tarda `git log` y recorrerse sin tirones.
   varios) o `HEAD <SHA corto>` si no.
 - **CA-5.** Si el repositorio no tiene commits, Delfos debe decir «Este repositorio todavía no tiene commits.».
 - **CA-6.** Si la carpeta no es un repositorio git, Delfos debe mostrar el error en una barra que se cierra con ✕, y
-  el repositorio que estaba abierto debe seguir abierto.
+  los repositorios que estaban abiertos deben seguir abiertos. Desde la [spec 0017](0017-pestanas.md), el error sale en
+  la pestaña donde se eligió.
 - **CA-7.** Un clon superficial debe abrirse: los padres que faltan en el repositorio se ignoran.
 - **CA-8.** Con 50.000 commits, leer, ordenar y calcular los carriles debe tardar lo mismo que
   `git log --all --format=…` (unos 0,7 s en release en el equipo de desarrollo). Después, desplazarse por la lista no
@@ -36,7 +37,8 @@ tiene que abrirse en lo que tarda `git log` y recorrerse sin tirones.
   mover la selección, y Escape quitarla.
 - **CA-10.** «Recargar» debe volver a leer el repositorio; desde la [spec 0016](0016-recarga-automatica.md) también lo
   hace solo cuando cambia, y conserva lo que se ve. Al arrancar, Delfos debe abrir el repositorio que se le pasa en la
-  línea de comandos o, si no hay, el último que se abrió.
+  línea de comandos o, si no hay, el último que se vio; desde la [spec 0017](0017-pestanas.md) vuelven todas las
+  pestañas que había.
 - **CA-11.** Delfos debe seguir el tema claro u oscuro del sistema, salvo que se elija otro
   ([0014](0014-tema-manual.md)).
 
@@ -46,7 +48,7 @@ tiene que abrirse en lo que tarda `git log` y recorrerse sin tirones.
   [0007](0007-cambiar-a-un-tag.md)).
 - Enterarse solo de los cambios que hace otro programa en el repositorio: hay que pulsar «Recargar». Lo añadió la
   [spec 0016](0016-recarga-automatica.md).
-- Tener varios repositorios abiertos a la vez.
+- Tener varios repositorios abiertos a la vez. Lo añadió la [spec 0017](0017-pestanas.md).
 - El cuerpo del mensaje en la lista; está en el panel de detalle ([0008](0008-detalle-del-commit.md)).
 
 ## Decisiones
@@ -82,7 +84,7 @@ guarda el resultado en un `History` (`history.rs`). La app de Tauri tiene el `Hi
 | CA-3 | Rust, `order.rs`: `children_precede_parents_even_with_clock_skew`, `merge_comes_before_both_parents`, `newest_branch_first` |
 | CA-4 | Vitest, `sidebar.test.ts`: *names the newest tag HEAD is detached at*. A mano: la barra en una rama, en un tag y en un commit sin tags |
 | CA-5 | Rust, `tests/load.rs`: `empty_repository_has_no_rows`. A mano: el mensaje |
-| CA-6 | Rust, `tests/load.rs`: `not_a_repository_is_an_error`. A mano: el repositorio anterior sigue abierto |
+| CA-6 | Rust, `tests/load.rs`: `not_a_repository_is_an_error`. A mano: los repositorios de las otras pestañas siguen abiertos |
 | CA-7 | Rust, `tests/changes.rs`: `without_the_first_parent_there_is_nothing_to_compare` (abre un clon con `--depth 1`) |
 | CA-8 | `examples/load.rs` sobre un repositorio sintético de 50.000 commits (tabla de rendimiento del README). Vitest, `rows.test.ts`: los cuatro casos de *RowStore* |
 | CA-9 | A mano |

@@ -19,8 +19,9 @@ más agresivo.
   (`git switch --create <rama> --track <remoto>/<rama>`), y avisar «Rama <rama> creada desde <remoto>/<rama>».
 - **CA-3.** En una rama remota que ya tiene rama local con ese nombre, debe cambiar a la local.
 - **CA-4.** En una rama abierta en otro worktree, o en una entrada de la sección Worktrees, debe abrir ese worktree en
-  Delfos y avisar «Abierto el worktree <carpeta>», porque git no deja tener la misma rama en dos sitios. Si el cambio
-  llega al núcleo de todos modos, debe rechazarlo: «la rama <rama> está abierta en otro worktree: <carpeta>».
+  Delfos, desde la [spec 0017](0017-pestanas.md) en su propia pestaña, y avisar «Abierto el worktree <carpeta>», porque
+  git no deja tener la misma rama en dos sitios. Si el cambio llega al núcleo de todos modos, debe rechazarlo: «la rama
+  <rama> está abierta en otro worktree: <carpeta>».
 - **CA-5.** Nunca debe forzar. Si git se niega porque se perderían cambios sin guardar, Delfos no cambia nada y dice
   qué ficheros son. Los cambios que no chocan con la otra rama pasan a ella, como en la terminal.
 - **CA-6.** Una rama que no existe debe rechazarse antes de lanzar git, para que un nombre nunca llegue a git como

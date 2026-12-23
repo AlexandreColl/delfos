@@ -237,19 +237,29 @@ export type AppError =
   | { code: 'would-leave-commits'; detail: number }
   | { code: 'bare' | 'git-not-found' | 'no-repository' };
 
-export const openRepo = (path: string) => invoke<RepoSummary>('open_repo', { path });
-/** The open repository read again, or `null` when its references have not changed since it was read (spec 0016). */
-export const refresh = () => invoke<RepoSummary | null>('refresh');
+// Every command says the tab it is for, by the number it has in `tabs.ts` (ADR 0017).
+
+export const openRepo = (tab: number, path: string) => invoke<RepoSummary>('open_repo', { tab, path });
+/** Forgets the repository of a tab that is closed. */
+export const closeRepo = (tab: number) => invoke<void>('close_repo', { tab });
+/** The repository read again, or `null` when its references have not changed since it was read (spec 0016). */
+export const refresh = (tab: number) => invoke<RepoSummary | null>('refresh', { tab });
 /** Row of a commit by full id, or `null` when it is no longer in the history. */
-export const rowOf = (id: string) => invoke<number | null>('row_of', { id });
-/** Calls `handler` each time the open repository may have changed: its references, worktrees or configuration. */
-export const onRepoChanged = (handler: () => void) => listen('repo-changed', handler);
-export const getRows = (start: number, count: number) => invoke<Row[]>('get_rows', { start, count });
-export const getBranches = () => invoke<Branches>('get_branches');
-export const getCommit = (id: string) => invoke<CommitDetail>('get_commit', { id });
-export const getDiff = (id: string, path: string, from: string | null) =>
-  invoke<FileDiff>('get_diff', { id, path, from });
-export const search = (query: string, start: number, forward: boolean) =>
-  invoke<Search>('search', { query, start, forward });
-export const switchBranch = (kind: SwitchKind, name: string) => invoke<Switched>('switch_branch', { kind, name });
+export const rowOf = (tab: number, id: string) => invoke<number | null>('row_of', { tab, id });
+export const getRows = (tab: number, start: number, count: number) => invoke<Row[]>('get_rows', { tab, start, count });
+export const getBranches = (tab: number) => invoke<Branches>('get_branches', { tab });
+export const getCommit = (tab: number, id: string) => invoke<CommitDetail>('get_commit', { tab, id });
+export const getDiff = (tab: number, id: string, path: string, from: string | null) =>
+  invoke<FileDiff>('get_diff', { tab, id, path, from });
+export const search = (tab: number, query: string, start: number, forward: boolean) =>
+  invoke<Search>('search', { tab, query, start, forward });
+export const switchBranch = (tab: number, kind: SwitchKind, name: string) =>
+  invoke<Switched>('switch_branch', { tab, kind, name });
+/** The repository Delfos was started with, if any. */
 export const initialPath = () => invoke<string | null>('initial_path');
+
+/** Calls `handler` each time the repository of a tab may have changed: its references, worktrees or configuration. */
+export const onRepoChanged = (handler: (tab: number) => void) =>
+  listen<number>('repo-changed', (e) => handler(e.payload));
+/** Calls `handler` when Delfos is launched again with a path: there is only one, and it opens it. */
+export const onOpenPath = (handler: (path: string) => void) => listen<string>('open-path', (e) => handler(e.payload));

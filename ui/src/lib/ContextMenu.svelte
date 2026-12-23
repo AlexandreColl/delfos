@@ -69,6 +69,9 @@
     } else if (e.key === 'Tab') {
       e.preventDefault();
       onclose(true);
+    } else if (e.ctrlKey && e.key !== 'Control') {
+      // A shortcut of the window, such as Ctrl+T: what the menu was opened on may no longer be on screen.
+      onclose(false);
     }
   }
 
@@ -97,7 +100,7 @@
   aria-label={label}
   style:left="{place.x}px"
   style:top="{place.y}px"
-  style:visibility={width ? 'visible' : 'hidden'}
+  style:visibility={width ? undefined : 'hidden'}
   onkeydown={onKey}
   oncontextmenu={(e) => e.preventDefault()}
 >
@@ -123,11 +126,9 @@
     disabled={item.disabled}
     onclick={() => onselect(item.action)}
     onpointerenter={() => !item.disabled && buttons[i]?.focus()}
-    title={item.detail}
   >
     {#if item.checked !== undefined}<span class="check" aria-hidden="true">{item.checked ? '✓' : ''}</span>{/if}
     {item.label}
-    {#if item.detail}<span class="detail">{item.detail}</span>{/if}
   </button>
 {/snippet}
 
@@ -175,11 +176,6 @@
     display: inline-block;
     width: 18px;
     color: var(--accent);
-  }
-  .detail {
-    margin-left: 8px;
-    color: var(--text-dim);
-    font-size: 12px;
   }
   .group {
     padding: 6px 10px 2px;

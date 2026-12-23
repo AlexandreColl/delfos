@@ -34,12 +34,13 @@ recargar. Y recargar empieza de cero: borra la selección, la búsqueda y el dif
 - **CA-6.** Vigilar no debe impedir renombrar, mover ni borrar la carpeta del repositorio mientras Delfos lo enseña.
   Si recargar falla (la carpeta se borró o se movió), Delfos debe decir por qué y seguir enseñando lo que había; si
   vuelve a poder leerlo (la carpeta vuelve a su sitio), el aviso se quita solo.
-- **CA-7.** Abrir otro repositorio sigue empezando de cero, sin selección ni búsqueda. Cambiar de rama desde Delfos
-  recarga como en el CA-4 y, como hasta ahora, lleva la vista al nuevo `HEAD`, que queda seleccionado.
+- **CA-7.** Abrir otro repositorio empieza de cero, sin selección ni búsqueda; desde la [spec 0017](0017-pestanas.md)
+  lo hace en su pestaña, y las demás se quedan como estaban. Cambiar de rama desde Delfos recarga como en el CA-4 y,
+  como hasta ahora, lleva la vista al nuevo `HEAD`, que queda seleccionado.
 - **CA-8.** Al volver a la ventana de Delfos, también debe comprobar si algo ha cambiado, por si se perdió un cambio.
   Si no ha cambiado nada, no vuelve a leer el historial.
-- **CA-9.** Con varias ventanas abiertas, cada una debe estar al día con su repositorio, también si dos enseñan el
-  mismo.
+- **CA-9.** Con varios repositorios abiertos, cada uno en su pestaña desde la [spec 0017](0017-pestanas.md), el que se
+  ve debe estar al día, y los demás ponerse al día al elegirlos.
 
 ## Fuera de alcance
 
@@ -65,7 +66,8 @@ recargar. Y recargar empieza de cero: borra la selección, la búsqueda y el dif
   algo que ella no ve.
 - **Se conserva por commit, no por fila**: un commit nuevo arriba mueve todas las filas. El núcleo dice en qué fila
   está ahora un commit.
-- **Recarga también con la ventana detrás**, para que al volver ya esté al día.
+- **Recarga también con la ventana detrás**, para que al volver ya esté al día. Una pestaña de detrás, no: espera a que
+  la elijan ([spec 0017](0017-pestanas.md)).
 - **La recarga automática no cuenta como abrir el repositorio**: no lo sube en la lista de recientes
   ([spec 0013](0013-repositorios-recientes.md)). El botón «Recargar» sí, como hasta ahora.
 - Cambia el CA-10 de la [spec 0001](0001-abrir-un-repositorio.md) y su fuera de alcance (había que pulsar
@@ -76,12 +78,13 @@ recargar. Y recargar empieza de cero: borra la selección, la búsqueda y el dif
 
 - **Núcleo.** `watch.rs`: `watch(ruta, aviso)` mira la fecha y el tamaño de esos ficheros cada 300 ms, desde su propio
   hilo, y llama al aviso cuando han cambiado y dejan de cambiar. `refs_state(ruta)` calcula la huella.
-- **Comandos.** `open_repo` guarda, con el historial, su huella y el vigilante, que sustituye al del repositorio
-  anterior; cada aviso llega a la UI como el evento `repo-changed`, sin datos. `refresh` lee el historial solo si la
-  huella ha cambiado, y `row_of(id)` dice la fila de un commit.
-- **UI.** `App.svelte` escucha `repo-changed` y el foco de la ventana, y llama a `refresh`. Recargar guarda el commit
-  seleccionado y el de arriba de la vista, y los vuelve a buscar con `row_of`; `GraphView.svelte` desplaza la lista para
-  que el de arriba no se mueva. Una recarga cada vez: un aviso que llega mientras se lee se comprueba al terminar.
+- **Comandos.** `open_repo` guarda en su pestaña, con el historial, su huella y el vigilante; cada aviso llega a la UI
+  como el evento `repo-changed`, que solo dice la pestaña. `refresh` lee el historial solo si la huella ha cambiado, y
+  `row_of(id)` dice la fila de un commit.
+- **UI.** `RepoView.svelte` escucha `repo-changed` y el foco de la ventana, y llama a `refresh`. Recargar guarda el
+  commit seleccionado y el de arriba de la vista, y los vuelve a buscar con `row_of`; `GraphView.svelte` desplaza la
+  lista para que el de arriba no se mueva. Una recarga cada vez: un aviso que llega mientras se lee se comprueba al
+  terminar.
 
 ## Entregado en
 
@@ -101,4 +104,4 @@ recargar. Y recargar empieza de cero: borra la selección, la búsqueda y el dif
 | CA-6 | A mano: con Delfos abierto, renombrar la carpeta del repositorio, pulsar «Recargar» y devolverla a su sitio |
 | CA-7 | A mano: cambiar de rama desde el menú lateral con una búsqueda escrita |
 | CA-8 | A mano: volver a la ventana sin cambios no lee el historial; con un cambio, sí |
-| CA-9 | A mano: dos ventanas del mismo repositorio y un commit en la terminal |
+| CA-9 | A mano: dos pestañas, un commit en la terminal en el repositorio de la de detrás, y elegirla |

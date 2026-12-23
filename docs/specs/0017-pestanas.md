@@ -1,6 +1,6 @@
 # 0017 · Pestañas
 
-- **Estado:** Aprobada
+- **Estado:** Implementada (*Unreleased*)
 - **Fecha:** 2026-12-23
 - **ADR:** [0017](../adr/0017-varios-repositorios-en-una-ventana.md)
 
@@ -90,22 +90,21 @@ varias veces y buscar la ventana buena en la barra de tareas.
   - Lo que en `App.svelte` es de un repositorio (las filas, la selección, el detalle, el diff, la búsqueda y la recarga)
     pasa a un componente, `RepoView.svelte`, con uno por pestaña. El de detrás sigue montado y oculto, así que conserva
     su estado sin guardarlo aparte.
-  - `App.svelte` se queda con la franja, los ajustes y los anchos que comparten todas. Los de las columnas están hoy en
-    `GraphView.svelte` y suben con ellos.
+  - `App.svelte` se queda con la franja, los recientes y los ajustes. Los anchos que comparten todas, también los de las
+    columnas, están en `layout.svelte.ts`.
   - `App.svelte` deja de volver a leer el tema y el idioma al recibir el foco: no hay otra ventana que los cambie.
   - `tabs.ts` tiene las funciones puras: abrir o ir a la que ya está, cerrar y cuál queda elegida, y leer lo guardado.
   - Se guardan las rutas y cuál estaba elegida en el `localStorage` (`delfos.tabs`). Si no hay nada, se abre el primero
     de los recientes, como hasta ahora.
-- **Por comprobar al empezar.** Que la lista conserva su posición mientras está oculta, y que WebView2 deja a la página
-  Ctrl+T, Ctrl+W y Ctrl+Tab.
+- **Comprobado al empezar.** WebView2 deja a la página Ctrl+T, Ctrl+W y Ctrl+Tab. Una lista oculta con
+  `display: none` no se puede medir ni desplazar; con `visibility: hidden` sí, y conserva su posición, así que los
+  `RepoView` de detrás se ocultan de esta forma.
 
-## Tareas
+## Entregado en
 
-- [ ] Esta spec y la ADR 0017, revisadas en su PR.
-- [ ] Los comandos, con un repositorio por pestaña, y su revisión en las ADR 0006 y 0016.
-- [ ] `RepoView.svelte`, sacado de `App.svelte` sin cambiar lo que se ve.
-- [ ] La franja, la pestaña nueva y las pestañas recordadas.
-- [ ] Una sola ventana.
+- [AlexandreColl/delfos#34](https://github.com/AlexandreColl/delfos/pull/34): esta spec y la ADR 0017.
+- [AlexandreColl/delfos#35](https://github.com/AlexandreColl/delfos/pull/35): los comandos con un repositorio por
+  pestaña, `RepoView.svelte`, la franja con la pestaña nueva y las recordadas, y una sola ventana.
 
 ## Verificación
 
@@ -121,8 +120,8 @@ varias veces y buscar la ventana buena en la barra de tareas.
 | CA-8 | Vitest, `tabs.test.ts`: *puts the path of the command line in front*. A mano: `delfos <ruta>` |
 | CA-9 | A mano: renombrar la carpeta de una pestaña recordada y arrancar |
 | CA-10 | A mano: un commit en la terminal en el repositorio de una pestaña de detrás, y elegirla |
-| CA-11 | Rust, `src-tauri`: *a reading that ends after its tab was closed is dropped*. A mano: pasar a otra pestaña mientras se lee un repositorio de 50.000 commits |
-| CA-12 | A mano |
+| CA-11 | Rust, `src-tauri`: *each tab has its own repository*, *a reading that ends after its tab was closed is dropped*. A mano: pasar a otra pestaña mientras se lee un repositorio de 50.000 commits |
+| CA-12 | Vitest, `tabs.test.ts`: *goes to the next and the previous tab, around the ends*. A mano: las teclas y las flechas |
 | CA-13 | A mano: 15 pestañas en una ventana estrecha |
 | CA-14 | A mano: cambiar el tema y un ancho en una pestaña y mirar otra |
-| CA-15 | A mano, con la versión publicada: volver a lanzarla con la ventana minimizada, sin ruta, con una ruta y con una relativa |
+| CA-15 | Rust, `src-tauri`: *a relative path is taken from the folder of the launch*. A mano, con la versión publicada: volver a lanzarla con la ventana minimizada, sin ruta, con una ruta y con una relativa |

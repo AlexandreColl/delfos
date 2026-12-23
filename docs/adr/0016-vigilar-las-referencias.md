@@ -73,3 +73,9 @@ terminal, el fetch automático de un IDE) no se ve hasta recargar a mano
   incremental de la Fase 5).
 - Si mirar cada 300 ms se nota en la batería o con muchísimas referencias sueltas: mirar más despacio con la ventana
   detrás, o usar los avisos del sistema donde no bloquean la carpeta (Linux, macOS).
+
+## Revisiones
+
+- **2026-12-23.** Hay un vigilante por pestaña con un repositorio leído, no uno por ventana, y el evento
+  `repo-changed` dice de qué pestaña es. La UI solo recarga la que se ve; las demás comprueban su huella al elegirlas:
+  ver [0017](0017-varios-repositorios-en-una-ventana.md).

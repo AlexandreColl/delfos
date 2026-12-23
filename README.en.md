@@ -39,7 +39,7 @@ The app has three parts. Each one only knows the one on its left.
 | Part | Where | What it does |
 |---|---|---|
 | **Core** | [`crates/delfos-core`](crates/delfos-core) | Reads the repository with [gitoxide](https://github.com/GitoxideLabs/gitoxide), orders the commits, computes the lane layout, builds the branch menu and reads the detail of a commit with its changed files. Searches by message, author or SHA. Switches branches with `git switch`. Knows nothing about Tauri or the UI: tested with Rust tests and real repositories created with `git` |
-| **App** | [`src-tauri`](src-tauri) | Tauri 2. Loads the history on a worker thread, keeps it in memory and serves it to the UI in windows of rows (`open_repo`, `get_rows`, `get_branches`, `get_commit`, `get_diff`, `search`, `switch_branch`, `initial_path`) |
+| **App** | [`src-tauri`](src-tauri) | Tauri 2. Loads the history on a worker thread, keeps it in memory and serves it to the UI in windows of rows (`open_repo`, `close_repo`, `get_rows`, `get_branches`, `get_commit`, `get_diff`, `search`, `switch_branch`…), one repository per tab |
 | **UI** | [`ui`](ui) | Svelte 5 + 2D canvas. Branch sidebar, search, commit detail panel and file diff; in the graph only the visible rows (plus 20 of overscan) exist in the DOM, and the graph of those rows is painted on a `<canvas>` |
 
 ### Design decisions
@@ -103,13 +103,19 @@ pnpm tauri build                          # NSIS installer in target/release/bun
 | `pnpm test` · `pnpm test:rust` | Vitest · core tests, including the real-repository ones |
 | `pnpm format` | Applies Prettier and ESLint fixes |
 
-The app remembers the last 10 repositories opened: it reopens the latest on start, and the ▾ button next to
-**Open repository…** goes back to the others. The window title names the open repository. What changes from outside
-(a commit in the terminal, a fetch by the IDE) shows up by itself, keeping the selection, the diff and the search; the
-reload button does the same. The interface is in
-Catalan, Spanish and English: it uses the Windows language (or English, for any other) and its light or dark theme,
-and the settings menu (⚙) in the toolbar changes both. Switching branches needs `git` installed; viewing the graph
-does not.
+Each repository opens in its own **tab**, as in a browser. The **+** opens a new one, with **Open repository…** and the
+last 10 opened. A tab comes back just as it was left, and the open ones come back on start. With Delfos open, launching
+it again brings its window to the front, and with a path (`delfos C:\path\to\repo`) opens it there.
+
+| Keys | What they do |
+|---|---|
+| **Ctrl+T** · **Ctrl+W** | Open a tab · close the one in view (or the **✕**, or the middle mouse button) |
+| **Ctrl+Tab** · **Ctrl+Shift+Tab** | Go to the next one · to the previous one |
+
+What changes from outside (a commit in the terminal, a fetch by the IDE) shows up by itself, keeping the selection, the
+diff and the search; the reload button does the same. The interface is in Catalan, Spanish and English: it uses the
+Windows language (or English, for any other) and its light or dark theme, and the settings menu (⚙) in the toolbar
+changes both. Switching branches needs `git` installed; viewing the graph does not.
 
 ## Branch sidebar
 
@@ -126,8 +132,8 @@ A **click** jumps to the commit in the graph and selects it. A **double click** 
 - on a local branch, switches to it with `git switch`;
 - on a remote branch without a local one, creates the local branch tracking it and switches to it; if there is a local
   one, switches to that;
-- on a branch checked out in another worktree, or on a worktree, opens that worktree in Delfos (git does not allow the
-  same branch in two places);
+- on a branch checked out in another worktree, or on a worktree, opens that worktree in its own tab (git does not allow
+  the same branch in two places);
 - on a tag, detaches `HEAD` at its commit (`git switch --detach`), to look at that version;
 - if uncommitted changes would be lost, does not switch and lists the files.
 - if `HEAD` is detached and has commits that are in no branch or tag, does not switch: they would vanish from view.
