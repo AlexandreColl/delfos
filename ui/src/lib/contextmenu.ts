@@ -10,14 +10,11 @@ export type MenuAction =
   | { kind: 'open-worktree'; path: string }
   | { kind: 'jump'; row: number }
   | { kind: 'copy'; text: string }
-  | { kind: 'open-repo'; path: string }
   | { kind: 'theme'; theme: Theme }
   | { kind: 'lang'; lang: LangChoice };
 
 export interface MenuItem {
   label: string;
-  /** Shown dimmed after the label, such as the folder of a recent repository. */
-  detail?: string;
   action: MenuAction;
   disabled?: boolean;
   /** An option of a group, such as the chosen theme: marked with ✓ when true. */

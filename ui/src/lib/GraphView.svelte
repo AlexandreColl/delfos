@@ -11,15 +11,14 @@
     graphWidth,
     keyColumnWidth,
     limits,
-    parseWidths,
     type Column,
   } from './columns';
   import RefBadges from './RefBadges.svelte';
   import { hashColor } from './palette';
   import { absoluteTime, initials, relativeTime } from './format';
   import { m } from './i18n.svelte';
+  import { layout, saveColumns } from './layout.svelte';
   import { marks, shaMark } from './search';
-  import * as storage from './storage';
 
   let {
     repo,
@@ -36,15 +35,14 @@
   } = $props();
 
   const OVERSCAN = 20;
-  const COLUMNS_KEY = 'delfos.columns';
 
   let scroller: HTMLDivElement;
   let canvas: HTMLCanvasElement;
   let scrollTop = $state(0);
   let viewportH = $state(0);
 
-  // Column widths, remembered between sessions. The message takes the room left.
-  let widths = $state(parseWidths(storage.load(COLUMNS_KEY)));
+  // Column widths, the same in every tab. The message takes the room left.
+  const widths = $derived(layout.columns);
   let drag = $state<{ column: Column; startX: number; startWidth: number; moved: boolean } | null>(null);
   const graphW = $derived(graphWidth(widths.graph, repo.maxLanes));
   const columns = $derived(
@@ -58,8 +56,6 @@
     if (column === 'graph') widths.graph = width;
     else widths[column] = width ?? DEFAULT_WIDTHS[column];
   }
-
-  const saveWidths = () => storage.save(COLUMNS_KEY, JSON.stringify(widths));
 
   function onEdgeDown(e: PointerEvent, column: Column) {
     if (e.button !== 0) return;
@@ -76,7 +72,7 @@
 
   function onEdgeUp() {
     // A click without a drag leaves the graph fitting its lanes, instead of fixing the width it has now.
-    if (drag?.moved) saveWidths();
+    if (drag?.moved) saveColumns();
     drag = null;
   }
 
@@ -87,13 +83,13 @@
     if (width !== null) {
       e.preventDefault();
       setWidth(column, width);
-      saveWidths();
+      saveColumns();
     }
   }
 
   function resetWidth(column: Column) {
     setWidth(column, null);
-    saveWidths();
+    saveColumns();
   }
 
   // Window of rows rendered: what is on screen plus some overscan on each side.

@@ -40,3 +40,8 @@ embargo, nunca caben más de unas decenas de filas.
 
 Si al medir el scroll los bloques tardan en llegar de forma visible, se probarían los canales binarios de Tauri o
 bloques más grandes. Si la memoria de la WebView crece demasiado, se liberarían los bloques lejanos.
+
+## Revisiones
+
+- **2026-12-23.** El backend guarda un historial por pestaña, no uno solo, y cada petición dice de qué pestaña es: ver
+  [0017](0017-varios-repositorios-en-una-ventana.md).

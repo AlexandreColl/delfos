@@ -40,7 +40,7 @@ La aplicación tiene tres piezas. Cada una solo conoce a la de su izquierda.
 | Pieza | Dónde | Qué hace |
 |---|---|---|
 | **Núcleo** | [`crates/delfos-core`](crates/delfos-core) | Lee el repositorio con [gitoxide](https://github.com/GitoxideLabs/gitoxide), ordena los commits, calcula el layout de carriles, arma el menú de ramas y lee el detalle de un commit con sus ficheros cambiados. Busca por mensaje, autor o SHA. Cambia de rama con `git switch`. No sabe nada de Tauri ni de la UI: se prueba con tests de Rust y repositorios reales creados con `git` |
-| **App** | [`src-tauri`](src-tauri) | Tauri 2. Carga el historial en un hilo aparte, lo guarda en memoria y lo sirve a la UI por ventanas de filas (`open_repo`, `get_rows`, `get_branches`, `get_commit`, `get_diff`, `search`, `switch_branch`, `initial_path`) |
+| **App** | [`src-tauri`](src-tauri) | Tauri 2. Carga el historial en un hilo aparte, lo guarda en memoria y lo sirve a la UI por ventanas de filas (`open_repo`, `close_repo`, `get_rows`, `get_branches`, `get_commit`, `get_diff`, `search`, `switch_branch`…), un repositorio por pestaña |
 | **UI** | [`ui`](ui) | Svelte 5 + canvas 2D. Menú lateral de ramas, búsqueda, panel de detalle del commit y diff de un fichero; en el grafo solo existen en el DOM las filas visibles (y 20 de margen), y el grafo de esas filas se pinta en un `<canvas>` |
 
 ### Decisiones de diseño
@@ -104,13 +104,19 @@ pnpm tauri build                          # instalador NSIS en target/release/bu
 | `pnpm test` · `pnpm test:rust` | Vitest · tests del núcleo, incluidos los de repositorios reales |
 | `pnpm format` | Aplica Prettier y los arreglos de ESLint |
 
-La app recuerda los 10 últimos repositorios abiertos: vuelve a abrir el último al arrancar, y el botón ▾ junto a
-«Abrir repositorio…» lleva a los demás. El título de la ventana dice el repositorio abierto. Lo que cambia desde
-fuera (un commit en la terminal, un fetch del IDE) aparece solo, sin perder la selección, el diff ni la búsqueda; el
-botón de recargar hace lo mismo. La interfaz está en
-catalán, castellano e inglés: usa el idioma de Windows (o el inglés, si es otro) y su tema claro u oscuro, y los dos se
-cambian en el menú de ajustes (⚙) de la barra. Cambiar de rama necesita `git` instalado; para ver el grafo no hace
-falta.
+Cada repositorio se abre en su **pestaña**, como en un navegador. El **+** abre una nueva, con «Abrir repositorio…» y
+los 10 últimos que se abrieron. Al volver a una pestaña está todo como se dejó, y al arrancar vuelven las que había. Con
+Delfos abierto, volver a lanzarlo trae delante su ventana, y con una ruta (`delfos C:\ruta\al\repo`) la abre en ella.
+
+| Teclas | Qué hacen |
+|---|---|
+| **Ctrl+T** · **Ctrl+W** | Abrir una pestaña · cerrar la que se ve (o la **✕**, o el botón central del ratón) |
+| **Ctrl+Tab** · **Ctrl+Mayús+Tab** | Pasar a la siguiente · a la anterior |
+
+Lo que cambia desde fuera (un commit en la terminal, un fetch del IDE) aparece solo, sin perder la selección, el diff ni
+la búsqueda; el botón de recargar hace lo mismo. La interfaz está en catalán, castellano e inglés: usa el idioma de
+Windows (o el inglés, si es otro) y su tema claro u oscuro, y los dos se cambian en el menú de ajustes (⚙) de la barra.
+Cambiar de rama necesita `git` instalado; para ver el grafo no hace falta.
 
 ## Menú lateral de ramas
 
@@ -126,7 +132,7 @@ Un **clic** salta a su commit en el grafo y lo selecciona. Un **doble clic** (o 
 
 - en una rama local, cambia a ella con `git switch`;
 - en una remota sin rama local, crea la local que la sigue y cambia a ella; si ya hay una local, cambia a la local;
-- en una rama abierta en otro worktree, o en un worktree, abre ese worktree en Delfos (git no deja tener la misma
+- en una rama abierta en otro worktree, o en un worktree, abre ese worktree en su pestaña (git no deja tener la misma
   rama en dos sitios);
 - en un tag, deja `HEAD` desacoplado en su commit (`git switch --detach`), para mirar esa versión;
 - si hay cambios sin guardar que se perderían, no cambia y dice qué ficheros son.

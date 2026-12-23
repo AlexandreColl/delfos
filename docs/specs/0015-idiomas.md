@@ -26,11 +26,11 @@ un idioma que no ha elegido, y los errores del núcleo también llegan escritos 
   «3 days ago»), las del panel de detalle y los separadores de miles.
 - **CA-6.** Los errores del núcleo deben salir en el idioma elegido. El detalle técnico que añaden git o gitoxide sale
   tal cual, como lo escriben ellos (en inglés).
-- **CA-7.** La elección debe recordarse al cerrar Delfos y valer para todas las ventanas abiertas: las otras la toman
-  al recibir el foco.
+- **CA-7.** La elección debe recordarse al cerrar Delfos y valer para todas las pestañas; desde la
+  [spec 0017](0017-pestanas.md) solo hay una ventana.
 - **CA-8.** Si lo guardado no es un idioma conocido, Delfos debe usar el del sistema.
-- **CA-9.** El menú de ajustes se usa con el teclado como el de repositorios recientes, y un lector de pantalla
-  anuncia cada grupo con su nombre.
+- **CA-9.** El menú de ajustes se usa con el teclado como dice la [spec 0014](0014-tema-manual.md) (CA-6), y un lector
+  de pantalla anuncia cada grupo con su nombre.
 
 ## Fuera de alcance
 
@@ -50,8 +50,7 @@ un idioma que no ha elegido, y los errores del núcleo también llegan escritos 
   plugin.
 - **Los errores del núcleo pasan a ser datos**: un código y sus datos, que la UI escribe en el idioma elegido
   ([ADR 0015](../adr/0015-errores-como-datos.md)).
-- **Se guarda en el `localStorage`** (`delfos.lang`: `system`, `ca`, `es` o `en`), como el tema, y cada ventana lo
-  vuelve a leer al recibir el foco.
+- **Se guarda en el `localStorage`** (`delfos.lang`: `system`, `ca`, `es` o `en`), como el tema.
 - **Los tests de la UI siguen en castellano**: se fija el idioma antes de cada test, y los tests nuevos comprueban los
   otros dos donde cambia algo más que el diccionario (fechas, números, plurales y errores).
 
@@ -80,6 +79,6 @@ un idioma que no ha elegido, y los errores del núcleo también llegan escritos 
 | CA-4 | A mano: con un commit seleccionado, una búsqueda y un diff abierto, cambiar de idioma |
 | CA-5 | Vitest, `format.test.ts`: *writes relative dates and numbers in the chosen language* |
 | CA-6 | Rust: los tests comparan las variantes de error. Vitest, `i18n.test.ts`: *writes core errors in the chosen language* |
-| CA-7 | A mano: reiniciar la app con un idioma elegido; con dos ventanas, cambiarlo en una y pasar a la otra |
+| CA-7 | A mano: reiniciar la app con un idioma elegido; con dos pestañas, cambiarlo en una y pasar a la otra |
 | CA-8 | Vitest, `i18n.test.ts`: *reads the stored language and falls back to the system one* |
 | CA-9 | A mano |

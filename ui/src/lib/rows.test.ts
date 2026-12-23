@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Row } from './api';
 
 const getRows = vi.fn();
-vi.mock('./api', () => ({ getRows: (start: number, count: number) => getRows(start, count) }));
+vi.mock('./api', () => ({ getRows: (tab: number, start: number, count: number) => getRows(tab, start, count) }));
 
 const { RowStore, keptScroll } = await import('./rows.svelte');
 const { ROW_H } = await import('./graph');
@@ -13,22 +13,22 @@ const fakeRows = (start: number, count: number) =>
 describe('RowStore', () => {
   beforeEach(() => {
     getRows.mockReset();
-    getRows.mockImplementation(async (start: number, count: number) => fakeRows(start, count));
+    getRows.mockImplementation(async (_tab: number, start: number, count: number) => fakeRows(start, count));
   });
 
   it('fetches only the chunks covering the requested range', async () => {
-    const store = new RowStore(1000);
+    const store = new RowStore(7, 1000);
     store.ensure(250, 300);
     expect(getRows.mock.calls).toEqual([
-      [0, 256],
-      [256, 256],
+      [7, 0, 256],
+      [7, 256, 256],
     ]);
     await vi.waitFor(() => expect(store.get(299)).toBeDefined());
     expect(store.get(299)?.id).toBe('299');
   });
 
   it('does not fetch a chunk twice, even while it is in flight', async () => {
-    const store = new RowStore(1000);
+    const store = new RowStore(7, 1000);
     store.ensure(0, 10);
     store.ensure(5, 20);
     await vi.waitFor(() => expect(store.get(0)).toBeDefined());
@@ -37,13 +37,13 @@ describe('RowStore', () => {
   });
 
   it('never asks past the last row', () => {
-    const store = new RowStore(100);
+    const store = new RowStore(7, 100);
     store.ensure(50, 5000);
-    expect(getRows.mock.calls).toEqual([[0, 256]]);
+    expect(getRows.mock.calls).toEqual([[7, 0, 256]]);
   });
 
   it('returns undefined for rows not loaded yet', () => {
-    const store = new RowStore(1000);
+    const store = new RowStore(7, 1000);
     expect(store.get(10)).toBeUndefined();
   });
 });
@@ -51,11 +51,11 @@ describe('RowStore', () => {
 describe('RowStore.preload', () => {
   beforeEach(() => {
     getRows.mockReset();
-    getRows.mockImplementation(async (start: number, count: number) => fakeRows(start, count));
+    getRows.mockImplementation(async (_tab: number, start: number, count: number) => fakeRows(start, count));
   });
 
   it('waits until the rows are there', async () => {
-    const store = new RowStore(1000);
+    const store = new RowStore(7, 1000);
     await store.preload(-10, 300);
     expect(store.get(0)?.id).toBe('0');
     expect(store.get(299)?.id).toBe('299');

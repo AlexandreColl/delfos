@@ -5,10 +5,11 @@ import { ROW_H } from './graph';
 const CHUNK = 256;
 
 /**
- * Lazily fetches rows from the backend in fixed-size chunks. One store per opened repository,
- * so late responses for a previous repository can never leak into the current one.
+ * Lazily fetches the rows of a tab from the backend in fixed-size chunks. One store per reading of its repository,
+ * so late responses for a previous reading can never leak into the current one.
  */
 export class RowStore {
+  readonly tab: number;
   readonly total: number;
   /** Reactive: reading a row re-renders the reader when its chunk arrives. */
   #chunks = new SvelteMap<number, Row[]>();
@@ -16,7 +17,8 @@ export class RowStore {
   // eslint-disable-next-line svelte/prefer-svelte-reactivity
   #pending = new Map<number, Promise<void>>();
 
-  constructor(total: number) {
+  constructor(tab: number, total: number) {
+    this.tab = tab;
     this.total = total;
   }
 
@@ -28,7 +30,7 @@ export class RowStore {
   ensure(from: number, to: number) {
     for (const c of this.#chunksOf(from, to)) {
       if (this.#chunks.has(c) || this.#pending.has(c)) continue;
-      const fetch = getRows(c * CHUNK, CHUNK)
+      const fetch = getRows(this.tab, c * CHUNK, CHUNK)
         .then((rows) => void this.#chunks.set(c, rows))
         .catch((e) => console.error('get_rows failed', e))
         .finally(() => this.#pending.delete(c));

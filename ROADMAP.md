@@ -96,7 +96,7 @@ repositorios con muchas ramas quedan para la `v0.6.0`.
 | ✅ | Recargar solo cuando cambian `refs/`, `packed-refs` o `HEAD` (vigilar la carpeta `.git`) ([spec 0016](docs/specs/0016-recarga-automatica.md)) |
 | ✅ | Conservar la selección y la posición del scroll al recargar ([spec 0016](docs/specs/0016-recarga-automatica.md)) |
 | ✅ | Repositorios recientes junto a «Abrir repositorio…» y el nombre del repositorio en el título de la ventana ([spec 0013](docs/specs/0013-repositorios-recientes.md)) |
-| ⬜ | Pestañas: varios repositorios en la misma ventana |
+| ✅ | Pestañas: varios repositorios en la misma ventana ([spec 0017](docs/specs/0017-pestanas.md)) |
 | 🔬 | Compactar carriles: desplazar las líneas hacia la izquierda cuando se liberan carriles, para que los repositorios con muchas ramas abiertas no se corten |
 | 🔬 | Carga incremental: mostrar las primeras filas antes de terminar de leer todo el historial |
 | 🔬 | Leer los commits en paralelo o desde el commit-graph para bajar del medio segundo en repositorios de 100.000+ commits |
