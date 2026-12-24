@@ -17,7 +17,8 @@ quedan cortados.
 - **CA-2.** Cada columna debe moverse entre sus límites: Rama / Tag de 60 a 600 px (190 por defecto), Autor de 80 a 480
   (170), Fecha de 70 a 320 (130) y SHA de 60 a 360 (80).
 - **CA-3.** El mensaje nunca debe quedarse con menos de 220 px. Si las columnas no dejan ese sitio, la lista se desplaza
-  en horizontal.
+  en horizontal. Un mensaje que no cabe se corta con puntos suspensivos y no mueve las demás columnas de su fila, que
+  siguen alineadas con la cabecera.
 - **CA-4.** Sin un ancho elegido, el grafo debe ajustarse a sus carriles hasta 480 px (28 carriles).
 - **CA-5.** Arrastrando su borde, el grafo debe poder ensancharse hasta ver todos sus carriles, y no más, o estrecharse
   hasta uno.
@@ -66,7 +67,7 @@ quedan cortados.
 |---|---|
 | CA-1 | Vitest, `columns.test.ts`: *follows the pointer: columns left of the message grow to the right, those on the right to the left*. A mano: arrastrar Rama / Tag y Autor |
 | CA-2 | Vitest, `columns.test.ts`: *limit the graph by its lanes and the rest by fixed bounds* |
-| CA-3 | A mano, en una ventana estrecha |
+| CA-3 | A mano, en una ventana estrecha y con mensajes más largos que su columna |
 | CA-4 | Vitest, `columns.test.ts`: *fits the lanes up to 480 px without a width of its own* |
 | CA-5 | Vitest, `columns.test.ts`: *keeps a chosen width, never wider than every lane nor narrower than one*, *stops the graph at its lanes*. A mano: con 40 ramas abiertas, el grafo se para en 660 px |
 | CA-6 | Vitest, `columns.test.ts`: *leaves the graph wider than one lane to be limited by the lanes of each repository* |

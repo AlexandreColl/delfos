@@ -285,12 +285,14 @@
     grid-template-columns: var(--columns);
     align-items: center;
     height: 28px;
+    /* The columns with the message at its narrowest, the same for every row. `max-content` would make room for the whole
+       message, and push the columns after it out of line. */
+    min-width: min-content;
   }
   .head {
     position: sticky;
     top: 0;
     z-index: 2;
-    min-width: max-content;
     border-bottom: 1px solid var(--border);
     background: var(--bg-elev);
     color: var(--text-dim);
@@ -360,7 +362,6 @@
     position: absolute;
     left: 0;
     right: 0;
-    min-width: max-content;
     cursor: default;
   }
   .spacer .row:hover {
