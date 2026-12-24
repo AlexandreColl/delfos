@@ -9,6 +9,8 @@ export interface Segment {
   from: number;
   to: number;
   color: number;
+  /** Part of the line from a stash to its commit. */
+  stash: boolean;
 }
 
 export interface RefLabel {
@@ -31,6 +33,8 @@ export interface Row {
   refs: RefLabel[];
   isHead: boolean;
   isMerge: boolean;
+  /** For a stash, its number: the 1 of `stash@{1}`. */
+  stash: number | null;
 }
 
 export interface Head {
@@ -42,6 +46,8 @@ export interface RepoSummary {
   path: string;
   name: string;
   totalRows: number;
+  /** The rows that are commits, not stashes. */
+  commits: number;
   maxLanes: number;
   head: Head | null;
   /** Row of the commit `HEAD` points at. */
@@ -168,6 +174,7 @@ export interface CommitDetail {
   message: string;
   author: Signature;
   committer: Signature;
+  /** For a stash, only the commit it was saved on. */
   parents: Parent[];
   /** Files changed against the first parent; `null` when it is not in the repository (a shallow clone). */
   changes: Changes | null;

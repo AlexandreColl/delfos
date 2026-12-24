@@ -17,6 +17,8 @@ pub struct CommitInfo {
     pub commit_time: i64,
     /// First line of the commit message.
     pub summary: String,
+    /// For a stash, its number: the 1 of `stash@{1}`. Its only parent is then the commit it was saved on.
+    pub stash: Option<usize>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
@@ -70,4 +72,6 @@ pub struct Row {
     pub refs: Vec<RefLabel>,
     pub is_head: bool,
     pub is_merge: bool,
+    /// For a stash, its number: the 1 of `stash@{1}`.
+    pub stash: Option<usize>,
 }

@@ -10,7 +10,7 @@ fn main() {
     let history = delfos_core::load(&path).expect("failed to load repository");
     println!(
         "{} commits, {} lanes in {:.0?}",
-        history.rows.len(),
+        history.commits,
         history.max_lanes,
         start.elapsed()
     );

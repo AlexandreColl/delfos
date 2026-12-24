@@ -131,6 +131,8 @@ export const en: Messages = {
   commit: {
     label: 'Commit details',
     title: 'Commit',
+    stashLabel: 'Stash details',
+    stashTitle: 'Stash',
     copySha: (id) => `Copy the full SHA\n${id}`,
     close: 'Close the details',
     closeTitle: 'Close (Esc)',
@@ -140,6 +142,7 @@ export const en: Messages = {
     author: 'Author',
     committer: 'Committer',
     parents: (n) => plural(n, 'Parent', 'Parents'),
+    savedOn: 'Saved on',
     reading: 'Reading the commit…',
     noParents: 'None: this is the first commit',
     goTo: (sha) => `Go to ${sha}`,

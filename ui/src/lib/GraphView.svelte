@@ -15,7 +15,7 @@
   } from './columns';
   import RefBadges from './RefBadges.svelte';
   import { hashColor } from './palette';
-  import { absoluteTime, initials, relativeTime } from './format';
+  import { absoluteTime, initials, relativeTime, stashName } from './format';
   import { m } from './i18n.svelte';
   import { layout, saveColumns } from './layout.svelte';
   import { marks, shaMark } from './search';
@@ -233,7 +233,13 @@
             {@const sha = Math.min(shaMark(row.id, find), row.shortId.length)}
             <span class="cell refs-cell"><RefBadges refs={row.refs} color={row.color} /></span>
             <span class="cell"></span>
-            <span class="cell summary" class:merge={row.isMerge} title={row.summary}>
+            {@const stash = row.stash === null ? null : stashName(row.stash)}
+            <span
+              class="cell summary"
+              class:faded={row.isMerge || stash}
+              title={stash ? `${stash}\n${row.summary}` : row.summary}
+            >
+              {#if stash}<span class="unseen">{stash}</span>{/if}
               {@render marked(row.summary)}
             </span>
             <span class="cell author" title={row.email}>
@@ -383,8 +389,16 @@
   .summary {
     color: var(--text-strong);
   }
-  .summary.merge {
+  .summary.faded {
     color: var(--text-dim);
+  }
+  /* For screen readers: the graph says it with the node. */
+  .unseen {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
   }
   .head-row .summary {
     font-weight: 600;

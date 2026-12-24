@@ -2,7 +2,7 @@
   import type { ChangedFile, CommitDetail, Row, Signature } from './api';
   import ChangeLetter from './ChangeLetter.svelte';
   import { changeTitle, formatCount, moreFiles, recordedTime, reflow, showCommitter, splitPath } from './detail';
-  import { initials, relativeTime } from './format';
+  import { initials, relativeTime, stashName } from './format';
   import { m } from './i18n.svelte';
   import { hashColor } from './palette';
   import RefBadges from './RefBadges.svelte';
@@ -37,6 +37,7 @@
 
   // The detail of another commit may still be on its way: only use it when it is this row's.
   const d = $derived(detail?.id === row.id ? detail : null);
+  const isStash = $derived(row.stash !== null);
   const author = $derived<Signature>(d?.author ?? { name: row.author, email: row.email, time: row.time, offset: 0 });
 
   // A long body shows its first lines and «Mostrar más».
@@ -113,9 +114,9 @@
 {/snippet}
 
 <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
-<aside class="panel" aria-label={m().commit.label} {onkeydown}>
+<aside class="panel" aria-label={isStash ? m().commit.stashLabel : m().commit.label} {onkeydown}>
   <header>
-    <span class="title">{m().commit.title}</span>
+    <span class="title">{isStash ? m().commit.stashTitle : m().commit.title}</span>
     <button class="ghost sha" title={m().commit.copySha(row.id)} onclick={() => oncopy(row.id)}>
       {row.shortId}
       {@render copyIcon()}
@@ -126,6 +127,9 @@
   <div class="scroll" bind:this={scroller}>
     {#if row.refs.length > 0}
       <RefBadges refs={row.refs} color={row.color} all />
+    {/if}
+    {#if row.stash !== null}
+      <span class="mono dim">{stashName(row.stash)}</span>
     {/if}
 
     <div class="heading">
@@ -159,7 +163,7 @@
     </section>
 
     <section>
-      <h3>{m().commit.parents(d ? d.parents.length : 2)}</h3>
+      <h3>{isStash ? m().commit.savedOn : m().commit.parents(d ? d.parents.length : 2)}</h3>
       {#if error}
         <p class="error-text">{error}</p>
       {:else if !d}

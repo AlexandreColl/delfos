@@ -10,6 +10,7 @@ use gix::object::tree::EntryKind;
 use serde::Serialize;
 
 use crate::repo::Error;
+use crate::stash::new_files;
 
 /// Files bigger than this on either side are not compared: diffing them is slow and nobody reads it in a window.
 pub const MAX_FILE_BYTES: u64 = 2 * 1024 * 1024;
@@ -116,7 +117,7 @@ pub fn file_diff(path: impl AsRef<Path>, id: &str, file: &str, from: Option<&str
     };
     let oid = ObjectId::from_hex(id.as_bytes()).map_err(|e| err(&e))?;
     let commit = repo.find_commit(oid).map_err(|e| err(&e))?;
-    let new = lookup(&commit.tree().map_err(|e| err(&e))?, file).map_err(|e| err(&e))?;
+    let mut new = lookup(&commit.tree().map_err(|e| err(&e))?, file).map_err(|e| err(&e))?;
     let old = match commit.parent_ids().next() {
         None => None,
         Some(parent) => {
@@ -125,6 +126,12 @@ pub fn file_diff(path: impl AsRef<Path>, id: &str, file: &str, from: Option<&str
             lookup(&tree, from.unwrap_or(file)).map_err(|e| err(&e))?
         }
     };
+    if old.is_none() && new.is_none() {
+        // A new file of a stash is in a tree of its own.
+        if let Some(tree) = new_files(&commit) {
+            new = lookup(&tree, file).map_err(|e| err(&e))?;
+        }
+    }
     if old.is_none() && new.is_none() {
         return Err(Error::FileNotFound {
             file: file.to_owned(),

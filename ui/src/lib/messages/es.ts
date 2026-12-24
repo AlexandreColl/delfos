@@ -130,6 +130,8 @@ export const es = {
   commit: {
     label: 'Detalle del commit',
     title: 'Commit',
+    stashLabel: 'Detalle del stash',
+    stashTitle: 'Stash',
     copySha: (id: string) => `Copiar el SHA completo\n${id}`,
     close: 'Cerrar el detalle',
     closeTitle: 'Cerrar (Esc)',
@@ -139,6 +141,7 @@ export const es = {
     author: 'Autor',
     committer: 'Committer',
     parents: (n: number) => plural(n, 'Padre', 'Padres'),
+    savedOn: 'Guardado sobre',
     reading: 'Leyendo el commit…',
     noParents: 'Ninguno: es el primer commit',
     goTo: (sha: string) => `Ir a ${sha}`,

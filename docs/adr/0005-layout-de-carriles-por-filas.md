@@ -49,3 +49,11 @@ que tiene que poder probarse sin abrir una ventana.
 
 Si los repositorios de uso real superan a menudo los 28 carriles visibles, se añadiría compactación como opción del
 layout, con sus propios tests.
+
+## Revisiones
+
+- **2026-12-24.** `graph::layout` recibe también qué filas son stashes ([spec 0018](../specs/0018-stashes.md)). Los
+  coloca al final, cuando los commits ya tienen su carril, en el primero que está libre hasta su commit, así que el
+  algoritmo de los commits no cambia. Cada segmento dice si es de la línea de un stash. Un stash sobre un commit antiguo
+  añade un carril a todas las filas que cruza: en un repositorio de 50.000 commits, 30 stashes sobre commits de hace
+  49.000 alargan la lectura de unos 0,54 s a unos 0,63 s.

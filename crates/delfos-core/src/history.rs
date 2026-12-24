@@ -10,6 +10,8 @@ use crate::watch::RefsState;
 #[derive(Debug, Clone)]
 pub struct History {
     pub rows: Vec<Row>,
+    /// How many rows are commits: the rest are stashes.
+    pub commits: usize,
     pub max_lanes: usize,
     pub head: Option<Head>,
     /// Branch sidebar; empty unless the history was read with [`crate::load`].
@@ -68,7 +70,10 @@ impl History {
             .iter()
             .map(|&i| parents[i].iter().map(|&p| row_of[p]).collect())
             .collect();
-        let layout = graph::layout(&row_parents);
+        let stashes: Vec<usize> = (0..order.len())
+            .filter(|&row| commits[order[row]].stash.is_some())
+            .collect();
+        let layout = graph::layout(&row_parents, &stashes);
 
         let mut refs_by_target: HashMap<String, Vec<RefLabel>> = HashMap::new();
         for r in refs {
@@ -79,7 +84,7 @@ impl History {
         let mut by_row: Vec<(usize, CommitInfo)> =
             commits.into_iter().enumerate().map(|(i, c)| (row_of[i], c)).collect();
         by_row.sort_unstable_by_key(|&(row, _)| row);
-        let rows = by_row
+        let rows: Vec<Row> = by_row
             .into_iter()
             .zip(layout.rows)
             .map(|((_, c), g)| {
@@ -90,6 +95,7 @@ impl History {
                     short_id: c.id.chars().take(7).collect(),
                     is_head: head_target == Some(c.id.as_str()),
                     is_merge: c.parents.len() > 1,
+                    stash: c.stash,
                     id: c.id,
                     summary: c.summary,
                     author: c.author_name,
@@ -104,6 +110,7 @@ impl History {
             .collect();
 
         History {
+            commits: rows.len() - stashes.len(),
             rows,
             max_lanes: layout.max_lanes,
             head,

@@ -7,6 +7,10 @@ export const GRAPH_PAD = 10;
 const NODE_R = 6;
 const MERGE_R = 4;
 const BEND_R = ROW_H * 0.4;
+/** Half the side of the box of a stash. */
+const STASH_R = 7;
+/** A period of 7 px fits four times in a row, so the line of a stash goes on from one row to the next without a jump. */
+const STASH_DASH = [4, 3];
 
 export const laneX = (lane: number) => GRAPH_PAD + lane * LANE_W + LANE_W / 2;
 
@@ -46,6 +50,8 @@ export function drawGraph(canvas: HTMLCanvasElement, rows: GraphRow[], width: nu
       const xt = laneX(s.to);
       const bend = Math.min(BEND_R, Math.abs(xt - xf));
       ctx.strokeStyle = laneColor(s.color);
+      ctx.setLineDash(s.stash ? STASH_DASH : []);
+      ctx.lineCap = s.stash ? 'butt' : 'round';
       ctx.beginPath();
       if (s.kind === 'pass') {
         ctx.moveTo(xf, top);
@@ -56,8 +62,9 @@ export function drawGraph(canvas: HTMLCanvasElement, rows: GraphRow[], width: nu
         if (xf !== xt) ctx.arcTo(xf, mid, xt, mid, bend);
         ctx.lineTo(xt, mid);
       } else {
-        // Out of the node sideways, then a rounded elbow down the outgoing lane.
-        ctx.moveTo(xf, mid);
+        // Out of the node sideways, then a rounded elbow down the outgoing lane. A stash is an empty box: its line
+        // starts at the edge.
+        ctx.moveTo(xf, s.stash ? mid + STASH_R : mid);
         if (xf !== xt) ctx.arcTo(xt, mid, xt, bottom, bend);
         ctx.lineTo(xt, bottom);
       }
@@ -65,11 +72,19 @@ export function drawGraph(canvas: HTMLCanvasElement, rows: GraphRow[], width: nu
     }
   });
 
+  ctx.setLineDash([]);
+  ctx.lineCap = 'round';
+
   rows.forEach(({ row }, k) => {
     if (!row) return;
     const x = laneX(row.lane);
     const y = k * ROW_H + ROW_H / 2;
     const color = laneColor(row.color);
+
+    if (row.stash !== null) {
+      drawStash(ctx, x, y, color);
+      return;
+    }
 
     // Connector from the ref labels column to the node.
     if (row.refs.length > 0) {
@@ -101,4 +116,30 @@ export function drawGraph(canvas: HTMLCanvasElement, rows: GraphRow[], width: nu
       ctx.stroke();
     }
   });
+}
+
+/** The node of a stash: a dashed box with a tray inside. */
+function drawStash(ctx: CanvasRenderingContext2D, x: number, y: number, color: string) {
+  ctx.save();
+  ctx.strokeStyle = color;
+  ctx.lineCap = 'butt';
+  ctx.lineWidth = 1.5;
+  ctx.setLineDash([3, 2]);
+  ctx.beginPath();
+  ctx.roundRect(x - STASH_R, y - STASH_R, STASH_R * 2, STASH_R * 2, 3);
+  ctx.stroke();
+
+  ctx.setLineDash([]);
+  ctx.lineWidth = 1.25;
+  ctx.beginPath();
+  ctx.moveTo(x - 3.5, y - 3);
+  ctx.lineTo(x - 3.5, y + 3);
+  ctx.lineTo(x + 3.5, y + 3);
+  ctx.lineTo(x + 3.5, y - 3);
+  ctx.moveTo(x - 3.5, y);
+  ctx.lineTo(x - 1.5, y);
+  ctx.moveTo(x + 1.5, y);
+  ctx.lineTo(x + 3.5, y);
+  ctx.stroke();
+  ctx.restore();
 }

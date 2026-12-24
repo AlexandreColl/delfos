@@ -29,7 +29,8 @@ flowchart LR
     REPO[(".git")] -->|gitoxide| CORE
     subgraph CORE["delfos-core"]
         direction TB
-        R["repo.rs<br/>refs, HEAD, commits"] --> O["order.rs<br/>date order"]
+        ST["stash.rs<br/>stashes"] --> R["repo.rs<br/>refs, HEAD, commits"]
+        R --> O["order.rs<br/>date order"]
         O --> G["graph.rs<br/>carriles"]
         G --> H["history.rs<br/>filas con etiquetas"]
         B["branches.rs<br/>menú de ramas"] --> H
@@ -61,17 +62,19 @@ flowchart LR
    (`spawn_blocking`) para no bloquear el bucle de eventos, así que mientras se puede usar otra pestaña.
 2. `repo.rs` busca el repositorio hacia arriba desde la ruta (`gix::discover`), lee `HEAD` y todas las referencias
    de `refs/heads`, `refs/remotes` y `refs/tags`, y pela los tags anotados hasta su commit.
-3. Recorre todos los commits alcanzables desde esas puntas y decodifica de cada uno los padres, el autor, las dos
-   fechas y la primera línea del mensaje.
+3. `stash.rs` lee los stashes del reflog de `refs/stash`. `repo.rs` recorre todos los commits alcanzables desde esas
+   puntas y desde los commits de los stashes, y decodifica de cada uno los padres, el autor, las dos fechas y la primera
+   línea del mensaje. Cada stash se añade como una fila más, con un solo padre: el commit sobre el que se guardó
+   ([spec 0018](specs/0018-stashes.md)).
 4. `order.rs` los ordena: hijos antes que padres y, entre los disponibles, el más reciente primero.
 5. `graph.rs` recorre las filas y asigna carril, color y segmentos a cada una (ver el
    [README](../README.md#cómo-se-dibuja-el-grafo)).
 6. `history.rs` une cada fila con su commit y sus etiquetas (rama actual primero, luego locales, remotas y tags).
 7. `branches.rs` arma el menú lateral: ramas locales con su remota (y `↑ ↓`), su papel en gitflow y el worktree donde
    están abiertas; remotas por remoto; worktrees y tags. Cada entrada sabe su fila y su color en el grafo.
-8. El comando guarda el `History` en el estado, en su pestaña, y devuelve un resumen: número de filas, ancho del grafo
-   en carriles, `HEAD` y su fila. Si la pestaña se cerró mientras se leía, lo suelta. La UI pide el menú con
-   `get_branches`.
+8. El comando guarda el `History` en el estado, en su pestaña, y devuelve un resumen: número de filas y de commits,
+   ancho del grafo en carriles, `HEAD` y su fila. Si la pestaña se cerró mientras se leía, lo suelta. La UI pide el menú
+   con `get_branches`.
 9. La UI crea un `RowStore` y, según el scroll, pide con `get_rows` los bloques de 256 filas que cubren lo visible
    más 20 filas de margen. Las filas que aún no han llegado se ven como esqueleto.
 10. Cada vez que cambia la ventana visible, el canvas (del alto de esa ventana, no del historial) se repinta.
@@ -116,6 +119,8 @@ flowchart LR
    `changes.rs` compara su árbol con el del primer padre (o con el árbol vacío si es el primer commit), detecta los
    renombrados según `diff.renames` y devuelve los ficheros ordenados por ruta, como mucho 1.000, y cuántos son. Si
    la detección falla porque un clon parcial no tiene los contenidos, los lista sin detectarlos; nunca los descarga.
+   De un stash, el único padre que cuenta es el commit sobre el que se guardó, y los ficheros nuevos de
+   `git stash -u`, que git guarda aparte, se añaden a la lista.
 4. La UI descarta las respuestas que llegan tarde, de una fila que ya no es la seleccionada.
 
 ### Ver el diff de un fichero, paso a paso
@@ -154,15 +159,15 @@ flowchart LR
 ### Recargar sola, paso a paso
 
 1. Al abrir un repositorio, `open_repo` arranca con `watch.rs` un hilo que mira cada 300 ms la fecha y el tamaño de
-   `HEAD`, `packed-refs`, `config`, las ramas, las remotas, los tags y el `HEAD` de cada worktree, en la carpeta
-   común del repositorio. No deja nada abierto, así que la carpeta se puede renombrar o borrar
+   `HEAD`, `packed-refs`, `config`, las ramas, las remotas, los tags, la lista de stashes y el `HEAD` de cada worktree,
+   en la carpeta común del repositorio. No deja nada abierto, así que la carpeta se puede renombrar o borrar
    ([ADR 0016](adr/0016-vigilar-las-referencias.md)).
 2. Cuando algo cambia y en la mirada siguiente ya no, el comando manda a la UI el evento `repo-changed`, que solo dice
    la pestaña. Si es la que se ve, la UI sigue con el paso 3; si no, espera a que la elijan. También lo hace al recibir
    el foco la ventana.
-3. La UI llama a `refresh`. El núcleo calcula la huella de las referencias (ramas, tags y su destino, el `HEAD` de
-   cada worktree y la configuración) y la compara con la del historial que se ve, que se tomó antes de leerlo. Si es
-   la misma (`git gc`, un fetch sin novedades, el cambio de rama que acaba de hacer Delfos), no lee nada.
+3. La UI llama a `refresh`. El núcleo calcula la huella de las referencias (ramas, tags y su destino, los stashes, el
+   `HEAD` de cada worktree y la configuración) y la compara con la del historial que se ve, que se tomó antes de leerlo.
+   Si es la misma (`git gc`, un fetch sin novedades, el cambio de rama que acaba de hacer Delfos), no lee nada.
 4. Si ha cambiado, vuelve a leer el historial como al abrir y devuelve el resumen nuevo. La UI pregunta con `row_of`
    en qué fila están ahora el commit seleccionado y el de arriba de la vista, carga en un `RowStore` nuevo las filas
    que se van a ver, y solo entonces lo cambia todo a la vez: sin parpadeos, con el panel y el diff abiertos.
@@ -246,7 +251,9 @@ son lineales en el número de commits por el número de carriles activos, que en
   (la carga incremental de la Fase 5).
 - Solo hay una ventana: no se pueden ver dos repositorios a la vez, uno al lado del otro
   ([ADR 0017](adr/0017-varios-repositorios-en-una-ventana.md)).
-- Los stashes y las notas no se muestran.
+- Las notas de git no se muestran.
+- Cada stash ocupa un carril: muchos sobre commits antiguos ensanchan el grafo, como las ramas abiertas, hasta que haya
+  compactación de carriles.
 - La única operación es cambiar de rama o a un tag: no hay fetch, ni crear o borrar ramas.
 - La interfaz está en catalán, castellano e inglés, pero lo que añaden git y gitoxide a un error sale en inglés
   ([ADR 0015](adr/0015-errores-como-datos.md)).

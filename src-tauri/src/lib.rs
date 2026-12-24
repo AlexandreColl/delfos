@@ -115,6 +115,8 @@ struct RepoSummary {
     path: String,
     name: String,
     total_rows: usize,
+    /// The rows that are commits, not stashes.
+    commits: usize,
     max_lanes: usize,
     head: Option<Head>,
     /// Row of the commit `HEAD` points at.
@@ -128,6 +130,7 @@ fn summary(path: &str, history: &History) -> RepoSummary {
             .file_name()
             .map_or_else(|| path.to_owned(), |n| n.to_string_lossy().into_owned()),
         total_rows: history.rows.len(),
+        commits: history.commits,
         max_lanes: history.max_lanes,
         head_row: history
             .head

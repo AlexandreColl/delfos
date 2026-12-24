@@ -1,3 +1,4 @@
+use std::collections::HashSet;
 use std::path::Path;
 
 use gix::refs::Category;
@@ -27,7 +28,7 @@ pub enum Error {
 }
 
 /// Opens the repository containing `path` and lays out the history reachable from all local
-/// branches, remote branches, tags and `HEAD`.
+/// branches, remote branches, tags and `HEAD`, with its stashes.
 ///
 /// # Errors
 ///
@@ -56,10 +57,29 @@ pub fn load(path: impl AsRef<Path>) -> Result<History, Error> {
             .filter_map(|w| w.target.as_deref())
             .filter_map(|t| gix::ObjectId::from_hex(t.as_bytes()).ok()),
     );
+    // The commit a stash was saved on may be in no branch any more, after an amend or a rebase.
+    let mut stashes = crate::stash::read(&repo);
+    tips.extend(
+        stashes
+            .iter()
+            .flat_map(|s| &s.parents)
+            .filter_map(|p| gix::ObjectId::from_hex(p.as_bytes()).ok()),
+    );
     tips.sort();
     tips.dedup();
 
-    let commits = read_commits(&repo, tips)?;
+    let mut commits = read_commits(&repo, tips)?;
+    if !stashes.is_empty() {
+        // One that a branch or a tag points at is already there, as the commit it is.
+        let ids: HashSet<&str> = stashes.iter().map(|s| s.id.as_str()).collect();
+        let shown: HashSet<String> = commits
+            .iter()
+            .filter(|c| ids.contains(c.id.as_str()))
+            .map(|c| c.id.clone())
+            .collect();
+        stashes.retain(|s| !shown.contains(&s.id));
+        commits.append(&mut stashes);
+    }
     let mut history = History::build(commits, refs, head);
     history.place_branches(branches);
     history.refs = state;
@@ -126,19 +146,23 @@ fn read_commits(repo: &gix::Repository, tips: Vec<gix::ObjectId>) -> Result<Vec<
     for info in walk {
         let info = info.map_err(|e| err(&e))?;
         let commit = info.object().map_err(|e| err(&e))?;
-        let decoded = commit.decode().map_err(|e| err(&e))?;
-        let author = decoded.author().map_err(|e| err(&e))?;
-        let committer = decoded.committer().map_err(|e| err(&e))?;
-        let summary = decoded.message_summary().to_string();
-        commits.push(CommitInfo {
-            id: info.id.to_string(),
-            parents: decoded.parents().map(|p| p.to_string()).collect(),
-            author_name: author.name.to_string().trim().to_owned(),
-            author_email: author.email.to_string().trim().to_owned(),
-            author_time: author.seconds(),
-            commit_time: committer.seconds(),
-            summary,
-        });
+        commits.push(commit_info(&commit).map_err(|e| err(&e))?);
     }
     Ok(commits)
+}
+
+pub(crate) fn commit_info(commit: &gix::Commit<'_>) -> Result<CommitInfo, gix::Error> {
+    let decoded = commit.decode()?;
+    let author = decoded.author()?;
+    let committer = decoded.committer()?;
+    Ok(CommitInfo {
+        id: commit.id.to_string(),
+        parents: decoded.parents().map(|p| p.to_string()).collect(),
+        author_name: author.name.to_string().trim().to_owned(),
+        author_email: author.email.to_string().trim().to_owned(),
+        author_time: author.seconds(),
+        commit_time: committer.seconds(),
+        summary: decoded.message_summary().to_string(),
+        stash: None,
+    })
 }

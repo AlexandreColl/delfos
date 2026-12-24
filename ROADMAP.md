@@ -88,8 +88,8 @@ el menú contextual y el cambio a un tag.
 
 ## Fase 5 · v0.5.0 y v0.6.0 — Repositorios vivos y con muchas ramas
 
-La `v0.5.0` trae los repositorios recientes y la recarga automática; las pestañas y lo que necesitan los
-repositorios con muchas ramas quedan para la `v0.6.0`.
+La `v0.5.0` trae los repositorios recientes y la recarga automática; la `v0.6.0`, las pestañas y los stashes. Lo que
+sigue en 🔬, para los repositorios con muchas ramas o muy grandes, queda para más adelante.
 
 | Estado | Tarea |
 |---|---|
@@ -97,6 +97,7 @@ repositorios con muchas ramas quedan para la `v0.6.0`.
 | ✅ | Conservar la selección y la posición del scroll al recargar ([spec 0016](docs/specs/0016-recarga-automatica.md)) |
 | ✅ | Repositorios recientes junto a «Abrir repositorio…» y el nombre del repositorio en el título de la ventana ([spec 0013](docs/specs/0013-repositorios-recientes.md)) |
 | ✅ | Pestañas: varios repositorios en la misma ventana ([spec 0017](docs/specs/0017-pestanas.md)) |
+| ✅ | Mostrar los stashes como GitKraken, colgados de su commit ([spec 0018](docs/specs/0018-stashes.md)) |
 | 🔬 | Compactar carriles: desplazar las líneas hacia la izquierda cuando se liberan carriles, para que los repositorios con muchas ramas abiertas no se corten |
 | 🔬 | Carga incremental: mostrar las primeras filas antes de terminar de leer todo el historial |
 | 🔬 | Leer los commits en paralelo o desde el commit-graph para bajar del medio segundo en repositorios de 100.000+ commits |
@@ -118,7 +119,6 @@ repositorios con muchas ramas quedan para la `v0.6.0`.
 | ⬜ | Avatares reales de los autores (Gravatar o GitHub), con opción de desactivarlos: envían el correo (hasheado) a un tercero |
 | ✅ | Tema manual (claro / oscuro / sistema), por defecto el del sistema ([spec 0014](docs/specs/0014-tema-manual.md)) |
 | ⬜ | Exportar el grafo visible como imagen |
-| ⬜ | Mostrar los stashes como GitKraken, colgados de su commit |
 | ⬜ | Ocultar y mostrar ramas (p. ej. solo locales, o sin remotas), recalculando el layout en el núcleo: útil en repositorios con muchas ramas remotas |
 
 ---

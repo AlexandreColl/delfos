@@ -26,6 +26,9 @@ export function initials(name: string): string {
   return letters.toUpperCase();
 }
 
+/** What git calls a stash in the terminal. */
+export const stashName = (stash: number) => `stash@{${stash}}`;
+
 /** What the notice says after copying: the first line, cut at `max` characters, with `…` when there is more. */
 export function copiedNotice(text: string, max = 80): string {
   const first = text.split(/\r?\n/)[0];
