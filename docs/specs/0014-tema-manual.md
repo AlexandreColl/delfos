@@ -18,12 +18,12 @@ Delfos sigue siempre el tema claro u oscuro de Windows. Quien tiene Windows en c
 - **CA-3.** Elegir «Claro» u «Oscuro» debe cambiar al momento toda la ventana a ese tema, sea cual sea el del sistema:
   la barra de título, la lista y el grafo, los paneles, el diff y los menús. Elegir «Como el sistema» vuelve a
   seguirlo.
-- **CA-4.** La elección debe recordarse al cerrar Delfos y aplicarse desde el arranque. Vale para todas las ventanas
-  abiertas: su contenido cambia a la vez, y su barra de título al recibir el foco.
+- **CA-4.** La elección debe recordarse al cerrar Delfos y aplicarse desde el arranque. Vale para todas las pestañas;
+  desde la [spec 0017](0017-pestanas.md) solo hay una ventana.
 - **CA-5.** Si lo guardado no es un tema conocido, Delfos debe seguir el del sistema.
-- **CA-6.** El menú debe usarse con el teclado como el de repositorios recientes: el botón se alcanza con Tab y lo
-  abre con Intro, Espacio o la flecha abajo; las flechas se mueven por las entradas, Intro elige y Escape lo cierra y
-  devuelve el foco al botón. Un lector de pantalla anuncia las entradas como opciones y cuál está marcada.
+- **CA-6.** El menú debe usarse con el teclado: el botón se alcanza con Tab y lo abre con Intro, Espacio o la flecha
+  abajo; las flechas se mueven por las entradas, Intro elige y Escape lo cierra y devuelve el foco al botón. Un lector
+  de pantalla anuncia las entradas como opciones y cuál está marcada.
 
 ## Fuera de alcance
 
@@ -37,12 +37,11 @@ Delfos sigue siempre el tema claro u oscuro de Windows. Quien tiene Windows en c
 - **El tema se aplica a la ventana** con la API de ventanas de Tauri (`setTheme`), que necesita el permiso
   `core:window:allow-set-theme`. En Windows, Tauri pasa ese tema a la WebView2, cuyo `prefers-color-scheme` cambia con
   él: el CSS de los dos temas sirve tal cual, sin repetir los colores, y la barra de título va a juego. «Como el
-  sistema» quita el tema de la ventana (`setTheme(null)`). Tauri guarda ese tema en el perfil de WebView2, que
-  comparten todas las ventanas de Delfos: por eso el contenido de las otras cambia a la vez.
+  sistema» quita el tema de la ventana (`setTheme(null)`).
 - **Se guarda en el `localStorage`** (`delfos.theme`: `system`, `light` o `dark`; otra cosa, o nada, es el del
-  sistema), como los anchos y los recientes. Cada ventana lo vuelve a leer al recibir el foco.
-- **El botón va a la izquierda de Recargar**, con los otros botones de la ventana, y el menú es el de los recientes
-  (`ContextMenu.svelte`), con las entradas marcables.
+  sistema), como los anchos y los recientes.
+- **El botón va a la izquierda de Recargar**, con los otros botones de la ventana, y el menú es el contextual del menú
+  lateral (`ContextMenu.svelte`), con las entradas marcables.
 - **El grafo se vuelve a pintar al cambiar de tema.** El canvas toma el color de fondo del CSS al pintarse, y hasta
   ahora no se repintaba si Windows cambiaba de tema con la app abierta: el borde de los nodos se quedaba con el fondo
   anterior hasta mover la lista.
@@ -67,6 +66,6 @@ núcleo.
 | CA-1 | A mano: sin elegir nada, cambiar el tema de Windows con la app abierta |
 | CA-2 | Vitest, `settings.test.ts`: *lists the theme and the language in the settings menu, marking the chosen ones*. A mano: sin repositorio |
 | CA-3 | A mano: con Windows en claro, elegir «Oscuro», y al revés; revisar la barra de título, el grafo, el detalle, el diff y los menús |
-| CA-4 | A mano: reiniciar la app con «Oscuro» elegido y Windows en claro; con dos ventanas, cambiarlo en una y pasar a la otra |
+| CA-4 | A mano: reiniciar la app con «Oscuro» elegido y Windows en claro; con dos pestañas, cambiarlo en una y pasar a la otra |
 | CA-5 | Vitest, `settings.test.ts`: *reads the stored theme and falls back to the system one* |
 | CA-6 | A mano |

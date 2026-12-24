@@ -9,12 +9,12 @@
 [English](README.en.md) · **Español**
 
 Visor de ramas de git **limpio y rápido**. Abre un repositorio y dibuja su grafo de commits, con cada rama en su carril
-y su color, los merges, las ramas locales y remotas, los tags y el `HEAD`. A la izquierda, un menú con todas las
-ramas (locales, remotas, worktrees y tags, agrupadas como en gitflow) para saltar a cualquiera y cambiar de rama con un
-doble clic. Sin clientes completos ni extras: solo la vista central de un cliente como GitKraken, en una aplicación de
-escritorio ligera.
+y su color, los merges, las ramas locales y remotas, los tags, los stashes y el `HEAD`. A la izquierda, un menú con
+todas las ramas (locales, remotas, worktrees y tags, agrupadas como en gitflow) para saltar a cualquiera y cambiar de
+rama con un doble clic. Sin clientes completos ni extras: solo la vista central de un cliente como GitKraken, en una
+aplicación de escritorio ligera.
 
-![Delfos con el menú lateral de ramas: locales agrupadas por gitflow con su seguimiento, remotas, worktrees y tags, junto al grafo](docs/img/grafo.png)
+![Delfos con tres repositorios en pestañas: a la izquierda, el menú con las ramas locales, las remotas, los worktrees y los tags; a la derecha, el grafo, con dos stashes en cuadros discontinuos](docs/img/grafo.png)
 
 ```powershell
 pnpm install
@@ -40,7 +40,7 @@ La aplicación tiene tres piezas. Cada una solo conoce a la de su izquierda.
 | Pieza | Dónde | Qué hace |
 |---|---|---|
 | **Núcleo** | [`crates/delfos-core`](crates/delfos-core) | Lee el repositorio con [gitoxide](https://github.com/GitoxideLabs/gitoxide), ordena los commits, calcula el layout de carriles, arma el menú de ramas y lee el detalle de un commit con sus ficheros cambiados. Busca por mensaje, autor o SHA. Cambia de rama con `git switch`. No sabe nada de Tauri ni de la UI: se prueba con tests de Rust y repositorios reales creados con `git` |
-| **App** | [`src-tauri`](src-tauri) | Tauri 2. Carga el historial en un hilo aparte, lo guarda en memoria y lo sirve a la UI por ventanas de filas (`open_repo`, `get_rows`, `get_branches`, `get_commit`, `get_diff`, `search`, `switch_branch`, `initial_path`) |
+| **App** | [`src-tauri`](src-tauri) | Tauri 2. Carga el historial en un hilo aparte, lo guarda en memoria y lo sirve a la UI por ventanas de filas (`open_repo`, `close_repo`, `get_rows`, `get_branches`, `get_commit`, `get_diff`, `search`, `switch_branch`…), un repositorio por pestaña |
 | **UI** | [`ui`](ui) | Svelte 5 + canvas 2D. Menú lateral de ramas, búsqueda, panel de detalle del commit y diff de un fichero; en el grafo solo existen en el DOM las filas visibles (y 20 de margen), y el grafo de esas filas se pinta en un `<canvas>` |
 
 ### Decisiones de diseño
@@ -104,13 +104,19 @@ pnpm tauri build                          # instalador NSIS en target/release/bu
 | `pnpm test` · `pnpm test:rust` | Vitest · tests del núcleo, incluidos los de repositorios reales |
 | `pnpm format` | Aplica Prettier y los arreglos de ESLint |
 
-La app recuerda los 10 últimos repositorios abiertos: vuelve a abrir el último al arrancar, y el botón ▾ junto a
-«Abrir repositorio…» lleva a los demás. El título de la ventana dice el repositorio abierto. Lo que cambia desde
-fuera (un commit en la terminal, un fetch del IDE) aparece solo, sin perder la selección, el diff ni la búsqueda; el
-botón de recargar hace lo mismo. La interfaz está en
-catalán, castellano e inglés: usa el idioma de Windows (o el inglés, si es otro) y su tema claro u oscuro, y los dos se
-cambian en el menú de ajustes (⚙) de la barra. Cambiar de rama necesita `git` instalado; para ver el grafo no hace
-falta.
+Cada repositorio se abre en su **pestaña**, como en un navegador. El **+** abre una nueva, con «Abrir repositorio…» y
+los 10 últimos que se abrieron. Al volver a una pestaña está todo como se dejó, y al arrancar vuelven las que había. Con
+Delfos abierto, volver a lanzarlo trae delante su ventana, y con una ruta (`delfos C:\ruta\al\repo`) la abre en ella.
+
+| Teclas | Qué hacen |
+|---|---|
+| **Ctrl+T** · **Ctrl+W** | Abrir una pestaña · cerrar la que se ve (o la **✕**, o el botón central del ratón) |
+| **Ctrl+Tab** · **Ctrl+Mayús+Tab** | Pasar a la siguiente · a la anterior |
+
+Lo que cambia desde fuera (un commit en la terminal, un fetch del IDE) aparece solo, sin perder la selección, el diff ni
+la búsqueda; el botón de recargar hace lo mismo. La interfaz está en catalán, castellano e inglés: usa el idioma de
+Windows (o el inglés, si es otro) y su tema claro u oscuro, y los dos se cambian en el menú de ajustes (⚙) de la barra.
+Cambiar de rama necesita `git` instalado; para ver el grafo no hace falta.
 
 ## Menú lateral de ramas
 
@@ -126,7 +132,7 @@ Un **clic** salta a su commit en el grafo y lo selecciona. Un **doble clic** (o 
 
 - en una rama local, cambia a ella con `git switch`;
 - en una remota sin rama local, crea la local que la sigue y cambia a ella; si ya hay una local, cambia a la local;
-- en una rama abierta en otro worktree, o en un worktree, abre ese worktree en Delfos (git no deja tener la misma
+- en una rama abierta en otro worktree, o en un worktree, abre ese worktree en su pestaña (git no deja tener la misma
   rama en dos sitios);
 - en un tag, deja `HEAD` desacoplado en su commit (`git switch --detach`), para mirar esa versión;
 - si hay cambios sin guardar que se perderían, no cambia y dice qué ficheros son.
@@ -202,6 +208,16 @@ commit con más de 1.000 ficheros muestra los 1.000 primeros y cuántos faltan. 
 faltan los contenidos para compararlos, un fichero renombrado y editado sale como borrado y añadido; en el borde de un
 clon superficial no se pueden listar, porque falta el primer padre.
 
+## Stashes
+
+Lo que se guarda con `git stash` sale en el grafo como un cuadro discontinuo, unido con una línea discontinua al commit
+sobre el que se guardó. Salen todos, no solo el último, cada uno en el lugar que le toca por su fecha. Si ese commit ya
+no está en ninguna rama (tras un `--amend` o un rebase), sigue en el grafo mientras exista el stash.
+
+Al seleccionar uno, el panel enseña su mensaje, su nombre en git (`stash@{1}`), su commit y sus ficheros, también los
+nuevos que se guardaron con `git stash -u`. Delfos solo los enseña: aplicarlos o borrarlos se hace con git, y el grafo
+se pone al día solo.
+
 ## Diff de un fichero
 
 Un clic en un fichero de la lista del panel abre su diff respecto al primer padre, en lugar del grafo y como
@@ -243,7 +259,10 @@ sola fila:
   abajo   ──  bottom: del nodo (centro) al carril que sale (abajo)
 ```
 
-Así la UI puede pintar cualquier ventana de filas sin conocer el resto del grafo. El algoritmo está en
+**4. Stashes.** Se colocan al final, cuando los commits ya tienen su carril: cada uno en el primero que está libre hasta
+su commit. Así nunca mueven una rama.
+
+La UI puede pintar cualquier ventana de filas sin conocer el resto del grafo. El algoritmo está en
 [`graph.rs`](crates/delfos-core/src/graph.rs), con un test por cada caso (fork, merge, merge a un carril existente,
 carriles reutilizados, historias sin relación).
 

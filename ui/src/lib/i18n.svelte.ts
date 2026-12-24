@@ -39,16 +39,11 @@ const savedChoice = parseLang(storage.load(LANG_KEY));
 /** The chosen language and the one on screen. */
 export const locale = $state({ choice: savedChoice, lang: resolve(savedChoice) });
 
-/** Changes the language, and remembers it unless it comes from another window (`save: false`). */
-export function setLang(choice: LangChoice, save = true) {
+/** Changes the language, and remembers it. */
+export function setLang(choice: LangChoice) {
   locale.choice = choice;
   locale.lang = resolve(choice);
-  if (save) storage.save(LANG_KEY, choice);
-}
-
-/** Another window may have chosen another language. */
-export function rereadLang() {
-  setLang(parseLang(storage.load(LANG_KEY)), false);
+  storage.save(LANG_KEY, choice);
 }
 
 /** The texts in the language on screen. */

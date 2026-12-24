@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { SIDEBAR, clampWidth, dragTo, keyWidth, maxWidth, parseWidth } from './layout';
+import { SIDEBAR, clampWidth, dragTo, keyWidth, maxWidth, parseWidth } from './layout.svelte';
 
 describe('maxWidth', () => {
   it('leaves room for the graph and never goes past the absolute limits', () => {

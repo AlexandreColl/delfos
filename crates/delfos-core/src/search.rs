@@ -122,6 +122,7 @@ mod tests {
                 author_time: 0,
                 commit_time: i64::try_from(n - i).unwrap(),
                 summary: summary.to_owned(),
+                stash: None,
             })
             .collect();
         History::build(infos, Vec::new(), None)

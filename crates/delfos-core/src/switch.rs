@@ -157,8 +157,8 @@ fn guard_detached_head(repo: &gix::Repository) -> Result<(), SwitchError> {
 
 type BoxError = Box<dyn std::error::Error + Send + Sync>;
 
-/// Commits reachable from a detached `HEAD` but from no branch, remote branch or tag, the references
-/// the graph is drawn from (so `refs/stash` does not count). Zero when `HEAD` is on a branch or unborn.
+/// Commits reachable from a detached `HEAD` but from no branch, remote branch or tag. A stash saved on them does not
+/// count: dropping it would lose them. Zero when `HEAD` is on a branch or unborn.
 fn unreferenced_commits(repo: &gix::Repository) -> Result<usize, BoxError> {
     if repo.head_name()?.is_some() {
         return Ok(0);

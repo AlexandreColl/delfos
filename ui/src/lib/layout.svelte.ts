@@ -1,3 +1,6 @@
+import { parseWidths } from './columns';
+import * as storage from './storage';
+
 /** Width limits of the branch sidebar, in CSS pixels. */
 export const SIDEBAR = {
   /** Width on first start, and after a double click on the splitter. */
@@ -57,3 +60,27 @@ export function keyWidth(width: number, key: string, shift: boolean, windowWidth
       return null;
   }
 }
+
+const SIDEBAR_WIDTH_KEY = 'delfos.sidebarWidth';
+const SIDEBAR_COLLAPSED_KEY = 'delfos.sidebarCollapsed';
+const COLUMNS_KEY = 'delfos.columns';
+
+/** The widths on screen: the same in every tab (spec 0017), and remembered between sessions. */
+export const layout = $state({
+  sidebarWidth: parseWidth(storage.load(SIDEBAR_WIDTH_KEY)),
+  sidebarCollapsed: storage.load(SIDEBAR_COLLAPSED_KEY) === '1',
+  columns: parseWidths(storage.load(COLUMNS_KEY)),
+});
+
+export function setSidebarCollapsed(value: boolean) {
+  layout.sidebarCollapsed = value;
+  storage.save(SIDEBAR_COLLAPSED_KEY, value ? '1' : '0');
+}
+
+export function setSidebarWidth(value: number) {
+  layout.sidebarWidth = value;
+  storage.save(SIDEBAR_WIDTH_KEY, String(value));
+}
+
+/** Remembers the widths of the columns: at the end of a drag, not at each step. */
+export const saveColumns = () => storage.save(COLUMNS_KEY, JSON.stringify(layout.columns));

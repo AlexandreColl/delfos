@@ -5,6 +5,32 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-24
+
+### Added
+
+- Tabs: several repositories open in one window, as in a browser. The **+** opens a new tab, with «Abrir repositorio…»
+  and the recent repositories; a worktree opens from the sidebar in its own tab. Each tab keeps its selected commit,
+  diff, search and scroll position, and the open ones come back on start, each read the first time it is chosen. Ctrl+T,
+  Ctrl+W, Ctrl+Tab and Ctrl+Shift+Tab work as in a browser
+  ([ADR 0017](docs/adr/0017-varios-repositorios-en-una-ventana.md)).
+- Stashes in the graph: every one, not just the latest, as a dashed box with a dashed line to the commit it was saved
+  on, which stays in the graph even if no branch has it any more. The panel shows its message, its number (`stash@{1}`)
+  and its files, including the new ones of `git stash -u`. They are found by the search, never move a branch, and
+  creating or dropping one outside Delfos updates the graph by itself.
+
+### Changed
+
+- Only one Delfos runs at a time: launching it again brings its window to the front, and opens the path it was given in
+  a tab.
+- «Abrir repositorio…» and the recent repositories move from the toolbar to the new tab, so opening one never replaces
+  the one in view.
+
+### Fixed
+
+- A message longer than its column no longer pushes the author, date and SHA of its row out of line: it is cut with an
+  ellipsis, and every row stays under the header.
+
 ## [0.5.0] - 2026-12-17
 
 ### Added

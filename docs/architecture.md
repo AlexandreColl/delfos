@@ -29,7 +29,8 @@ flowchart LR
     REPO[(".git")] -->|gitoxide| CORE
     subgraph CORE["delfos-core"]
         direction TB
-        R["repo.rs<br/>refs, HEAD, commits"] --> O["order.rs<br/>date order"]
+        ST["stash.rs<br/>stashes"] --> R["repo.rs<br/>refs, HEAD, commits"]
+        R --> O["order.rs<br/>date order"]
         O --> G["graph.rs<br/>carriles"]
         G --> H["history.rs<br/>filas con etiquetas"]
         B["branches.rs<br/>menú de ramas"] --> H
@@ -38,14 +39,15 @@ flowchart LR
         H --> SR["search.rs<br/>búsqueda"]
         W["watch.rs<br/>vigilar y huella"]
     end
-    CORE --> APP["src-tauri<br/>Mutex&lt;Arc&lt;History&gt;&gt;"]
-    APP <-->|"IPC: open_repo, refresh, row_of, get_rows,<br/>get_branches, get_commit, get_diff,<br/>search, switch_branch"| UI
-    APP -.->|"evento repo-changed"| UI
+    CORE --> APP["src-tauri<br/>un History por pestaña"]
+    APP <-->|"IPC: open_repo, close_repo, refresh, row_of,<br/>get_rows, get_branches, get_commit, get_diff,<br/>search, switch_branch"| UI
+    APP -.->|"eventos repo-changed, open-path"| UI
     APP -->|switch_branch| GIT["git switch"]
     subgraph UI["ui (WebView2)"]
         direction TB
-        Q["Búsqueda<br/>barra de arriba"] --> V
-        SB["Sidebar<br/>ramas"] --> V["GraphView<br/>filas visibles"]
+        T["App<br/>pestañas"] --> Q
+        Q["RepoView, uno por pestaña<br/>barra y búsqueda"] --> V
+        T --> SB["Sidebar<br/>ramas"] --> V["GraphView<br/>filas visibles"]
         V --> P["CommitPanel<br/>detalle"]
         P --> DV["DiffView<br/>diff de un fichero"]
         S["RowStore<br/>bloques de 256"] --> V
@@ -55,23 +57,40 @@ flowchart LR
 
 ### Abrir un repositorio, paso a paso
 
-1. La UI llama a `open_repo(ruta)`. El comando lanza la carga en un hilo aparte (`spawn_blocking`) para no bloquear
-   el bucle de eventos.
+1. La UI llama a `open_repo(pestaña, ruta)`: todos los comandos dicen de qué pestaña son
+   ([ADR 0017](adr/0017-varios-repositorios-en-una-ventana.md)). El comando lanza la carga en un hilo aparte
+   (`spawn_blocking`) para no bloquear el bucle de eventos, así que mientras se puede usar otra pestaña.
 2. `repo.rs` busca el repositorio hacia arriba desde la ruta (`gix::discover`), lee `HEAD` y todas las referencias
    de `refs/heads`, `refs/remotes` y `refs/tags`, y pela los tags anotados hasta su commit.
-3. Recorre todos los commits alcanzables desde esas puntas y decodifica de cada uno los padres, el autor, las dos
-   fechas y la primera línea del mensaje.
+3. `stash.rs` lee los stashes del reflog de `refs/stash`. `repo.rs` recorre todos los commits alcanzables desde esas
+   puntas y desde los commits de los stashes, y decodifica de cada uno los padres, el autor, las dos fechas y la primera
+   línea del mensaje. Cada stash se añade como una fila más, con un solo padre: el commit sobre el que se guardó
+   ([spec 0018](specs/0018-stashes.md)).
 4. `order.rs` los ordena: hijos antes que padres y, entre los disponibles, el más reciente primero.
 5. `graph.rs` recorre las filas y asigna carril, color y segmentos a cada una (ver el
    [README](../README.md#cómo-se-dibuja-el-grafo)).
 6. `history.rs` une cada fila con su commit y sus etiquetas (rama actual primero, luego locales, remotas y tags).
 7. `branches.rs` arma el menú lateral: ramas locales con su remota (y `↑ ↓`), su papel en gitflow y el worktree donde
    están abiertas; remotas por remoto; worktrees y tags. Cada entrada sabe su fila y su color en el grafo.
-8. El comando guarda el `History` en el estado y devuelve un resumen: número de filas, ancho del grafo en carriles,
-   `HEAD` y su fila. La UI pide el menú con `get_branches`.
+8. El comando guarda el `History` en el estado, en su pestaña, y devuelve un resumen: número de filas y de commits,
+   ancho del grafo en carriles, `HEAD` y su fila. Si la pestaña se cerró mientras se leía, lo suelta. La UI pide el menú
+   con `get_branches`.
 9. La UI crea un `RowStore` y, según el scroll, pide con `get_rows` los bloques de 256 filas que cubren lo visible
    más 20 filas de margen. Las filas que aún no han llegado se ven como esqueleto.
 10. Cada vez que cambia la ventana visible, el canvas (del alto de esa ventana, no del historial) se repinta.
+
+### Pasar de una pestaña a otra, paso a paso
+
+1. Cada pestaña tiene su `RepoView`, con su selección, su diff, su búsqueda y su menú lateral. Los de detrás siguen
+   montados y ocultos con `visibility: hidden`, que conserva la posición de sus listas, así que cambiar de pestaña es
+   cambiar cuál se ve ([ADR 0017](adr/0017-varios-repositorios-en-una-ventana.md)).
+2. La primera vez que se elige una pestaña recordada, se lee su repositorio. Las demás veces, la UI llama a `refresh`,
+   que solo lee si la huella de las referencias ha cambiado mientras estaba detrás.
+3. Cerrar una pestaña desmonta su `RepoView` y llama a `close_repo`, que suelta su historial y para su vigilante.
+4. Las rutas abiertas y cuál se ve se guardan en el `localStorage` en cada cambio, y vuelven al arrancar.
+5. Si Delfos ya está abierto y se vuelve a lanzar, el plugin `single-instance` cierra el proceso nuevo y avisa al
+   primero, que trae delante su ventana y manda la ruta, si la hay, en el evento `open-path`. La UI va a su pestaña o la
+   abre.
 
 ### Buscar un commit, paso a paso
 
@@ -100,6 +119,8 @@ flowchart LR
    `changes.rs` compara su árbol con el del primer padre (o con el árbol vacío si es el primer commit), detecta los
    renombrados según `diff.renames` y devuelve los ficheros ordenados por ruta, como mucho 1.000, y cuántos son. Si
    la detección falla porque un clon parcial no tiene los contenidos, los lista sin detectarlos; nunca los descarga.
+   De un stash, el único padre que cuenta es el commit sobre el que se guardó, y los ficheros nuevos de
+   `git stash -u`, que git guarda aparte, se añaden a la lista.
 4. La UI descarta las respuestas que llegan tarde, de una fila que ya no es la seleccionada.
 
 ### Ver el diff de un fichero, paso a paso
@@ -138,14 +159,15 @@ flowchart LR
 ### Recargar sola, paso a paso
 
 1. Al abrir un repositorio, `open_repo` arranca con `watch.rs` un hilo que mira cada 300 ms la fecha y el tamaño de
-   `HEAD`, `packed-refs`, `config`, las ramas, las remotas, los tags y el `HEAD` de cada worktree, en la carpeta
-   común del repositorio. No deja nada abierto, así que la carpeta se puede renombrar o borrar
+   `HEAD`, `packed-refs`, `config`, las ramas, las remotas, los tags, la lista de stashes y el `HEAD` de cada worktree,
+   en la carpeta común del repositorio. No deja nada abierto, así que la carpeta se puede renombrar o borrar
    ([ADR 0016](adr/0016-vigilar-las-referencias.md)).
-2. Cuando algo cambia y en la mirada siguiente ya no, el comando manda a la UI el evento `repo-changed`, sin datos.
-   La UI hace lo mismo al recibir el foco.
-3. La UI llama a `refresh`. El núcleo calcula la huella de las referencias (ramas, tags y su destino, el `HEAD` de
-   cada worktree y la configuración) y la compara con la del historial que se ve, que se tomó antes de leerlo. Si es
-   la misma (`git gc`, un fetch sin novedades, el cambio de rama que acaba de hacer Delfos), no lee nada.
+2. Cuando algo cambia y en la mirada siguiente ya no, el comando manda a la UI el evento `repo-changed`, que solo dice
+   la pestaña. Si es la que se ve, la UI sigue con el paso 3; si no, espera a que la elijan. También lo hace al recibir
+   el foco la ventana.
+3. La UI llama a `refresh`. El núcleo calcula la huella de las referencias (ramas, tags y su destino, los stashes, el
+   `HEAD` de cada worktree y la configuración) y la compara con la del historial que se ve, que se tomó antes de leerlo.
+   Si es la misma (`git gc`, un fetch sin novedades, el cambio de rama que acaba de hacer Delfos), no lee nada.
 4. Si ha cambiado, vuelve a leer el historial como al abrir y devuelve el resumen nuevo. La UI pregunta con `row_of`
    en qué fila están ahora el commit seleccionado y el de arriba de la vista, carga en un `RowStore` nuevo las filas
    que se van a ver, y solo entonces lo cambia todo a la vez: sin parpadeos, con el panel y el diff abiertos.
@@ -173,6 +195,7 @@ flowchart LR
 | [0014](adr/0014-busqueda-en-el-nucleo.md) | La búsqueda recorre el historial en el núcleo y solo devuelve a qué commit saltar | Buscar en todo el historial sin que la respuesta crezca con el repositorio ni con los resultados |
 | [0015](adr/0015-errores-como-datos.md) | El núcleo devuelve los errores como datos y la UI los escribe | Los errores se leen en el idioma elegido, y un código sin texto no compila |
 | [0016](adr/0016-vigilar-las-referencias.md) | El núcleo vigila las referencias del repositorio y avisa a la UI para que recargue | La vista al día sin pulsar nada, sin bloquear la carpeta y sin leer de más |
+| [0017](adr/0017-varios-repositorios-en-una-ventana.md) | Una sola ventana, con un repositorio por pestaña en el backend | Volver a una pestaña es inmediato, y se puede usar una mientras otra se lee |
 
 ## 4. Atributos de calidad
 
@@ -207,6 +230,7 @@ son lineales en el número de commits por el número de carriles activos, que en
 | Escala | Qué se nota | Qué haría falta |
 |---|---|---|
 | 10× (500.000 commits) | ~7 s de carga con la ventana vacía (extrapolado); cientos de MB de filas en memoria, porque cada fila guarda sus textos y segmentos (estimado, sin medir) | Carga incremental (mostrar las primeras filas mientras se lee el resto), filas más compactas (índices en vez de cadenas repetidas) |
+| Muchas pestañas con repositorios grandes | Cada pestaña leída guarda su historial en memoria hasta que se cierra | Soltar el historial de las que llevan un rato detrás y volver a leerlo al elegirlas (ADR 0017) |
 | Muchas ramas abiertas a la vez | Sin ancho propio, el grafo se ajusta a sus carriles hasta 480 px (28) y corta los de la derecha; ensancharlo a mano para verlos todos le quita sitio al mensaje | Compactar carriles (Fase 5) |
 | Monorepos con miles de refs | Muchas etiquetas por fila y carga de refs lenta | Filtro de ramas y leer solo las refs elegidas |
 | Muchas ramas con remota muy divergente | Calcular `↑ ↓` recorre los commits que separan cada rama de su remota, una vez por rama al abrir | Calcularlo bajo demanda o con el commit-graph (números de generación) |
@@ -225,7 +249,11 @@ son lineales en el número de commits por el número de carriles activos, que en
   ([ADR 0014](adr/0014-busqueda-en-el-nucleo.md)).
 - Recargar, solo o con el botón, vuelve a leer todo el historial: en un repositorio enorme que cambia a menudo se nota
   (la carga incremental de la Fase 5).
-- Los stashes y las notas no se muestran.
+- Solo hay una ventana: no se pueden ver dos repositorios a la vez, uno al lado del otro
+  ([ADR 0017](adr/0017-varios-repositorios-en-una-ventana.md)).
+- Las notas de git no se muestran.
+- Cada stash ocupa un carril: muchos sobre commits antiguos ensanchan el grafo, como las ramas abiertas, hasta que haya
+  compactación de carriles.
 - La única operación es cambiar de rama o a un tag: no hay fetch, ni crear o borrar ramas.
 - La interfaz está en catalán, castellano e inglés, pero lo que añaden git y gitoxide a un error sale en inglés
   ([ADR 0015](adr/0015-errores-como-datos.md)).

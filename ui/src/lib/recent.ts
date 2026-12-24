@@ -1,5 +1,3 @@
-import type { MenuItem } from './contextmenu';
-
 /** How many repositories the recent list keeps. */
 export const MAX_RECENT = 10;
 
@@ -17,12 +15,14 @@ export function addRecent(list: string[], path: string): string[] {
   return [path, ...removeRecent(list, path)].slice(0, MAX_RECENT);
 }
 
+/** The paths in something remembered; nothing else counts. */
+export const pathsIn = (value: unknown): string[] =>
+  Array.isArray(value) ? value.filter((p): p is string => typeof p === 'string' && p !== '') : [];
+
 /** The remembered list; anything that is not a list of paths counts as empty. */
 export function parseRecent(raw: string | null): string[] {
   try {
-    const value: unknown = JSON.parse(raw ?? '[]');
-    if (!Array.isArray(value)) return [];
-    return value.filter((p): p is string => typeof p === 'string' && p !== '').slice(0, MAX_RECENT);
+    return pathsIn(JSON.parse(raw ?? '[]')).slice(0, MAX_RECENT);
   } catch {
     return [];
   }
@@ -39,14 +39,4 @@ export function splitRepoPath(path: string): { name: string; folder: string } {
     name: trimmed.slice(cut + 1),
     folder: folder === '' || folder.endsWith(':') ? `${folder}${trimmed[cut]}` : folder,
   };
-}
-
-/** The entries of the recent list: the other repositories, newest first, each with its folder. */
-export function recentMenu(list: string[], current: string | null): MenuItem[] {
-  return list
-    .filter((p) => current === null || !samePath(p, current))
-    .map((path) => {
-      const { name, folder } = splitRepoPath(path);
-      return { label: name, detail: folder, action: { kind: 'open-repo', path } };
-    });
 }

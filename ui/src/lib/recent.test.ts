@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { MAX_RECENT, addRecent, parseRecent, recentMenu, removeRecent, samePath, splitRepoPath } from './recent';
+import { MAX_RECENT, addRecent, parseRecent, removeRecent, samePath, splitRepoPath } from './recent';
 
 describe('addRecent', () => {
   it('puts the opened repository first without repeating it', () => {
@@ -48,17 +48,5 @@ describe('splitRepoPath', () => {
     expect(splitRepoPath('/home/ana/repo')).toEqual({ name: 'repo', folder: '/home/ana' });
     expect(splitRepoPath('/repo')).toEqual({ name: 'repo', folder: '/' });
     expect(splitRepoPath('repo')).toEqual({ name: 'repo', folder: '' });
-  });
-});
-
-describe('recentMenu', () => {
-  it('lists the other repositories, newest first, with their folder', () => {
-    const list = ['C:\\work\\delfos', 'C:\\work\\api', 'D:\\web'];
-    expect(recentMenu(list, 'c:/work/delfos')).toEqual([
-      { label: 'api', detail: 'C:\\work', action: { kind: 'open-repo', path: 'C:\\work\\api' } },
-      { label: 'web', detail: 'D:\\', action: { kind: 'open-repo', path: 'D:\\web' } },
-    ]);
-    expect(recentMenu(list, null)).toHaveLength(3);
-    expect(recentMenu(['C:\\work\\delfos'], 'C:\\work\\delfos')).toEqual([]);
   });
 });

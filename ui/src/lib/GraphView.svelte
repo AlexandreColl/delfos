@@ -11,15 +11,14 @@
     graphWidth,
     keyColumnWidth,
     limits,
-    parseWidths,
     type Column,
   } from './columns';
   import RefBadges from './RefBadges.svelte';
   import { hashColor } from './palette';
-  import { absoluteTime, initials, relativeTime } from './format';
+  import { absoluteTime, initials, relativeTime, stashName } from './format';
   import { m } from './i18n.svelte';
+  import { layout, saveColumns } from './layout.svelte';
   import { marks, shaMark } from './search';
-  import * as storage from './storage';
 
   let {
     repo,
@@ -36,15 +35,14 @@
   } = $props();
 
   const OVERSCAN = 20;
-  const COLUMNS_KEY = 'delfos.columns';
 
   let scroller: HTMLDivElement;
   let canvas: HTMLCanvasElement;
   let scrollTop = $state(0);
   let viewportH = $state(0);
 
-  // Column widths, remembered between sessions. The message takes the room left.
-  let widths = $state(parseWidths(storage.load(COLUMNS_KEY)));
+  // Column widths, the same in every tab. The message takes the room left.
+  const widths = $derived(layout.columns);
   let drag = $state<{ column: Column; startX: number; startWidth: number; moved: boolean } | null>(null);
   const graphW = $derived(graphWidth(widths.graph, repo.maxLanes));
   const columns = $derived(
@@ -58,8 +56,6 @@
     if (column === 'graph') widths.graph = width;
     else widths[column] = width ?? DEFAULT_WIDTHS[column];
   }
-
-  const saveWidths = () => storage.save(COLUMNS_KEY, JSON.stringify(widths));
 
   function onEdgeDown(e: PointerEvent, column: Column) {
     if (e.button !== 0) return;
@@ -76,7 +72,7 @@
 
   function onEdgeUp() {
     // A click without a drag leaves the graph fitting its lanes, instead of fixing the width it has now.
-    if (drag?.moved) saveWidths();
+    if (drag?.moved) saveColumns();
     drag = null;
   }
 
@@ -87,13 +83,13 @@
     if (width !== null) {
       e.preventDefault();
       setWidth(column, width);
-      saveWidths();
+      saveColumns();
     }
   }
 
   function resetWidth(column: Column) {
     setWidth(column, null);
-    saveWidths();
+    saveColumns();
   }
 
   // Window of rows rendered: what is on screen plus some overscan on each side.
@@ -237,7 +233,13 @@
             {@const sha = Math.min(shaMark(row.id, find), row.shortId.length)}
             <span class="cell refs-cell"><RefBadges refs={row.refs} color={row.color} /></span>
             <span class="cell"></span>
-            <span class="cell summary" class:merge={row.isMerge} title={row.summary}>
+            {@const stash = row.stash === null ? null : stashName(row.stash)}
+            <span
+              class="cell summary"
+              class:faded={row.isMerge || stash}
+              title={stash ? `${stash}\n${row.summary}` : row.summary}
+            >
+              {#if stash}<span class="unseen">{stash}</span>{/if}
               {@render marked(row.summary)}
             </span>
             <span class="cell author" title={row.email}>
@@ -283,12 +285,14 @@
     grid-template-columns: var(--columns);
     align-items: center;
     height: 28px;
+    /* The columns with the message at its narrowest, the same for every row. `max-content` would make room for the whole
+       message, and push the columns after it out of line. */
+    min-width: min-content;
   }
   .head {
     position: sticky;
     top: 0;
     z-index: 2;
-    min-width: max-content;
     border-bottom: 1px solid var(--border);
     background: var(--bg-elev);
     color: var(--text-dim);
@@ -358,7 +362,6 @@
     position: absolute;
     left: 0;
     right: 0;
-    min-width: max-content;
     cursor: default;
   }
   .spacer .row:hover {
@@ -387,8 +390,16 @@
   .summary {
     color: var(--text-strong);
   }
-  .summary.merge {
+  .summary.faded {
     color: var(--text-dim);
+  }
+  /* For screen readers: the graph says it with the node. */
+  .unseen {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
   }
   .head-row .summary {
     font-weight: 600;

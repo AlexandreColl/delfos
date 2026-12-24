@@ -9,11 +9,11 @@
 **English** · [Español](README.md)
 
 A **clean, fast** git branch viewer. Open a repository and it draws its commit graph: each branch in its own lane and
-color, merges, local and remote branches, tags and `HEAD`. On the left, a menu with every branch (local, remote,
-worktrees and tags, grouped as in gitflow) to jump to any of them and switch branches with a double click. No
+color, merges, local and remote branches, tags, stashes and `HEAD`. On the left, a menu with every branch (local,
+remote, worktrees and tags, grouped as in gitflow) to jump to any of them and switch branches with a double click. No
 full-blown client and no extras: just the central view of a client like GitKraken, in a lightweight desktop app.
 
-![Delfos with the branch sidebar: local branches grouped by gitflow with their tracking, remotes, worktrees and tags, next to the graph](docs/img/grafo.png)
+![Delfos with three repositories in tabs: on the left, the menu with local branches, remotes, worktrees and tags; on the right, the graph, with two stashes in dashed boxes](docs/img/grafo.png)
 
 ```powershell
 pnpm install
@@ -39,7 +39,7 @@ The app has three parts. Each one only knows the one on its left.
 | Part | Where | What it does |
 |---|---|---|
 | **Core** | [`crates/delfos-core`](crates/delfos-core) | Reads the repository with [gitoxide](https://github.com/GitoxideLabs/gitoxide), orders the commits, computes the lane layout, builds the branch menu and reads the detail of a commit with its changed files. Searches by message, author or SHA. Switches branches with `git switch`. Knows nothing about Tauri or the UI: tested with Rust tests and real repositories created with `git` |
-| **App** | [`src-tauri`](src-tauri) | Tauri 2. Loads the history on a worker thread, keeps it in memory and serves it to the UI in windows of rows (`open_repo`, `get_rows`, `get_branches`, `get_commit`, `get_diff`, `search`, `switch_branch`, `initial_path`) |
+| **App** | [`src-tauri`](src-tauri) | Tauri 2. Loads the history on a worker thread, keeps it in memory and serves it to the UI in windows of rows (`open_repo`, `close_repo`, `get_rows`, `get_branches`, `get_commit`, `get_diff`, `search`, `switch_branch`…), one repository per tab |
 | **UI** | [`ui`](ui) | Svelte 5 + 2D canvas. Branch sidebar, search, commit detail panel and file diff; in the graph only the visible rows (plus 20 of overscan) exist in the DOM, and the graph of those rows is painted on a `<canvas>` |
 
 ### Design decisions
@@ -103,13 +103,19 @@ pnpm tauri build                          # NSIS installer in target/release/bun
 | `pnpm test` · `pnpm test:rust` | Vitest · core tests, including the real-repository ones |
 | `pnpm format` | Applies Prettier and ESLint fixes |
 
-The app remembers the last 10 repositories opened: it reopens the latest on start, and the ▾ button next to
-**Open repository…** goes back to the others. The window title names the open repository. What changes from outside
-(a commit in the terminal, a fetch by the IDE) shows up by itself, keeping the selection, the diff and the search; the
-reload button does the same. The interface is in
-Catalan, Spanish and English: it uses the Windows language (or English, for any other) and its light or dark theme,
-and the settings menu (⚙) in the toolbar changes both. Switching branches needs `git` installed; viewing the graph
-does not.
+Each repository opens in its own **tab**, as in a browser. The **+** opens a new one, with **Open repository…** and the
+last 10 opened. A tab comes back just as it was left, and the open ones come back on start. With Delfos open, launching
+it again brings its window to the front, and with a path (`delfos C:\path\to\repo`) opens it there.
+
+| Keys | What they do |
+|---|---|
+| **Ctrl+T** · **Ctrl+W** | Open a tab · close the one in view (or the **✕**, or the middle mouse button) |
+| **Ctrl+Tab** · **Ctrl+Shift+Tab** | Go to the next one · to the previous one |
+
+What changes from outside (a commit in the terminal, a fetch by the IDE) shows up by itself, keeping the selection, the
+diff and the search; the reload button does the same. The interface is in Catalan, Spanish and English: it uses the
+Windows language (or English, for any other) and its light or dark theme, and the settings menu (⚙) in the toolbar
+changes both. Switching branches needs `git` installed; viewing the graph does not.
 
 ## Branch sidebar
 
@@ -126,8 +132,8 @@ A **click** jumps to the commit in the graph and selects it. A **double click** 
 - on a local branch, switches to it with `git switch`;
 - on a remote branch without a local one, creates the local branch tracking it and switches to it; if there is a local
   one, switches to that;
-- on a branch checked out in another worktree, or on a worktree, opens that worktree in Delfos (git does not allow the
-  same branch in two places);
+- on a branch checked out in another worktree, or on a worktree, opens that worktree in its own tab (git does not allow
+  the same branch in two places);
 - on a tag, detaches `HEAD` at its commit (`git switch --detach`), to look at that version;
 - if uncommitted changes would be lost, does not switch and lists the files.
 - if `HEAD` is detached and has commits that are in no branch or tag, does not switch: they would vanish from view.
@@ -203,6 +209,15 @@ more than 1,000 files shows the first 1,000 and how many are left. In a partial 
 contents to compare, a file renamed and edited shows as deleted and added; at the edge of a shallow clone they cannot
 be listed, because the first parent is missing.
 
+## Stashes
+
+What `git stash` saves shows in the graph as a dashed box, with a dashed line to the commit it was saved on. All of them
+show, not just the latest, each where its date puts it. If that commit is in no branch any more (after an `--amend` or a
+rebase), it stays in the graph for as long as the stash exists.
+
+Selecting one shows its message, its name in git (`stash@{1}`), its commit and its files in the panel, including the new
+ones saved with `git stash -u`. Delfos only shows them: apply or drop them with git, and the graph updates by itself.
+
 ## File diff
 
 Clicking a file in the panel list opens its diff against the first parent, in place of the graph and like
@@ -242,7 +257,10 @@ row:
   bottom  ──  bottom: from the node (center) to the leaving lane (bottom)
 ```
 
-So the UI can paint any window of rows without knowing the rest of the graph. The algorithm is in
+**4. Stashes.** They are placed at the end, once the commits have their lanes: each one in the first lane that is free
+down to its commit. So they never move a branch.
+
+The UI can paint any window of rows without knowing the rest of the graph. The algorithm is in
 [`graph.rs`](crates/delfos-core/src/graph.rs), with one test per case (fork, merge, merge into an existing lane,
 reused lanes, unrelated histories).
 
