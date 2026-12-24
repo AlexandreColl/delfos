@@ -1,6 +1,6 @@
 # 0018 · Stashes en el grafo
 
-- **Estado:** Implementada (*Unreleased*)
+- **Estado:** Implementada (v0.6.0)
 - **Fecha:** 2026-12-24
 - **ADR:** ninguna nueva; revisa la [0005](../adr/0005-layout-de-carriles-por-filas.md) (layout) y la
   [0016](../adr/0016-vigilar-las-referencias.md) (vigilar las referencias)
