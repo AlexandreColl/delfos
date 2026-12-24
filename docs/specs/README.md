@@ -64,3 +64,4 @@ lo tiene.
 | [0016](0016-recarga-automatica.md) | Recarga automática | Implementada (v0.5.0) | [0016](../adr/0016-vigilar-las-referencias.md) |
 | [0017](0017-pestanas.md) | Pestañas: varios repositorios en la misma ventana | Implementada (v0.6.0) | [0017](../adr/0017-varios-repositorios-en-una-ventana.md) |
 | [0018](0018-stashes.md) | Stashes en el grafo | Implementada (v0.6.0) | — |
+| [0019](0019-actualizaciones.md) | Actualizaciones desde Delfos | Aprobada | [0018](../adr/0018-actualizar-desde-github.md) |
