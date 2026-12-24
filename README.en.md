@@ -9,8 +9,8 @@
 **English** · [Español](README.md)
 
 A **clean, fast** git branch viewer. Open a repository and it draws its commit graph: each branch in its own lane and
-color, merges, local and remote branches, tags and `HEAD`. On the left, a menu with every branch (local, remote,
-worktrees and tags, grouped as in gitflow) to jump to any of them and switch branches with a double click. No
+color, merges, local and remote branches, tags, stashes and `HEAD`. On the left, a menu with every branch (local,
+remote, worktrees and tags, grouped as in gitflow) to jump to any of them and switch branches with a double click. No
 full-blown client and no extras: just the central view of a client like GitKraken, in a lightweight desktop app.
 
 ![Delfos with the branch sidebar: local branches grouped by gitflow with their tracking, remotes, worktrees and tags, next to the graph](docs/img/grafo.png)
@@ -209,6 +209,15 @@ more than 1,000 files shows the first 1,000 and how many are left. In a partial 
 contents to compare, a file renamed and edited shows as deleted and added; at the edge of a shallow clone they cannot
 be listed, because the first parent is missing.
 
+## Stashes
+
+What `git stash` saves shows in the graph as a dashed box, with a dashed line to the commit it was saved on. All of them
+show, not just the latest, each where its date puts it. If that commit is in no branch any more (after an `--amend` or a
+rebase), it stays in the graph for as long as the stash exists.
+
+Selecting one shows its message, its name in git (`stash@{1}`), its commit and its files in the panel, including the new
+ones saved with `git stash -u`. Delfos only shows them: apply or drop them with git, and the graph updates by itself.
+
 ## File diff
 
 Clicking a file in the panel list opens its diff against the first parent, in place of the graph and like
@@ -248,7 +257,10 @@ row:
   bottom  ──  bottom: from the node (center) to the leaving lane (bottom)
 ```
 
-So the UI can paint any window of rows without knowing the rest of the graph. The algorithm is in
+**4. Stashes.** They are placed at the end, once the commits have their lanes: each one in the first lane that is free
+down to its commit. So they never move a branch.
+
+The UI can paint any window of rows without knowing the rest of the graph. The algorithm is in
 [`graph.rs`](crates/delfos-core/src/graph.rs), with one test per case (fork, merge, merge into an existing lane,
 reused lanes, unrelated histories).
 

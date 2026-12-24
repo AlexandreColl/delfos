@@ -63,4 +63,4 @@ lo tiene.
 | [0015](0015-idiomas.md) | Idiomas de la interfaz: catalán, castellano e inglés | Implementada (v0.5.0) | [0015](../adr/0015-errores-como-datos.md) |
 | [0016](0016-recarga-automatica.md) | Recarga automática | Implementada (v0.5.0) | [0016](../adr/0016-vigilar-las-referencias.md) |
 | [0017](0017-pestanas.md) | Pestañas: varios repositorios en la misma ventana | Implementada (*Unreleased*) | [0017](../adr/0017-varios-repositorios-en-una-ventana.md) |
-| [0018](0018-stashes.md) | Stashes en el grafo | Aprobada | — |
+| [0018](0018-stashes.md) | Stashes en el grafo | Implementada (*Unreleased*) | — |

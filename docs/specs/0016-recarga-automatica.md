@@ -19,9 +19,9 @@ recargar. Y recargar empieza de cero: borra la selección, la búsqueda y el dif
 - **CA-2.** También debe enterarse de lo que se ve en el menú lateral y no es una referencia: cambiar de rama en otro
   worktree, añadir o quitar un worktree, y la configuración (la rama que sigue cada una, git flow).
 - **CA-3.** No debe recargar con lo que no cambia lo que se ve: el índice y los ficheros de trabajo (`git status`,
-  `git add`), los objetos, los stashes, los reflogs, `FETCH_HEAD` u `ORIG_HEAD`, ni un cambio que deja las referencias
-  como estaban (`git gc`, `git pack-refs`, un fetch sin novedades). Tampoco por un cambio de rama hecho desde Delfos,
-  que ya recarga.
+  `git add`), los objetos, los reflogs de las ramas y de `HEAD`, `FETCH_HEAD` u `ORIG_HEAD`, ni un cambio que deja las
+  referencias como estaban (`git gc`, `git pack-refs`, un fetch sin novedades). Tampoco por un cambio de rama hecho
+  desde Delfos, que ya recarga. Los stashes, que Delfos enseña desde la [spec 0018](0018-stashes.md), sí recargan.
 - **CA-4.** Al recargar, sola o con el botón «Recargar», Delfos debe conservar lo que se ve:
   - el commit seleccionado sigue seleccionado, en su fila nueva, con su panel y el diff que hubiera abierto;
   - la búsqueda sigue escrita y su contador se pone al día, sin mover la selección;
@@ -48,20 +48,19 @@ recargar. Y recargar empieza de cero: borra la selección, la búsqueda y el dif
 - Decir qué ha cambiado («3 commits nuevos»): la lista se pone al día en silencio.
 - Leer solo lo nuevo. Se vuelve a leer el historial entero, como hace el botón; la carga incremental sigue en la Fase 5
   del [ROADMAP](../../ROADMAP.md).
-- Los stashes, que Delfos no enseña.
 
 ## Decisiones
 
 - **El núcleo vigila las referencias y la UI decide cuándo recargar**
   ([ADR 0016](../adr/0016-vigilar-las-referencias.md)). Se vigila la carpeta común del repositorio, la misma para todos
-  sus worktrees. Solo cuentan `HEAD`, `packed-refs`, `config`, `refs/heads`, `refs/remotes`, `refs/tags` y el
-  `HEAD` de cada worktree; los `.lock` no.
+  sus worktrees. Solo cuentan `HEAD`, `packed-refs`, `config`, `refs/heads`, `refs/remotes`, `refs/tags`, la lista de
+  stashes (`logs/refs/stash`) y el `HEAD` de cada worktree; los `.lock` no.
 - **Se mira cada 300 ms la fecha y el tamaño de esos ficheros**, en vez de pedir al sistema que avise: en Windows, sus
   avisos dejan la carpeta abierta y no se podría renombrar ni borrar. Se avisa cuando, tras un cambio, una mirada lo
   encuentra todo igual, para leer una vez lo que git escribe de golpe.
-- **Una huella de las referencias** (`HEAD`, ramas, tags, el `HEAD` de cada worktree y la configuración) se compara
-  antes de leer el historial con la del historial que se ve. Si es la misma, no se lee: así no recargan `git gc`, un
-  fetch sin novedades ni el cambio de rama que acaba de hacer Delfos.
+- **Una huella de las referencias** (`HEAD`, ramas, tags, stashes, el `HEAD` de cada worktree y la configuración) se
+  compara antes de leer el historial con la del historial que se ve. Si es la misma, no se lee: así no recargan
+  `git gc`, un fetch sin novedades ni el cambio de rama que acaba de hacer Delfos.
 - **El botón «Recargar» conserva lo mismo que la recarga automática** y lee siempre, sin mirar la huella, por si cambió
   algo que ella no ve.
 - **Se conserva por commit, no por fila**: un commit nuevo arriba mueve todas las filas. El núcleo dice en qué fila
@@ -98,7 +97,7 @@ recargar. Y recargar empieza de cero: borra la selección, la búsqueda y el dif
 |---|---|
 | CA-1 | Rust, `tests/watch.rs`: *a commit from outside is noticed*, *many references written at once are noticed once* |
 | CA-2 | Rust, `tests/watch.rs`: *a switch in another worktree is noticed*, *the configuration changes the fingerprint* |
-| CA-3 | Rust, `watch.rs`: *watches only what changes the view*; `tests/watch.rs`: *the index and the working tree are not noticed*, *packing the references keeps the fingerprint*, *a stash keeps the fingerprint* |
+| CA-3 | Rust, `watch.rs`: *watches only what changes the view*; `tests/watch.rs`: *the index and the working tree are not noticed*, *packing the references keeps the fingerprint* |
 | CA-4 | Vitest: *keeps the top commit in place, and the top of the list at the top*. A mano: con un commit seleccionado, un diff abierto y una búsqueda, hacer un commit en la terminal |
 | CA-5 | A mano: con el último commit seleccionado, `git reset --hard HEAD~1` en la terminal |
 | CA-6 | A mano: con Delfos abierto, renombrar la carpeta del repositorio, pulsar «Recargar» y devolverla a su sitio |

@@ -1,8 +1,8 @@
 # 0018 · Stashes en el grafo
 
-- **Estado:** Aprobada
+- **Estado:** Implementada (*Unreleased*)
 - **Fecha:** 2026-12-24
-- **ADR:** ninguna nueva; se revisan la [0005](../adr/0005-layout-de-carriles-por-filas.md) (layout) y la
+- **ADR:** ninguna nueva; revisa la [0005](../adr/0005-layout-de-carriles-por-filas.md) (layout) y la
   [0016](../adr/0016-vigilar-las-referencias.md) (vigilar las referencias)
 
 ## Problema
@@ -63,14 +63,14 @@ olvidarse de ellos.
 
 ## Diseño
 
-- **Leer los stashes.** Un módulo nuevo del núcleo, `stash.rs`, lee el reflog de `refs/stash`, del más nuevo al más
-  antiguo. Cada uno es un commit con dos o tres padres: el commit sobre el que se guardó, el del índice y, con `-u`, el
-  de los ficheros nuevos, que no tiene padres. `repo.rs` recorre el historial también desde los commits de los stashes,
-  no desde los propios stashes, y añade cada stash con un solo padre. Así no aparecen los internos. Si una rama o un tag
-  apunta a un stash, se queda como el commit normal que ya es y no se repite.
-- **Layout.** `graph::layout` sabe qué filas son stashes. Si nadie espera todavía a su commit, el stash deja libre el
-  primer carril para la rama. Al llegar a un commit, el nodo se queda en un carril de sus hijos de verdad, no en el de
-  un stash, y ningún merge se une a la línea de un stash. El color se pone al final, cuando ya se sabe el del commit.
+- **Leer los stashes.** `stash.rs`, en el núcleo, lee el reflog de `refs/stash`, del más nuevo al más antiguo. Cada uno
+  es un commit con dos o tres padres: el commit sobre el que se guardó, el del índice y, con `-u`, el de los ficheros
+  nuevos, que no tiene padres. `repo.rs` recorre el historial también desde los commits de los stashes, no desde los
+  propios stashes, y añade cada stash con un solo padre. Así no aparecen los internos. Si una rama o un tag apunta a un
+  stash, se queda como el commit normal que ya es y no se repite.
+- **Layout.** `graph::layout` coloca primero los commits, como si los stashes no estuvieran, y después cada stash en el
+  primer carril libre desde su fila hasta la de su commit. Así un stash nunca mueve una rama ni le cambia el color, y
+  toma el de su commit, que ya se sabe.
 - **Datos.** `Row` lleva el número del stash, vacío en un commit, y cada segmento dice si es de un stash. El resumen
   del repositorio lleva aparte el número de commits, porque `totalRows` ahora cuenta también los stashes.
 - **Ficheros.** `changes.rs` añade a los cambios respecto al primer padre los ficheros del tercero, si lo hay, y
@@ -78,32 +78,28 @@ olvidarse de ellos.
   con `git rm --cached` y guardado con `-u`): cuenta el del stash.
 - **Vigilar.** `watch.rs` mira también el reflog, `logs/refs/stash`, y lo incluye en la huella. No basta con
   `refs/stash`: al borrar un stash que no es el último, no cambia. Es el mismo para todos los worktrees.
-- **UI.** `graph.ts` dibuja el cuadro y la línea discontinua; `GraphView.svelte`, el tooltip; `CommitPanel.svelte`, el
-  título, el número y el commit sobre el que se guardó. Los textos nuevos, en los tres idiomas.
+- **UI.** `graph.ts` dibuja el cuadro y la línea discontinua; `GraphView.svelte`, el tooltip y el texto para los
+  lectores de pantalla; `CommitPanel.svelte`, el título, el número y el commit sobre el que se guardó.
 - **Comprobado antes de escribirla**, con git 2.55 en un repositorio de prueba: los padres de cada tipo de stash, que
-  borrar uno del medio deja `refs/stash` igual, y que `git pack-refs` lo empaqueta pero conserva su reflog. gitoxide
-  0.91 tiene API para leer un reflog.
+  borrar uno del medio deja `refs/stash` igual, y que `git pack-refs` lo empaqueta pero conserva su reflog.
 
-## Tareas
+## Entregado en
 
-- [ ] Esta spec, revisada en su PR.
-- [ ] Leer los stashes y colocarlos en el grafo, con la revisión de la ADR 0005.
-- [ ] Los ficheros nuevos en el panel y en el diff.
-- [ ] Vigilar el reflog, con la revisión de la ADR 0016 y el cambio en la spec 0016.
-- [ ] El nodo, la línea, el tooltip y el panel en la UI.
-- [ ] `architecture.md`, los README, el CHANGELOG y el ROADMAP.
+- [AlexandreColl/delfos#37](https://github.com/AlexandreColl/delfos/pull/37): esta spec.
+- [AlexandreColl/delfos#38](https://github.com/AlexandreColl/delfos/pull/38): la lectura, el layout, los ficheros, la
+  recarga, la lista y el panel.
 
 ## Verificación
 
 | Criterio | Cómo se comprueba |
 |---|---|
-| CA-1 | Rust, `tests/stash.rs`: *every stash is a row and its inner commits are not* |
-| CA-2 | A mano, en el tema oscuro y en el claro. Rust, `graph.rs`: *a stash takes the color of its commit* |
-| CA-3 | Rust, `graph.rs`: *a stash leaves the lane of its branch alone*, *a branch never continues on the lane of a stash*, *each stash has its own lane* |
-| CA-4 | Rust, `stash.rs`: *drops what git puts before the message*. A mano: el tooltip y el Narrador |
-| CA-5 | A mano: seleccionar un stash y saltar a su commit |
+| CA-1 | Rust, `tests/stash.rs`: *every stash is a row and its inner commits are not*, *every worktree shows the stashes*, *a stash with a branch is shown once* |
+| CA-2 | Rust, `graph.rs`: *a stash takes the color of its commit*. A mano, en el tema oscuro y en el claro |
+| CA-3 | Rust, `graph.rs`: *a stash leaves the lane of its branch alone*, *stashes never move a commit*, *each stash has its own lane*, *a stash avoids the lanes opened on its way down* |
+| CA-4 | Rust, `stash.rs`: *drops what git puts before the message*. A mano: el tooltip y el texto de la fila |
+| CA-5 | Rust, `tests/stash.rs`: *the detail of a stash has only the commit it was saved on*. A mano: seleccionar un stash y saltar a su commit |
 | CA-6 | Rust, `tests/stash.rs`: *lists the new files of a stash once*, *diffs a new file of a stash* |
 | CA-7 | Rust, `tests/stash.rs`: *a stash keeps its commit in the graph after an amend* |
-| CA-8 | Rust, `tests/watch.rs`: *a stash is noticed*, *dropping an older stash is noticed* |
+| CA-8 | Rust, `tests/watch.rs`: *a stash is noticed*, *dropping an older stash is noticed*. A mano: crear, aplicar y borrar stashes en la terminal, también desde otro worktree |
 | CA-9 | Rust, `tests/stash.rs`: *a search finds a stash*, *stashes are not counted as commits* |
 | CA-10 | Rust, `tests/stash.rs`: *a stash that cannot be read is left out* |

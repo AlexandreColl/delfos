@@ -9,10 +9,10 @@
 [English](README.en.md) · **Español**
 
 Visor de ramas de git **limpio y rápido**. Abre un repositorio y dibuja su grafo de commits, con cada rama en su carril
-y su color, los merges, las ramas locales y remotas, los tags y el `HEAD`. A la izquierda, un menú con todas las
-ramas (locales, remotas, worktrees y tags, agrupadas como en gitflow) para saltar a cualquiera y cambiar de rama con un
-doble clic. Sin clientes completos ni extras: solo la vista central de un cliente como GitKraken, en una aplicación de
-escritorio ligera.
+y su color, los merges, las ramas locales y remotas, los tags, los stashes y el `HEAD`. A la izquierda, un menú con
+todas las ramas (locales, remotas, worktrees y tags, agrupadas como en gitflow) para saltar a cualquiera y cambiar de
+rama con un doble clic. Sin clientes completos ni extras: solo la vista central de un cliente como GitKraken, en una
+aplicación de escritorio ligera.
 
 ![Delfos con el menú lateral de ramas: locales agrupadas por gitflow con su seguimiento, remotas, worktrees y tags, junto al grafo](docs/img/grafo.png)
 
@@ -208,6 +208,16 @@ commit con más de 1.000 ficheros muestra los 1.000 primeros y cuántos faltan. 
 faltan los contenidos para compararlos, un fichero renombrado y editado sale como borrado y añadido; en el borde de un
 clon superficial no se pueden listar, porque falta el primer padre.
 
+## Stashes
+
+Lo que se guarda con `git stash` sale en el grafo como un cuadro discontinuo, unido con una línea discontinua al commit
+sobre el que se guardó. Salen todos, no solo el último, cada uno en el lugar que le toca por su fecha. Si ese commit ya
+no está en ninguna rama (tras un `--amend` o un rebase), sigue en el grafo mientras exista el stash.
+
+Al seleccionar uno, el panel enseña su mensaje, su nombre en git (`stash@{1}`), su commit y sus ficheros, también los
+nuevos que se guardaron con `git stash -u`. Delfos solo los enseña: aplicarlos o borrarlos se hace con git, y el grafo
+se pone al día solo.
+
 ## Diff de un fichero
 
 Un clic en un fichero de la lista del panel abre su diff respecto al primer padre, en lugar del grafo y como
@@ -249,7 +259,10 @@ sola fila:
   abajo   ──  bottom: del nodo (centro) al carril que sale (abajo)
 ```
 
-Así la UI puede pintar cualquier ventana de filas sin conocer el resto del grafo. El algoritmo está en
+**4. Stashes.** Se colocan al final, cuando los commits ya tienen su carril: cada uno en el primero que está libre hasta
+su commit. Así nunca mueven una rama.
+
+La UI puede pintar cualquier ventana de filas sin conocer el resto del grafo. El algoritmo está en
 [`graph.rs`](crates/delfos-core/src/graph.rs), con un test por cada caso (fork, merge, merge a un carril existente,
 carriles reutilizados, historias sin relación).
 

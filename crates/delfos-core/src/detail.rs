@@ -9,6 +9,7 @@ use crate::branches::Place;
 use crate::changes::{Changes, changes};
 use crate::history::History;
 use crate::repo::Error;
+use crate::stash::message;
 
 /// Who and when, as recorded in the commit.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
@@ -45,7 +46,7 @@ pub struct CommitDetail {
     pub message: String,
     pub author: Signature,
     pub committer: Signature,
-    /// First parent first.
+    /// First parent first. For a stash, only the commit it was saved on.
     pub parents: Vec<Parent>,
     /// Files changed against the first parent; `None` when it is not in the repository (a shallow clone).
     pub changes: Option<Changes>,
@@ -67,13 +68,22 @@ pub fn commit_detail(path: impl AsRef<Path>, id: &str, history: &History) -> Res
     let commit = repo.find_commit(oid).map_err(|e| err(&e))?;
     let decoded = commit.decode().map_err(|e| err(&e))?;
 
-    let message = decoded.message();
-    let body = message
+    let id = oid.to_string();
+    let is_stash = history
+        .place_of(&id)
+        .is_some_and(|place| history.rows[place.row].stash.is_some());
+    // The other parents of a stash are how git saves it, not history.
+    let parents_shown = if is_stash { 1 } else { usize::MAX };
+    let clean = |text: String| if is_stash { message(&text).to_owned() } else { text };
+
+    let body = decoded
+        .message()
         .body
         .map(|b| b.to_string().trim_end().to_owned())
         .filter(|b| !b.is_empty());
     let parents = decoded
         .parents()
+        .take(parents_shown)
         .map(|parent| {
             let id = parent.to_string();
             let summary = repo
@@ -90,13 +100,12 @@ pub fn commit_detail(path: impl AsRef<Path>, id: &str, history: &History) -> Res
         })
         .collect();
 
-    let id = oid.to_string();
     Ok(CommitDetail {
         short_id: short(&id),
         id,
-        summary: decoded.message_summary().to_string(),
+        summary: clean(decoded.message_summary().to_string()),
         body,
-        message: decoded.message.to_string().trim_end().to_owned(),
+        message: clean(decoded.message.to_string().trim_end().to_owned()),
         author: signature(decoded.author().map_err(|e| err(&e))?),
         committer: signature(decoded.committer().map_err(|e| err(&e))?),
         parents,

@@ -12,6 +12,10 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y
   diff, search and scroll position, and the open ones come back on start, each read the first time it is chosen. Ctrl+T,
   Ctrl+W, Ctrl+Tab and Ctrl+Shift+Tab work as in a browser
   ([ADR 0017](docs/adr/0017-varios-repositorios-en-una-ventana.md)).
+- Stashes in the graph: every one, not just the latest, as a dashed box with a dashed line to the commit it was saved
+  on, which stays in the graph even if no branch has it any more. The panel shows its message, its number (`stash@{1}`)
+  and its files, including the new ones of `git stash -u`. They are found by the search, never move a branch, and
+  creating or dropping one outside Delfos updates the graph by itself.
 
 ### Changed
 

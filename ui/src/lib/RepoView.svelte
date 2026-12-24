@@ -534,7 +534,7 @@
             {repo.head.branch ?? (headTag ? m().app.headAtTag(headTag) : `HEAD ${repo.head.target.slice(0, 7)}`)}
           </span>
         {/if}
-        <span class="dim commits">{m().app.commits(repo.totalRows, formatCount(repo.totalRows))}</span>
+        <span class="dim commits">{m().app.commits(repo.commits, formatCount(repo.commits))}</span>
       </div>
     {/if}
 

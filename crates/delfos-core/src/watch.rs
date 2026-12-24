@@ -56,12 +56,16 @@ pub fn watch(path: impl AsRef<Path>, on_change: impl Fn() + Send + 'static) -> R
     Ok(RepoWatcher { _stop: stop })
 }
 
+/// The list of stashes. `refs/stash` only says which one is the latest: it stays the same when an older one is dropped.
+const STASHES: &str = "logs/refs/stash";
+
 /// When and how big the files that change what Delfos shows were last written: `HEAD`, the packed references, the
-/// configuration (upstreams, git flow), local and remote branches and tags, and the `HEAD` of each worktree. Not the
-/// index, the objects, the reflogs, the stash or the `.lock` files git writes first. Reading it opens no file.
+/// configuration (upstreams, git flow), local and remote branches and tags, the list of stashes, and the `HEAD` of each
+/// worktree. Not the index, the objects, the other reflogs or the `.lock` files git writes first. Reading it opens no
+/// file.
 fn files_state(root: &Path) -> u64 {
     let mut hasher = DefaultHasher::new();
-    for file in ["HEAD", "packed-refs", "config"] {
+    for file in ["HEAD", "packed-refs", "config", STASHES] {
         stamp(&root.join(file), &mut hasher);
     }
     for kind in ["heads", "remotes", "tags"] {
@@ -106,8 +110,8 @@ fn sorted_entries(dir: &Path) -> Vec<std::fs::DirEntry> {
     entries
 }
 
-/// A fingerprint of what [`watch`] looks at: branches, tags and their targets, the `HEAD` of every worktree, and the
-/// configuration. The same fingerprint means the history read with it is still what the repository holds.
+/// A fingerprint of what [`watch`] looks at: branches, tags and their targets, stashes, the `HEAD` of every worktree,
+/// and the configuration. The same fingerprint means the history read with it is still what the repository holds.
 #[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
 pub struct RefsState(u64);
 
@@ -154,6 +158,7 @@ pub(crate) fn of(repo: &gix::Repository) -> Result<RefsState, Error> {
     refs.hash(&mut hasher);
     heads.hash(&mut hasher);
     read(&common.join("config")).hash(&mut hasher);
+    read(&common.join(STASHES)).hash(&mut hasher);
     Ok(RefsState(hasher.finish()))
 }
 
@@ -191,6 +196,7 @@ mod tests {
             "refs/notes/commits",
             "objects/ab/cdef",
             "logs/HEAD",
+            "logs/refs/stash.lock",
             "FETCH_HEAD",
             "ORIG_HEAD",
             "worktrees/wt/index",
@@ -204,6 +210,7 @@ mod tests {
             "refs/heads/feature/a",
             "refs/remotes/origin/main",
             "refs/tags/v1",
+            "logs/refs/stash",
             "packed-refs",
             "config",
             "worktrees/wt/HEAD",

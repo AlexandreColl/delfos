@@ -79,3 +79,6 @@ terminal, el fetch automático de un IDE) no se ve hasta recargar a mano
 - **2026-12-23.** Hay un vigilante por pestaña con un repositorio leído, no uno por ventana, y el evento
   `repo-changed` dice de qué pestaña es. La UI solo recarga la que se ve; las demás comprueban su huella al elegirlas:
   ver [0017](0017-varios-repositorios-en-una-ventana.md).
+- **2026-12-24.** Se vigila también la lista de stashes, `logs/refs/stash`, y entra en la huella: Delfos los enseña
+  desde la [spec 0018](../specs/0018-stashes.md). Es el único reflog que cuenta. No basta con `refs/stash`, que se queda
+  igual al borrar uno que no es el último.

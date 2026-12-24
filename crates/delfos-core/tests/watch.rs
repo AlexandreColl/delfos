@@ -123,6 +123,9 @@ fn packing_the_references_keeps_the_fingerprint() {
     let r = repo();
     git(&r.path, &["branch", "-q", "dev"]);
     git(&r.path, &["tag", "v1"]);
+    commit_file(&r.path, "a.txt", "one", "add a");
+    std::fs::write(r.path.join("a.txt"), "two").unwrap();
+    git(&r.path, &["stash", "-q"]);
     let before = refs_state(&r.path).unwrap();
 
     git(&r.path, &["pack-refs", "--all"]);
@@ -131,14 +134,38 @@ fn packing_the_references_keeps_the_fingerprint() {
 }
 
 #[test]
-fn a_stash_keeps_the_fingerprint() {
+fn a_stash_is_noticed() {
     let r = repo();
     commit_file(&r.path, "a.txt", "one", "add a");
     let before = refs_state(&r.path).unwrap();
+    let (_watcher, changes) = watching(&r.path);
 
     std::fs::write(r.path.join("a.txt"), "two").unwrap();
     git(&r.path, &["stash", "-q"]);
+    assert!(changes.recv_timeout(NOTICED).is_ok(), "the stash was not noticed");
+    assert_ne!(refs_state(&r.path).unwrap(), before);
+
+    git(&r.path, &["stash", "pop", "-q"]);
+    assert!(changes.recv_timeout(NOTICED).is_ok(), "the pop was not noticed");
     assert_eq!(refs_state(&r.path).unwrap(), before);
+}
+
+#[test]
+fn dropping_an_older_stash_is_noticed() {
+    let r = repo();
+    commit_file(&r.path, "a.txt", "one", "add a");
+    for content in ["two", "three"] {
+        std::fs::write(r.path.join("a.txt"), content).unwrap();
+        git(&r.path, &["stash", "-q"]);
+    }
+    let latest = git(&r.path, &["rev-parse", "refs/stash"]);
+    let before = refs_state(&r.path).unwrap();
+    let (_watcher, changes) = watching(&r.path);
+
+    git(&r.path, &["stash", "drop", "-q", "stash@{1}"]);
+    assert_eq!(git(&r.path, &["rev-parse", "refs/stash"]), latest);
+    assert!(changes.recv_timeout(NOTICED).is_ok(), "the drop was not noticed");
+    assert_ne!(refs_state(&r.path).unwrap(), before);
 }
 
 #[test]

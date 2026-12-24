@@ -15,6 +15,7 @@ mod order;
 mod paths;
 mod repo;
 mod search;
+mod stash;
 mod switch;
 mod watch;
 
