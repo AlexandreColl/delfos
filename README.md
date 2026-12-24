@@ -14,7 +14,7 @@ todas las ramas (locales, remotas, worktrees y tags, agrupadas como en gitflow) 
 rama con un doble clic. Sin clientes completos ni extras: solo la vista central de un cliente como GitKraken, en una
 aplicación de escritorio ligera.
 
-![Delfos con el menú lateral de ramas: locales agrupadas por gitflow con su seguimiento, remotas, worktrees y tags, junto al grafo](docs/img/grafo.png)
+![Delfos con tres repositorios en pestañas: a la izquierda, el menú con las ramas locales, las remotas, los worktrees y los tags; a la derecha, el grafo, con dos stashes en cuadros discontinuos](docs/img/grafo.png)
 
 ```powershell
 pnpm install
