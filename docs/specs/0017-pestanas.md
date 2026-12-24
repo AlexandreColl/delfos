@@ -1,6 +1,6 @@
 # 0017 · Pestañas
 
-- **Estado:** Implementada (*Unreleased*)
+- **Estado:** Implementada (v0.6.0)
 - **Fecha:** 2026-12-23
 - **ADR:** [0017](../adr/0017-varios-repositorios-en-una-ventana.md)
 
