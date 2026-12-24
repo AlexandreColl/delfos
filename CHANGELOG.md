@@ -24,6 +24,11 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y
 - «Abrir repositorio…» and the recent repositories move from the toolbar to the new tab, so opening one never replaces
   the one in view.
 
+### Fixed
+
+- A message longer than its column no longer pushes the author, date and SHA of its row out of line: it is cut with an
+  ellipsis, and every row stays under the header.
+
 ## [0.5.0] - 2026-12-17
 
 ### Added
