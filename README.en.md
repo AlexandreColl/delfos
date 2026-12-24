@@ -13,7 +13,7 @@ color, merges, local and remote branches, tags, stashes and `HEAD`. On the left,
 remote, worktrees and tags, grouped as in gitflow) to jump to any of them and switch branches with a double click. No
 full-blown client and no extras: just the central view of a client like GitKraken, in a lightweight desktop app.
 
-![Delfos with the branch sidebar: local branches grouped by gitflow with their tracking, remotes, worktrees and tags, next to the graph](docs/img/grafo.png)
+![Delfos with three repositories in tabs: on the left, the menu with local branches, remotes, worktrees and tags; on the right, the graph, with two stashes in dashed boxes](docs/img/grafo.png)
 
 ```powershell
 pnpm install
