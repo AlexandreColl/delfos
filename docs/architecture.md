@@ -175,12 +175,26 @@ flowchart LR
    nuevos aparecen encima) y vuelve a contar la búsqueda sin mover la selección. Si el seleccionado ya no está, su
    panel se cierra. Una lectura cada vez: un aviso que llega mientras se lee se comprueba al terminar.
 
+### Actualizarse, paso a paso
+
+1. Al abrirse, y sin esperar la respuesta para enseñar las pestañas, la UI pide al plugin `updater` de Tauri que busque
+   una versión nueva. El plugin lee `latest.json`, un fichero de la última Release de GitHub, y compara su versión con
+   la instalada ([ADR 0018](adr/0018-actualizar-desde-github.md)). Si no hay una más nueva, o no hay internet, no pasa
+   nada.
+2. Si la hay, sale el botón en la franja de pestañas. Al pulsarlo, la UI vuelve a buscar, por si ya hay otra, y el
+   plugin descarga el instalador en memoria y comprueba que lo ha firmado la clave de Delfos, y para esa versión.
+3. Si hay un cambio de rama en marcha, la UI espera a que acabe.
+4. El plugin lanza el instalador, que solo enseña una barra, y cierra Delfos. Al acabar, el instalador lo vuelve a abrir
+   sin la ruta con la que se lanzó: las pestañas vuelven solas.
+5. Si algo falla, no se instala nada: Delfos sigue abierto, dice por qué en la pestaña que se ve y el botón vuelve a
+   ofrecer la versión.
+
 ## 3. Decisiones
 
 | ADR | Decisión | Por qué, en una línea |
 |---|---|---|
 | [0001](adr/0001-app-nativa-con-dotnet-y-avalonia.md) | App nativa con .NET y Avalonia — **rechazada** | Buena opción nativa, pero pulirla como GitKraken cuesta más que en CSS |
-| [0002](adr/0002-tauri-con-nucleo-en-rust.md) | Tauri 2 con el núcleo en Rust y la interfaz web | Rust para lo pesado, la web para lo visual; instalador de 2,5 MB |
+| [0002](adr/0002-tauri-con-nucleo-en-rust.md) | Tauri 2 con el núcleo en Rust y la interfaz web | Rust para lo pesado, la web para lo visual; instalador de 4 MB |
 | [0003](adr/0003-leer-el-repositorio-con-gitoxide.md) | Leer el repositorio con gitoxide | Sin procesos ni parseo de texto, y al ritmo de `git log` |
 | [0004](adr/0004-orden-de-los-commits-en-el-nucleo.md) | El núcleo ordena los commits | El layout necesita hijos antes que padres, garantizado y probado |
 | [0005](adr/0005-layout-de-carriles-por-filas.md) | Layout de carriles por filas | Cada fila se pinta sola; el algoritmo es puro y tiene un test por caso |
@@ -196,6 +210,7 @@ flowchart LR
 | [0015](adr/0015-errores-como-datos.md) | El núcleo devuelve los errores como datos y la UI los escribe | Los errores se leen en el idioma elegido, y un código sin texto no compila |
 | [0016](adr/0016-vigilar-las-referencias.md) | El núcleo vigila las referencias del repositorio y avisa a la UI para que recargue | La vista al día sin pulsar nada, sin bloquear la carpeta y sin leer de más |
 | [0017](adr/0017-varios-repositorios-en-una-ventana.md) | Una sola ventana, con un repositorio por pestaña en el backend | Volver a una pestaña es inmediato, y se puede usar una mientras otra se lee |
+| [0018](adr/0018-actualizar-desde-github.md) | Delfos se actualiza con el updater de Tauri, desde las Releases de GitHub y con una clave propia | Actualizar es un clic, sin servidor propio, y nunca se instala lo que no está firmado |
 
 ## 4. Atributos de calidad
 
@@ -204,7 +219,7 @@ flowchart LR
 | **Rendimiento** | Lectura y layout en Rust (release con LTO); virtualización; canvas del tamaño de la ventana | `examples/load.rs`: 50.000 commits en ~0,7 s |
 | **Corrección del grafo** | Orden topológico garantizado por el núcleo; layout puro | Tests unitarios del orden y del layout, y de carga sobre repositorios reales creados con `git` |
 | **Seguridad de los datos** | Cambiar de rama o a un tag solo con `git switch`, sin `--force` ni stash; el núcleo comprueba que la rama o el tag existe y que la rama no está en otro worktree antes de lanzar git, y no sale de un `HEAD` desacoplado con commits sin rama | Tests sobre repositorios reales: cambios que chocan, cambios que se conservan, rama en otro worktree, rama remota que crea la local, tags anotados y ligeros, tag con el nombre de una rama, commits sin rama |
-| **Seguridad** | Una sola escritura, acotada (ADR 0011 y 0012); el diff nunca lanza los programas externos que configure el repositorio (ADR 0013); CSP estricta en la WebView; permisos de Tauri mínimos (`core:default` y abrir el diálogo); `unsafe` prohibido | Revisión de `capabilities/default.json` y de los comandos en cada PR |
+| **Seguridad** | Una sola escritura, acotada (ADR 0011 y 0012); el diff nunca lanza los programas externos que configure el repositorio (ADR 0013); CSP estricta en la WebView; permisos de Tauri mínimos (`core:default`, el título y el tema de la ventana, abrir el diálogo y actualizar); solo se instala una versión firmada con la clave de Delfos, y solo si se pide (ADR 0018); `unsafe` prohibido | Revisión de `capabilities/default.json` y de los comandos en cada PR |
 | **Mantenibilidad** | Núcleo sin UI; lógica de la UI en módulos `.ts` con tests; ADR por decisión | clippy `pedantic`, ESLint, svelte-check y tests en la CI |
 | **Portabilidad** | Tauri y gitoxide son multiplataforma; la única API de Windows (no abrir una consola al lanzar `git`) va tras `cfg(windows)` | La CI compila la UI en Linux; los builds de Linux y macOS están en la Fase 6 del roadmap |
 
@@ -257,4 +272,6 @@ son lineales en el número de commits por el número de carriles activos, que en
 - La única operación es cambiar de rama o a un tag: no hay fetch, ni crear o borrar ramas.
 - La interfaz está en catalán, castellano e inglés, pero lo que añaden git y gitoxide a un error sale en inglés
   ([ADR 0015](adr/0015-errores-como-datos.md)).
+- Las actualizaciones dependen de una clave que solo tiene quien publica: si se pierde, las versiones instaladas no
+  pueden actualizarse solas ([ADR 0018](adr/0018-actualizar-desde-github.md)).
 - Solo se publica el instalador de Windows.

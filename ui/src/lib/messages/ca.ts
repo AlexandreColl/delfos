@@ -58,6 +58,17 @@ export const ca: Messages = {
     system: 'Com el sistema',
     light: 'Clar',
     dark: 'Fosc',
+    updates: 'Actualitzacions',
+    updatesOnStart: 'Cerca en obrir Delfos',
+    updatesNow: 'Cerca ara',
+  },
+  updates: {
+    update: (version) => `Actualitza a la ${version}`,
+    downloading: (percent) => `S'està baixant…${percent === null ? '' : ` ${percent} %`}`,
+    hint: 'Quan acabi la baixada, Delfos es tancarà i es tornarà a obrir',
+    available: (version) => `Hi ha una versió nova de Delfos: la ${version}`,
+    looking: "S'està cercant una versió nova…",
+    latest: (version) => `Tens l'última versió, la ${version}`,
   },
   sidebar: {
     label: 'Branques',
@@ -206,5 +217,8 @@ export const ca: Messages = {
     noRepository: 'No hi ha cap repositori obert',
     task: (detail) => `La tasca no ha acabat: ${detail}`,
     clipboard: (detail) => `No s'ha pogut copiar al porta-retalls: ${detail}`,
+    updateCheck: (detail) => `No s'ha pogut comprovar si hi ha una versió nova. Hi ha connexió a internet? (${detail})`,
+    update: (detail) => `No s'ha pogut baixar o instal·lar la versió nova; continua la que tenies (${detail})`,
+    updateSignature: (detail) => `La signatura de la versió baixada no és vàlida, i no s'ha instal·lat (${detail})`,
   },
 };

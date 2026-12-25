@@ -67,7 +67,7 @@ const FORMATS: Record<Lang, ReturnType<typeof formats>> = { ca: formats('ca'), e
 export const fmt = () => FORMATS[locale.lang];
 
 /** What the UI itself can fail with, besides the errors of the core and the commands. */
-export type UiError = AppError | { code: 'clipboard'; detail: string };
+export type UiError = AppError | { code: 'clipboard' | 'update-check' | 'update' | 'update-signature'; detail: string };
 
 function isUiError(e: unknown): e is UiError {
   return typeof e === 'object' && e !== null && typeof (e as { code?: unknown }).code === 'string';
@@ -114,6 +114,12 @@ export function errorText(e: unknown): string {
       return t.task(e.detail);
     case 'clipboard':
       return t.clipboard(e.detail);
+    case 'update-check':
+      return t.updateCheck(e.detail);
+    case 'update':
+      return t.update(e.detail);
+    case 'update-signature':
+      return t.updateSignature(e.detail);
     default: {
       // Every code has a case above, or this does not compile. At run time, a code from a newer core.
       const unknown: never = e;

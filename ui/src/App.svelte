@@ -1,21 +1,25 @@
 <script lang="ts">
+  import { getVersion } from '@tauri-apps/api/app';
   import { getCurrentWindow } from '@tauri-apps/api/window';
+  import { check } from '@tauri-apps/plugin-updater';
   import { tick } from 'svelte';
   import { closeRepo, initialPath, onOpenPath } from './lib/api';
   import ContextMenu from './lib/ContextMenu.svelte';
   import type { MenuAction } from './lib/contextmenu';
-  import { locale, m, setLang } from './lib/i18n.svelte';
+  import { locale, m, setLang, type UiError } from './lib/i18n.svelte';
   import { addRecent, parseRecent, removeRecent, splitRepoPath } from './lib/recent';
   import RepoView from './lib/RepoView.svelte';
   import { parseTheme, settingsMenu } from './lib/settings';
   import * as storage from './lib/storage';
   import { addTab, closeTab, openIn, openPath, savedTabs, startTabs, tabFrom, type Tab, type Tabs } from './lib/tabs';
+  import { offerLabel, parseOnStart, percentOf, updateError, type Offer } from './lib/updates';
 
   const TABS_KEY = 'delfos.tabs';
   const RECENT_KEY = 'delfos.recentRepos';
   /** Up to v0.4.0 only the last repository was remembered, here. */
   const LAST_PATH_KEY = 'delfos.lastRepo';
   const THEME_KEY = 'delfos.theme';
+  const UPDATES_KEY = 'delfos.updates';
 
   // The tabs (spec 0017). Each one has a RepoView, which holds everything that is only of its repository.
   let tabs = $state.raw<Tabs>({ list: [], chosen: 0 });
@@ -44,6 +48,8 @@
   async function start() {
     const path = await initialPath();
     void go(startTabs(storage.load(TABS_KEY), recent[0] ?? storage.load(LAST_PATH_KEY), path));
+    // The development build never looks: it is not an installed one.
+    if (updatesOnStart && !import.meta.env.DEV) void lookForUpdate(false);
   }
 
   void start();
@@ -96,6 +102,67 @@
     storage.save(RECENT_KEY, JSON.stringify(list));
   }
 
+  // Updates (spec 0019): a button in the strip offers the new version, and nothing is downloaded until it is pressed.
+  const CHECK_TIMEOUT = 10_000;
+  const DOWNLOAD_TIMEOUT = 10 * 60_000;
+  let updatesOnStart = $state(parseOnStart(storage.load(UPDATES_KEY)));
+  let offer = $state.raw<Offer | null>(null);
+  const downloading = $derived(offer?.percent !== undefined);
+
+  /** On start only a new version is told; `asked` from the menu, there is always an answer, in the tab on screen. */
+  async function lookForUpdate(asked: boolean) {
+    const say = (text: string | null, error: UiError | null = null) => {
+      if (!asked) return;
+      views[tabs.chosen]?.showNotice(text);
+      views[tabs.chosen]?.showError(error);
+    };
+    say(m().updates.looking);
+    try {
+      const found = await check({ timeout: CHECK_TIMEOUT });
+      if (!downloading) offer = found && { version: found.version };
+      say(found ? null : m().updates.latest(await getVersion()));
+      await found?.close();
+    } catch (e) {
+      say(null, { code: 'update-check', detail: String(e) });
+    }
+  }
+
+  /** Downloads the new version and installs it, which closes Delfos; the installer opens it again. */
+  async function update() {
+    if (!offer || downloading) return;
+    const { version } = offer;
+    offer = { version, percent: null };
+    views[tabs.chosen]?.showError(null);
+    try {
+      // Looked for again: there may be a newer one, and after a failed installation nothing is left of the last one.
+      const found = await check({ timeout: CHECK_TIMEOUT });
+      if (!found) {
+        offer = null;
+        views[tabs.chosen]?.showNotice(m().updates.latest(await getVersion()));
+        return;
+      }
+      let size: number | undefined;
+      let done = 0;
+      await found.download(
+        (e) => {
+          if (e.event === 'Started') size = e.data.contentLength;
+          else if (e.event === 'Progress') done += e.data.chunkLength;
+          // One that arrives after a failure does not bring the download back.
+          if (downloading) offer = { version, percent: percentOf(done, size) };
+        },
+        { timeout: DOWNLOAD_TIMEOUT },
+      );
+      // Closing now would cut a branch switch short.
+      while (Object.values(views).some((view) => view?.isSwitching())) await new Promise((r) => setTimeout(r, 200));
+      await found.install({ restartAfterInstall: false });
+    } catch (e) {
+      offer = { version };
+      // Hidden by the plugin just before it starts the installer, which may not start.
+      void getCurrentWindow().show();
+      views[tabs.chosen]?.showError(updateError(e));
+    }
+  }
+
   // Settings: the theme and the language (spec 0015). The theme is the system one unless another is chosen. It is set
   // on the window, so the title bar follows it and so does the CSS, through the webview's `prefers-color-scheme`.
   let theme = $state(parseTheme(storage.load(THEME_KEY)));
@@ -128,6 +195,11 @@
       storage.save(THEME_KEY, action.theme);
     } else if (action.kind === 'lang') {
       setLang(action.lang);
+    } else if (action.kind === 'updates-on-start') {
+      updatesOnStart = action.on;
+      storage.save(UPDATES_KEY, action.on ? 'on' : 'off');
+    } else if (action.kind === 'updates-now') {
+      void lookForUpdate(true);
     }
     closeSettings(true);
   }
@@ -185,6 +257,13 @@
     <button class="icon add" aria-label={m().tabs.empty} title={m().tabs.add} onclick={() => go(addTab(tabs))}>
       <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v10M3 8h10" /></svg>
     </button>
+    <!-- Read out when a new version is found, not at every step of its download. -->
+    <span class="unseen" role="status">{offer ? m().updates.available(offer.version) : ''}</span>
+    {#if offer}
+      <button class="update" title={m().updates.hint} aria-disabled={downloading} onclick={update}>
+        {offerLabel(offer)}
+      </button>
+    {/if}
   </div>
 
   <div class="views">
@@ -208,7 +287,7 @@
 
 {#if settings}
   <ContextMenu
-    items={settingsMenu(theme, locale.choice)}
+    items={settingsMenu(theme, locale.choice, updatesOnStart, !import.meta.env.DEV && !downloading)}
     x={settings.x}
     y={settings.y}
     label={m().settings.label}
@@ -307,6 +386,37 @@
     stroke: currentColor;
     stroke-width: 1.6;
     stroke-linecap: round;
+  }
+  .update {
+    flex: none;
+    height: 26px;
+    margin-left: auto;
+    padding: 0 12px;
+    border-radius: 6px;
+    background: color-mix(in srgb, var(--accent) 22%, transparent);
+    color: var(--text-strong);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  .update:hover {
+    background: color-mix(in srgb, var(--accent) 34%, transparent);
+  }
+  .update:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 1px;
+  }
+  .update[aria-disabled='true'] {
+    background: var(--bg-elev);
+    color: var(--text-dim);
+    cursor: default;
+  }
+  .unseen {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
   .views {
     position: relative;
