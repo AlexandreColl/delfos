@@ -1,6 +1,7 @@
 name: Release
 
-# Push a tag vX.Y.Z on main -> NSIS installer + GitHub Release with the notes of CHANGELOG.md.
+# Push a tag vX.Y.Z on main -> NSIS installer + GitHub Release with the notes of CHANGELOG.md, and latest.json, which
+# tells the installed versions that there is a new one.
 on:
   push:
     tags: ['v*.*.*']
@@ -48,10 +49,17 @@ jobs:
       - run: rustup show active-toolchain
       - uses: Swatinem/rust-cache@v2
       - run: pnpm install --frozen-lockfile
-      - run: pnpm tauri build --ci
+      # Signed, or the installed versions do not take it (ADR 0018). Only here: without the key, this build fails.
+      - run: pnpm tauri build --ci --config '{"bundle":{"createUpdaterArtifacts":true}}'
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+      - run: node scripts/latest-json.mjs release-notes.md
 
       - uses: softprops/action-gh-release@v3
         with:
           body_path: release-notes.md
-          files: target/release/bundle/nsis/*.exe
+          files: |
+            target/release/bundle/nsis/*.exe
+            target/release/bundle/nsis/latest.json
           fail_on_unmatched_files: true

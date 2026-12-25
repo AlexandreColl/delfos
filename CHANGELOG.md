@@ -5,6 +5,18 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y
 
 ## [Unreleased]
 
+### Added
+
+- Updates from Delfos itself. When it opens it looks for a newer version on GitHub, and if there is one, a button at the
+  right of the tabs offers it. Pressing it downloads the version, with its progress, while Delfos can still be used;
+  then Delfos closes, installs it and opens again with the same tabs. Nothing is downloaded or installed without
+  pressing the button, and only what is signed with the key of Delfos is installed
+  ([ADR 0018](docs/adr/0018-actualizar-desde-github.md)). `0.6.0` and earlier cannot do it: this version has to be
+  installed by hand.
+- «Actualizaciones» in the settings menu (⚙): «Buscar al abrir Delfos», on until it is turned off, and «Buscar ahora».
+  Looking for a version is the only thing Delfos connects to the internet for, and it sends nothing about the
+  repositories.
+
 ## [0.6.0] - 2026-12-24
 
 ### Added
