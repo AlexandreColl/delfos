@@ -104,7 +104,7 @@ sigue en 🔬, para los repositorios con muchas ramas o muy grandes, queda para 
 | ✅ | [Release `v0.5.0`](https://github.com/AlexandreColl/delfos/releases/tag/v0.5.0) con el instalador NSIS: repositorios recientes, recarga automática y, de otras fases, el tema manual y la interfaz en tres idiomas |
 | ✅ | [Release `v0.6.0`](https://github.com/AlexandreColl/delfos/releases/tag/v0.6.0) con el instalador NSIS: las pestañas y los stashes en el grafo |
 
-## Fase 6 · v1.0.0 — Distribución
+## Fase 6 · v0.7.0 y v1.0.0 — Distribución
 
 | Estado | Tarea |
 |---|---|
@@ -112,6 +112,7 @@ sigue en 🔬, para los repositorios con muchas ramas o muy grandes, queda para 
 | ✅ | Actualizarse desde Delfos, con el plugin `updater` de Tauri y las Releases de GitHub ([spec 0019](docs/specs/0019-actualizaciones.md)) |
 | ⬜ | Builds de Linux (AppImage, deb) y macOS en la release |
 | ✅ | Interfaz en catalán, castellano e inglés, por defecto la de Windows ([spec 0015](docs/specs/0015-idiomas.md)) |
+| 🟡 | Release `v0.7.0` con el instalador NSIS: actualizarse desde Delfos |
 
 ## Extras opcionales
 
