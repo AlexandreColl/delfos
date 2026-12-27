@@ -1,6 +1,6 @@
 # 0019 · Actualizaciones desde Delfos
 
-- **Estado:** Implementada (*Unreleased*)
+- **Estado:** Implementada (v0.7.0)
 - **Fecha:** 2026-12-24
 - **ADR:** [0018](../adr/0018-actualizar-desde-github.md)
 
