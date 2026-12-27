@@ -9,8 +9,11 @@ export function parseTheme(raw: string | null): Theme {
   return raw === 'light' || raw === 'dark' ? raw : 'system';
 }
 
-/** The settings menu: the theme and the language, each a group with the chosen option marked. */
-export function settingsMenu(theme: Theme, lang: LangChoice): MenuItem[] {
+/**
+ * The settings menu: the theme and the language, each a group with the chosen option marked, and the updates (spec
+ * 0019): `onStart`, whether Delfos looks for a new version when it opens; `canLook`, whether it can look now.
+ */
+export function settingsMenu(theme: Theme, lang: LangChoice, onStart: boolean, canLook: boolean): MenuItem[] {
   const t = m().settings;
   const themes: MenuItem[] = (['system', 'light', 'dark'] as const).map((value, i) => ({
     label: t[value],
@@ -24,5 +27,15 @@ export function settingsMenu(theme: Theme, lang: LangChoice): MenuItem[] {
     checked: value === lang,
     group: i === 0 ? t.language : undefined,
   }));
-  return [...themes, ...langs];
+  const updates: MenuItem[] = [
+    {
+      label: t.updatesOnStart,
+      action: { kind: 'updates-on-start', on: !onStart },
+      checked: onStart,
+      toggle: true,
+      group: t.updates,
+    },
+    { label: t.updatesNow, action: { kind: 'updates-now' }, disabled: !canLook },
+  ];
+  return [...themes, ...langs, ...updates];
 }

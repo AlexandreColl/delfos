@@ -70,8 +70,10 @@ git switch main; git pull
 git tag -a v0.2.0 -m "v0.2.0"; git push origin v0.2.0
 ```
 
-El tag dispara `release.yml`: compila el instalador NSIS en Windows y crea la Release con las notas del CHANGELOG y
-el instalador adjunto.
+El tag dispara `release.yml`: compila el instalador NSIS en Windows, lo firma y crea la Release con las notas del
+CHANGELOG, el instalador y `latest.json`, el fichero que leen las versiones instaladas para saber que hay una nueva. En
+cuanto se publica, Delfos empieza a ofrecerla. Sin la [clave de las actualizaciones](#la-clave-de-las-actualizaciones),
+el workflow falla y no publica nada.
 
 Después, `main` vuelve a `develop`. Las reglas de `develop` no dejan hacer push directo, así que va por PR y se
 mergea con merge commit (un squash perdería la relación con `main` y el siguiente PR de release saldría con
@@ -91,6 +93,27 @@ gh repo create delfos --public --source . --remote origin --description "Clean, 
 git push -u origin main develop
 bash scripts/github-setup.sh           # opciones de merge + protección de ramas
 ```
+
+### La clave de las actualizaciones
+
+Cada instalador va firmado con una clave propia, y Delfos solo instala lo que lleva esa firma
+([ADR 0018](adr/0018-actualizar-desde-github.md)). Son dos ficheros: la clave privada, que firma, y la pública, que
+comprueba la firma y va en `src-tauri/tauri.conf.json` (`plugins.updater.pubkey`).
+
+Para crearla, una sola vez. El primer comando pide una contraseña, que es la misma que pide el último:
+
+```powershell
+pnpm tauri signer generate -w "$HOME\.tauri\delfos.key"
+Get-Content -Raw "$HOME\.tauri\delfos.key" | gh secret set TAURI_SIGNING_PRIVATE_KEY
+gh secret set TAURI_SIGNING_PRIVATE_KEY_PASSWORD
+```
+
+- **Guarda una copia** de `delfos.key` y de su contraseña fuera de este ordenador, por ejemplo en un gestor de
+  contraseñas. De los secretos de GitHub no se pueden volver a leer.
+- **Si se pierde**, las versiones instaladas no aceptan ninguna más: hay que crear otra clave, publicar una versión con
+  ella y que cada persona la instale a mano.
+- **Si se filtra**, quien la tenga puede firmar una versión falsa. Hay que hacer lo mismo, cuanto antes.
+- Nunca va en el repositorio. Ni la CI de los PR ni una compilación local la necesitan: solo firma `release.yml`.
 
 ### CI
 

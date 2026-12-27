@@ -1,6 +1,10 @@
 # Claude Code local config (never versioned)
 .claude/
 
+# Secrets (never versioned)
+.env
+.env.*
+
 # Rust
 /target/
 

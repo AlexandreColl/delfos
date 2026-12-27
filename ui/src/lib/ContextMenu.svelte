@@ -30,6 +30,8 @@
   let height = $state(0);
   let innerWidth = $state(window.innerWidth);
   let innerHeight = $state(window.innerHeight);
+  /** Leaves room for the ✓ in every entry, so their names line up. */
+  const marks = $derived(items.some((item) => item.checked !== undefined));
   const place = $derived(placeMenu(x, y, width, height, innerWidth, innerHeight));
 
   /** The entries split where a group starts, each with its index for the keyboard. */
@@ -121,13 +123,13 @@
   {#if item.separator}<div class="separator" role="separator"></div>{/if}
   <button
     bind:this={buttons[i]}
-    role={item.checked === undefined ? 'menuitem' : 'menuitemradio'}
+    role={item.checked === undefined ? 'menuitem' : item.toggle ? 'menuitemcheckbox' : 'menuitemradio'}
     aria-checked={item.checked}
     disabled={item.disabled}
     onclick={() => onselect(item.action)}
     onpointerenter={() => !item.disabled && buttons[i]?.focus()}
   >
-    {#if item.checked !== undefined}<span class="check" aria-hidden="true">{item.checked ? '✓' : ''}</span>{/if}
+    {#if marks}<span class="check" aria-hidden="true">{item.checked ? '✓' : ''}</span>{/if}
     {item.label}
   </button>
 {/snippet}

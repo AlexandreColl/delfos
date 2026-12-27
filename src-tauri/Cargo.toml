@@ -17,9 +17,14 @@ tauri-build = { version = "2", features = [] }
 [dependencies]
 delfos-core.workspace = true
 serde.workspace = true
+# `generate_context!` needs it for the configuration of the plugins.
+serde_json = "1"
 tauri = { version = "2", features = [] }
 tauri-plugin-dialog = "2"
 tauri-plugin-single-instance = "2"
+# The TLS of Windows, which makes the installer 0.5 MB smaller than rustls; without `zip`: the update is the installer
+# itself.
+tauri-plugin-updater = { version = "2", default-features = false, features = ["native-tls", "system-proxy"] }
 
 [lints]
 workspace = true

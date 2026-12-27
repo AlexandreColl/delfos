@@ -118,6 +118,11 @@ la búsqueda; el botón de recargar hace lo mismo. La interfaz está en catalán
 Windows (o el inglés, si es otro) y su tema claro u oscuro, y los dos se cambian en el menú de ajustes (⚙) de la barra.
 Cambiar de rama necesita `git` instalado; para ver el grafo no hace falta.
 
+Al abrirse, Delfos mira en GitHub si hay una versión nueva. Si la hay, sale un botón a la derecha de las pestañas: al
+pulsarlo la descarga, se cierra, se instala y vuelve a abrirse con las mismas pestañas. Es lo único para lo que se
+conecta a internet, no manda nada de los repositorios y se puede quitar en el menú de ajustes, donde también está
+«Buscar ahora» ([ADR 0018](docs/adr/0018-actualizar-desde-github.md)).
+
 ## Menú lateral de ramas
 
 | Sección | Qué muestra | De dónde sale |
@@ -279,7 +284,7 @@ Medido en el equipo de desarrollo (Windows 10), compilación release, con un rep
 | Primera lectura con la caché de disco del sistema fría | ~9 s |
 | Buscar en los 50.000 commits (`-- <repo> <texto>`), con texto ASCII / con acentos | ~12 ms / ~20 ms |
 
-El instalador de Windows (NSIS) ocupa 2,5 MB: usa la WebView del sistema en vez de traer un navegador.
+El instalador de Windows (NSIS) ocupa 4 MB: usa la WebView del sistema en vez de traer un navegador.
 
 El núcleo va al ritmo de `git log`: el coste está en descomprimir los objetos, no en el layout. Después de cargar, el
 scroll solo pinta las filas visibles, así que no depende del tamaño del repositorio.
@@ -306,7 +311,7 @@ scroll solo pinta las filas visibles, así que no depende del tamaño del reposi
 |---|---|---|
 | `ci.yml` | push a `main`/`develop`, PRs | **UI**: ESLint, Prettier, svelte-check, Vitest y build. **Rust** (Windows): rustfmt, clippy `pedantic` con avisos como errores y tests. **Instalador**: `tauri build` en los PR y pushes a `main`, con el instalador como artefacto |
 | `pr-title.yml` | PRs | gitmoji + Conventional Commits en el título (`✨ feat(ui): ...`) |
-| `release.yml` | tag `vX.Y.Z` | comprueba que el tag coincide con las tres versiones del proyecto, compila el instalador y crea la Release con las notas del CHANGELOG |
+| `release.yml` | tag `vX.Y.Z` | comprueba que el tag coincide con las tres versiones del proyecto, compila el instalador, lo firma y crea la Release con las notas del CHANGELOG y `latest.json`, que avisa a las versiones instaladas |
 
 Las dependencias (Cargo, pnpm y las actions) las propone Dependabot una vez al mes contra `develop`.
 

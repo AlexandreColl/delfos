@@ -11,7 +11,9 @@ export type MenuAction =
   | { kind: 'jump'; row: number }
   | { kind: 'copy'; text: string }
   | { kind: 'theme'; theme: Theme }
-  | { kind: 'lang'; lang: LangChoice };
+  | { kind: 'lang'; lang: LangChoice }
+  | { kind: 'updates-on-start'; on: boolean }
+  | { kind: 'updates-now' };
 
 export interface MenuItem {
   label: string;
@@ -19,6 +21,8 @@ export interface MenuItem {
   disabled?: boolean;
   /** An option of a group, such as the chosen theme: marked with ✓ when true. */
   checked?: boolean;
+  /** With `checked`: it is turned on and off by itself, instead of being one of several. */
+  toggle?: boolean;
   /** Draws a line above the entry, to group related entries. */
   separator?: boolean;
   /** Starts a group with this name, shown above it and read out by screen readers (Tema, Idioma). */

@@ -348,6 +348,11 @@ pub fn run() {
     }
     builder
         .plugin(tauri_plugin_dialog::init())
+        // The installer opens Delfos again (`/R`, in tauri.conf.json: the plugin drops `installer_arg` when there is no
+        // `windows` section there) without the path it was launched with: the tabs come back by themselves, and the path
+        // could be relative or of another tab. That is why the UI installs with `restartAfterInstall: false`; `true`
+        // would repeat the arguments.
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .manage(AppState::default())
         .invoke_handler(tauri::generate_handler![
             open_repo,

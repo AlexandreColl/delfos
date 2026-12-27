@@ -39,3 +39,4 @@ cambio.
 | [0015](0015-errores-como-datos.md) | El núcleo devuelve los errores como datos y la UI los escribe | Aceptada | 2026-12-15 |
 | [0016](0016-vigilar-las-referencias.md) | El núcleo vigila las referencias del repositorio y avisa a la UI para que recargue | Aceptada | 2026-12-16 |
 | [0017](0017-varios-repositorios-en-una-ventana.md) | Una sola ventana, con varios repositorios abiertos a la vez en el backend | Aceptada | 2026-12-23 |
+| [0018](0018-actualizar-desde-github.md) | Delfos se actualiza con el updater de Tauri, desde las Releases de GitHub y con una clave propia | Aceptada | 2026-12-24 |

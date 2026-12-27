@@ -102,16 +102,17 @@ sigue en 🔬, para los repositorios con muchas ramas o muy grandes, queda para 
 | 🔬 | Carga incremental: mostrar las primeras filas antes de terminar de leer todo el historial |
 | 🔬 | Leer los commits en paralelo o desde el commit-graph para bajar del medio segundo en repositorios de 100.000+ commits |
 | ✅ | [Release `v0.5.0`](https://github.com/AlexandreColl/delfos/releases/tag/v0.5.0) con el instalador NSIS: repositorios recientes, recarga automática y, de otras fases, el tema manual y la interfaz en tres idiomas |
-| 🟡 | Release `v0.6.0` con el instalador NSIS: las pestañas y los stashes en el grafo |
+| ✅ | [Release `v0.6.0`](https://github.com/AlexandreColl/delfos/releases/tag/v0.6.0) con el instalador NSIS: las pestañas y los stashes en el grafo |
 
-## Fase 6 · v1.0.0 — Distribución
+## Fase 6 · v0.7.0 y v1.0.0 — Distribución
 
 | Estado | Tarea |
 |---|---|
 | ⬜ | Instalador firmado (Authenticode) para evitar el aviso de SmartScreen |
-| ⬜ | Actualizaciones automáticas con el plugin `updater` de Tauri y las Releases de GitHub |
+| ✅ | Actualizarse desde Delfos, con el plugin `updater` de Tauri y las Releases de GitHub ([spec 0019](docs/specs/0019-actualizaciones.md)) |
 | ⬜ | Builds de Linux (AppImage, deb) y macOS en la release |
 | ✅ | Interfaz en catalán, castellano e inglés, por defecto la de Windows ([spec 0015](docs/specs/0015-idiomas.md)) |
+| 🟡 | Release `v0.7.0` con el instalador NSIS: actualizarse desde Delfos |
 
 ## Extras opcionales
 
