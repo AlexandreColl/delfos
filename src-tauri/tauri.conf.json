@@ -24,6 +24,14 @@
       "csp": "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:"
     }
   },
+  "plugins": {
+    "updater": {
+      "endpoints": ["https://github.com/AlexandreColl/delfos/releases/latest/download/latest.json"],
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDcwRTYyQzE3NjVFMzYxOEYKUldTUFllTmxGeXptY0cwYnp6a25jNHJkZFVIeU1uTzdlRGZNc1F5N29ZUGRWL2xUZk45OE5ZRE0K",
+      "requireSignedVersion": true,
+      "windows": { "installerArgs": ["/R"] }
+    }
+  },
   "bundle": {
     "active": true,
     "targets": ["nsis"],

@@ -24,6 +24,7 @@ otra ([spec 0019](../specs/0019-actualizaciones.md)). Las fuerzas en juego:
   `release.yml` al publicar.
 - **Cada instalador va firmado con una clave propia de Delfos.** La pública va dentro de la aplicación, y la privada
   solo está en los secretos de GitHub y en la copia que guarda quien publica. Sin una firma válida, no se instala nada.
+  La firma incluye el número de la versión, para que no se pueda ofrecer una antigua como si fuera nueva.
 - **Solo firma `release.yml`.** La CI de los PR y las compilaciones locales no tienen la clave privada ni la necesitan.
 - **Delfos busca al abrirse, se puede desactivar, y nunca instala sin que se lo pidan.** Solo se conecta a GitHub, y no
   manda nada de los repositorios ni de quien lo usa.
@@ -60,7 +61,8 @@ otra ([spec 0019](../specs/0019-actualizaciones.md)). Las fuerzas en juego:
     tienen acceso a los secretos.
   - La dirección de `latest.json` queda dentro de cada versión instalada: mover el repositorio puede dejarlas sin
     actualizaciones.
-  - Un cliente HTTP y TLS más entre las dependencias, y un instalador algo más grande (por medir).
+  - Un cliente HTTP más entre las dependencias, y un instalador 0,4 MB más grande (de 3,8 a 4,2 MB). Con rustls, el TLS
+    que trae el plugin por defecto, crecía 1 MB: Delfos usa el de Windows.
 
 ## Cuándo revisarla
 

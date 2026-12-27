@@ -317,7 +317,8 @@
     }
   }
 
-  function showNotice(text: string) {
+  /** Says something for a moment, or takes away what it said. */
+  export function showNotice(text: string | null) {
     notice = text;
     clearTimeout(noticeTimer);
     noticeTimer = setTimeout(() => (notice = null), 4000);
@@ -487,6 +488,18 @@
 
   export function hasFailed(): boolean {
     return failed;
+  }
+
+  export function isSwitching(): boolean {
+    return busy !== null;
+  }
+
+  let told: UiError | null = null;
+
+  /** Shows an error that is of the window, not of this repository; `null` takes the last one away, if it is still there. */
+  export function showError(e: UiError | null) {
+    if (e !== null || error === told) error = e;
+    told = e;
   }
 </script>
 

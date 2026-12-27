@@ -58,6 +58,17 @@ export const en: Messages = {
     system: 'Same as the system',
     light: 'Light',
     dark: 'Dark',
+    updates: 'Updates',
+    updatesOnStart: 'Check when Delfos opens',
+    updatesNow: 'Check now',
+  },
+  updates: {
+    update: (version) => `Update to ${version}`,
+    downloading: (percent) => `Downloading…${percent === null ? '' : ` ${percent}%`}`,
+    hint: 'When the download ends, Delfos will close and open again',
+    available: (version) => `There is a new version of Delfos: ${version}`,
+    looking: 'Checking for a new version…',
+    latest: (version) => `You have the latest version, ${version}`,
   },
   sidebar: {
     label: 'Branches',
@@ -205,5 +216,9 @@ export const en: Messages = {
     noRepository: 'No repository is open',
     task: (detail) => `The task did not finish: ${detail}`,
     clipboard: (detail) => `Could not copy to the clipboard: ${detail}`,
+    updateCheck: (detail) => `Could not check for a new version. Is there an internet connection? (${detail})`,
+    update: (detail) => `Could not download or install the new version; you still have the one you had (${detail})`,
+    updateSignature: (detail) =>
+      `The signature of the downloaded version is not valid, so it was not installed (${detail})`,
   },
 };

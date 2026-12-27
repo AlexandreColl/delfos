@@ -57,6 +57,17 @@ export const es = {
     system: 'Como el sistema',
     light: 'Claro',
     dark: 'Oscuro',
+    updates: 'Actualizaciones',
+    updatesOnStart: 'Buscar al abrir Delfos',
+    updatesNow: 'Buscar ahora',
+  },
+  updates: {
+    update: (version: string) => `Actualizar a la ${version}`,
+    downloading: (percent: number | null) => `Descargando…${percent === null ? '' : ` ${percent} %`}`,
+    hint: 'Al terminar la descarga, Delfos se cerrará y se volverá a abrir',
+    available: (version: string) => `Hay una versión nueva de Delfos: la ${version}`,
+    looking: 'Buscando una versión nueva…',
+    latest: (version: string) => `Tienes la última versión, la ${version}`,
   },
   sidebar: {
     label: 'Ramas',
@@ -208,6 +219,12 @@ export const es = {
     noRepository: 'No hay ningún repositorio abierto',
     task: (detail: string) => `La tarea no terminó: ${detail}`,
     clipboard: (detail: string) => `No se ha podido copiar al portapapeles: ${detail}`,
+    updateCheck: (detail: string) =>
+      `No se ha podido comprobar si hay una versión nueva. ¿Hay conexión a internet? (${detail})`,
+    update: (detail: string) =>
+      `No se ha podido descargar o instalar la versión nueva; sigue la que tenías (${detail})`,
+    updateSignature: (detail: string) =>
+      `La firma de la versión descargada no es válida, así que no se ha instalado (${detail})`,
   },
 };
 

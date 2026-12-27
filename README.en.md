@@ -117,6 +117,11 @@ diff and the search; the reload button does the same. The interface is in Catala
 Windows language (or English, for any other) and its light or dark theme, and the settings menu (⚙) in the toolbar
 changes both. Switching branches needs `git` installed; viewing the graph does not.
 
+When it opens, Delfos checks GitHub for a new version. If there is one, a button shows up at the right of the tabs:
+pressing it downloads the version, closes Delfos, installs it and opens it again with the same tabs. It is the only
+thing Delfos connects to the internet for, it sends nothing about the repositories, and it can be turned off in the
+settings menu, which also has «Check now» ([ADR 0018](docs/adr/0018-actualizar-desde-github.md)).
+
 ## Branch sidebar
 
 | Section | What it shows | Where it comes from |
@@ -277,7 +282,7 @@ Measured on the development machine (Windows 10), release build, with a syntheti
 | First read with a cold OS disk cache | ~9 s |
 | Searching the 50,000 commits (`-- <repo> <text>`), ASCII text / with accents | ~12 ms / ~20 ms |
 
-The Windows installer (NSIS) is 2.5 MB: it uses the system WebView instead of shipping a browser.
+The Windows installer (NSIS) is 4 MB: it uses the system WebView instead of shipping a browser.
 
 The core keeps pace with `git log`: the cost is in decompressing objects, not in the layout. After loading, scrolling
 only paints the visible rows, so it does not depend on the size of the repository.
@@ -304,7 +309,7 @@ only paints the visible rows, so it does not depend on the size of the repositor
 |---|---|---|
 | `ci.yml` | push to `main`/`develop`, PRs | **UI**: ESLint, Prettier, svelte-check, Vitest and build. **Rust** (Windows): rustfmt, clippy `pedantic` with warnings as errors, and tests. **Installer**: `tauri build` on PRs and pushes to `main`, with the installer as an artifact |
 | `pr-title.yml` | PRs | gitmoji + Conventional Commits in the title (`✨ feat(ui): ...`) |
-| `release.yml` | tag `vX.Y.Z` | checks the tag matches the project's three versions, builds the installer and creates the Release with the CHANGELOG notes |
+| `release.yml` | tag `vX.Y.Z` | checks the tag matches the project's three versions, builds the installer, signs it and creates the Release with the CHANGELOG notes and `latest.json`, which tells the installed versions |
 
 Dependabot proposes dependency updates (Cargo, pnpm and actions) once a month against `develop`.
 
