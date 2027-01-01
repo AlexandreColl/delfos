@@ -137,6 +137,6 @@ sigue en 🔬, para los repositorios con muchas ramas o muy grandes, queda para 
   mitigaría la carga incremental (Fase 5).
 - **Grafos muy anchos**: el grafo se ajusta solo hasta 480 px (28 carriles) y corta los de la derecha. Se puede
   ensanchar a mano hasta verlos todos, a costa del mensaje, hasta que haya compactación de carriles (Fase 5).
-- **TypeScript 7** (el compilador nativo en Go) ya es estable, pero svelte-check 4.7 y typescript-eslint 8.74 solo
-  aceptan hasta la 6.0.x porque cargan la API del compilador, que cambia. Se queda en 6.0.3 y Dependabot ignora sus
-  versiones mayores y menores hasta que las dos herramientas la soporten.
+- **TypeScript 7** (el compilador nativo en Go) ya es estable y svelte-check la acepta, pero typescript-eslint 8.79 solo
+  llega a la 6.0.x porque carga la API del compilador, que cambia. Se queda en 6.0.3 y Dependabot ignora sus versiones
+  mayores y menores hasta que typescript-eslint la soporte.
