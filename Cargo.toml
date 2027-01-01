@@ -7,7 +7,7 @@ version = "0.7.1"
 edition = "2024"
 license = "MIT"
 repository = "https://github.com/AlexandreColl/delfos"
-rust-version = "1.100"
+rust-version = "1.101"
 
 [workspace.dependencies]
 delfos-core = { path = "crates/delfos-core" }
