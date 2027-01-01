@@ -22,9 +22,9 @@
 </script>
 
 {#if badges.length > 0}
-  <div class="badges" class:all style:--c={laneColor(color)} title={tooltip}>
+  <div class={['badges', { all }]} style:--c={laneColor(color)} title={tooltip}>
     {#each shown as b (b.name)}
-      <span class="badge" class:current={b.current} class:tag={b.tag}>
+      <span class={['badge', { current: b.current, tag: b.tag }]}>
         {#if b.current}
           <svg viewBox="0 0 16 16" aria-label={m().badges.current}><path d="M3 8.5l3 3 7-7" /></svg>
         {/if}

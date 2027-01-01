@@ -112,7 +112,8 @@ sigue en 🔬, para los repositorios con muchas ramas o muy grandes, queda para 
 | ✅ | Actualizarse desde Delfos, con el plugin `updater` de Tauri y las Releases de GitHub ([spec 0019](docs/specs/0019-actualizaciones.md)) |
 | ⬜ | Builds de Linux (AppImage, deb) y macOS en la release |
 | ✅ | Interfaz en catalán, castellano e inglés, por defecto la de Windows ([spec 0015](docs/specs/0015-idiomas.md)) |
-| 🟡 | Release `v0.7.0` con el instalador NSIS: actualizarse desde Delfos |
+| ✅ | [Release `v0.7.0`](https://github.com/AlexandreColl/delfos/releases/tag/v0.7.0) con el instalador NSIS: actualizarse desde Delfos |
+| 🟡 | Release `v0.7.1` con el instalador NSIS: dependencias al día |
 
 ## Extras opcionales
 
@@ -137,6 +138,6 @@ sigue en 🔬, para los repositorios con muchas ramas o muy grandes, queda para 
   mitigaría la carga incremental (Fase 5).
 - **Grafos muy anchos**: el grafo se ajusta solo hasta 480 px (28 carriles) y corta los de la derecha. Se puede
   ensanchar a mano hasta verlos todos, a costa del mensaje, hasta que haya compactación de carriles (Fase 5).
-- **TypeScript 7** (el compilador nativo en Go) ya es estable, pero svelte-check 4.7 y typescript-eslint 8.74 solo
-  aceptan hasta la 6.0.x porque cargan la API del compilador, que cambia. Se queda en 6.0.3 y Dependabot ignora sus
-  versiones mayores y menores hasta que las dos herramientas la soporten.
+- **TypeScript 7** (el compilador nativo en Go) ya es estable y svelte-check la acepta, pero typescript-eslint 8.79 solo
+  llega a la 6.0.x porque carga la API del compilador, que cambia. Se queda en 6.0.3 y Dependabot ignora sus versiones
+  mayores y menores hasta que typescript-eslint la soporte.

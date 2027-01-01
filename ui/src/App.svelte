@@ -220,12 +220,11 @@
       onwheel={(e) => strip && (strip.scrollLeft += e.deltaY || e.deltaX)}
     >
       {#each tabs.list as tab (tab.id)}
-        {@const chosen = tab.id === tabs.chosen}
-        {@const name = nameOf(tab)}
+        {const chosen = $derived(tab.id === tabs.chosen)}
+        {const name = $derived(nameOf(tab))}
         <!-- The middle button closes; pressing it would start the automatic scroll of the strip. -->
         <div
-          class="tab"
-          class:chosen
+          class={['tab', { chosen }]}
           role="presentation"
           onmousedown={(e) => e.button === 1 && e.preventDefault()}
           onauxclick={(e) => e.button === 1 && close(tab)}
@@ -268,7 +267,7 @@
 
   <div class="views">
     {#each tabs.list as tab (tab.id)}
-      {@const chosen = tab.id === tabs.chosen}
+      {const chosen = $derived(tab.id === tabs.chosen)}
       <RepoView
         bind:this={views[tab.id]}
         {tab}
