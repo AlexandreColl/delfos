@@ -5,6 +5,8 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y
 
 ## [Unreleased]
 
+## [0.7.1] - 2027-01-01
+
 ### Changed
 
 - The dependencies are updated to their latest versions, among them Svelte 5.64 and the libraries Tauri uses for the

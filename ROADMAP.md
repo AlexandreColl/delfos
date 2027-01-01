@@ -113,6 +113,7 @@ sigue en 🔬, para los repositorios con muchas ramas o muy grandes, queda para 
 | ⬜ | Builds de Linux (AppImage, deb) y macOS en la release |
 | ✅ | Interfaz en catalán, castellano e inglés, por defecto la de Windows ([spec 0015](docs/specs/0015-idiomas.md)) |
 | ✅ | [Release `v0.7.0`](https://github.com/AlexandreColl/delfos/releases/tag/v0.7.0) con el instalador NSIS: actualizarse desde Delfos |
+| 🟡 | Release `v0.7.1` con el instalador NSIS: dependencias al día |
 
 ## Extras opcionales
 
