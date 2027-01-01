@@ -1,7 +1,7 @@
 # Delfos
 
 [![CI](https://github.com/AlexandreColl/delfos/actions/workflows/ci.yml/badge.svg?branch=develop)](https://github.com/AlexandreColl/delfos/actions/workflows/ci.yml)
-![Rust](https://img.shields.io/badge/rust-1.100-CE422B)
+![Rust](https://img.shields.io/badge/rust-1.101-CE422B)
 ![Tauri](https://img.shields.io/badge/tauri-2-24C8DB)
 ![Svelte](https://img.shields.io/badge/svelte-5-FF3E00)
 ![License](https://img.shields.io/badge/license-MIT-blue)
