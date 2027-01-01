@@ -749,7 +749,7 @@ dependencies = [
 
 [[package]]
 name = "delfos"
-version = "0.7.0"
+version = "0.7.1"
 dependencies = [
  "delfos-core",
  "serde",
@@ -763,7 +763,7 @@ dependencies = [
 
 [[package]]
 name = "delfos-core"
-version = "0.7.0"
+version = "0.7.1"
 dependencies = [
  "gix",
  "serde",
