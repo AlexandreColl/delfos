@@ -176,9 +176,7 @@
   <!-- A focusable separator is an interactive widget in WAI-ARIA (the window splitter pattern), as the sidebar's edge. -->
   <!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions -->
   <div
-    class="edge"
-    class:start={SIDE[column] < 0}
-    class:dragging={drag?.column === column}
+    class={['edge', { start: SIDE[column] < 0, dragging: drag?.column === column }]}
     role="separator"
     aria-orientation="vertical"
     aria-label={m().graph.columnWidth(label)}
@@ -196,7 +194,7 @@
   ></div>
 {/snippet}
 
-<section class="graph-view" class:resizing={drag !== null} style:--columns={columns}>
+<section class={['graph-view', { resizing: drag !== null }]} style:--columns={columns}>
   <div
     class="scroller"
     bind:this={scroller}
@@ -219,9 +217,7 @@
       {#each visible as { index, row } (index)}
         <!-- svelte-ignore a11y_click_events_have_key_events -->
         <div
-          class="row"
-          class:selected={selected === index}
-          class:head-row={row?.isHead}
+          class={['row', { selected: selected === index, 'head-row': row?.isHead }]}
           style:top="{index * ROW_H}px"
           role="row"
           tabindex="-1"
@@ -230,13 +226,12 @@
           onclick={() => select(index)}
         >
           {#if row}
-            {@const sha = Math.min(shaMark(row.id, find), row.shortId.length)}
+            {const sha = $derived(Math.min(shaMark(row.id, find), row.shortId.length))}
             <span class="cell refs-cell"><RefBadges refs={row.refs} color={row.color} /></span>
             <span class="cell"></span>
-            {@const stash = row.stash === null ? null : stashName(row.stash)}
+            {const stash = $derived(row.stash === null ? null : stashName(row.stash))}
             <span
-              class="cell summary"
-              class:faded={row.isMerge || stash}
+              class={['cell summary', { faded: row.isMerge || stash }]}
               title={stash ? `${stash}\n${row.summary}` : row.summary}
             >
               {#if stash}<span class="unseen">{stash}</span>{/if}

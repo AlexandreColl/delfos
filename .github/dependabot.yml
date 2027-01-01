@@ -28,7 +28,7 @@ updates:
       ui:
         update-types: [minor, patch]
     ignore:
-      # TypeScript waits for its tooling: svelte-check 4.7 and typescript-eslint 8.74 accept up to 6.0.x (the TS 7
-      # native compiler changes the API they load). Remove this when both support a newer TypeScript.
+      # TypeScript waits for typescript-eslint: 8.79 accepts up to 6.0.x (the TS 7 native compiler changes the API it
+      # loads). svelte-check already accepts 7.1. Remove this when typescript-eslint supports a newer TypeScript.
       - dependency-name: typescript
         update-types: ['version-update:semver-major', 'version-update:semver-minor']

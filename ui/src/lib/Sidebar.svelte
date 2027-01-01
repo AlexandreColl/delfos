@@ -176,7 +176,7 @@
   extra: { text: string; title: string } | null = null,
 )}
   <button class="section" onclick={() => toggle(key)} aria-expanded={isOpen(key)}>
-    <span class="chevron" class:open={isOpen(key)}>{@render icon('chevron')}</span>
+    <span class={['chevron', { open: isOpen(key) }]}>{@render icon('chevron')}</span>
     {@render icon(iconName)}
     <span>{label}</span>
     {#if extra}<span class="flow" title={extra.title}>{extra.text}</span>{/if}
@@ -186,11 +186,10 @@
 
 {#snippet localRow(b: LocalBranch, indent: boolean, label: string)}
   <button
-    class="item"
-    class:indent
-    class:current={b.current}
-    class:busy={busy === b.name}
-    class:menu-open={menu?.key === `local:${b.name}`}
+    class={[
+      'item',
+      { indent, current: b.current, busy: busy === b.name, 'menu-open': menu?.key === `local:${b.name}` },
+    ]}
     style:--c={b.place ? laneColor(b.place.color) : 'transparent'}
     title={localTitle(b)}
     onclick={() => jump(b.place)}
@@ -214,11 +213,10 @@
 
 {#snippet remoteRow(b: RemoteBranch, flat: boolean)}
   <button
-    class="item"
-    class:indent={!flat}
-    class:has-local={b.hasLocal}
-    class:busy={busy === b.name}
-    class:menu-open={menu?.key === `remote:${b.name}`}
+    class={[
+      'item',
+      { indent: !flat, 'has-local': b.hasLocal, busy: busy === b.name, 'menu-open': menu?.key === `remote:${b.name}` },
+    ]}
     style:--c={b.place ? laneColor(b.place.color) : 'transparent'}
     title={`${b.name}\n${b.hasLocal ? m().sidebar.switchToLocalHint(b.short) : m().sidebar.createLocalHint(b.short)}`}
     onclick={() => jump(b.place)}
@@ -259,9 +257,9 @@
         {#if item.type === 'branch'}
           {@render localRow(item.branch, false, item.branch.name)}
         {:else}
-          {@const key = `local/${item.name}`}
+          {const key = $derived(`local/${item.name}`)}
           <button class="item folder" onclick={() => toggle(key)} aria-expanded={isOpen(key)}>
-            <span class="chevron" class:open={isOpen(key)}>{@render icon('chevron')}</span>
+            <span class={['chevron', { open: isOpen(key) }]}>{@render icon('chevron')}</span>
             <span class="name">{item.name}</span>
             <span class="meta">{item.branches.length}</span>
           </button>
@@ -283,9 +281,9 @@
         {/each}
       {:else}
         {#each view.remotes as group (group.name)}
-          {@const key = `remote/${group.name}`}
+          {const key = $derived(`remote/${group.name}`)}
           <button class="item folder" onclick={() => toggle(key)} aria-expanded={isOpen(key)}>
-            <span class="chevron" class:open={isOpen(key)}>{@render icon('chevron')}</span>
+            <span class={['chevron', { open: isOpen(key) }]}>{@render icon('chevron')}</span>
             <span class="name">{group.name}</span>
             <span class="meta">{group.branches.length}</span>
           </button>
@@ -304,9 +302,7 @@
       {#if isOpen('worktrees')}
         {#each view.worktrees as w (w.path)}
           <button
-            class="item"
-            class:current={w.current}
-            class:menu-open={menu?.key === `worktree:${w.path}`}
+            class={['item', { current: w.current, 'menu-open': menu?.key === `worktree:${w.path}` }]}
             style:--c={w.place ? laneColor(w.place.color) : 'transparent'}
             title={`${w.path}\n${w.current ? m().sidebar.worktreeOpen : m().sidebar.worktreeHint}`}
             onclick={() => jump(w.place)}
@@ -326,10 +322,7 @@
     {#if isOpen('tags')}
       {#each view.tags as t (t.name)}
         <button
-          class="item"
-          class:current={t.current}
-          class:busy={busy === t.name}
-          class:menu-open={menu?.key === `tag:${t.name}`}
+          class={['item', { current: t.current, busy: busy === t.name, 'menu-open': menu?.key === `tag:${t.name}` }]}
           style:--c={t.place ? laneColor(t.place.color) : 'transparent'}
           title={tagTitle(t)}
           onclick={() => jump(t.place)}

@@ -146,7 +146,7 @@
     </div>
     {#if d?.body}
       <div class="message">
-        <p class="body" class:folded={!expanded} bind:this={bodyEl}>{reflow(d.body)}</p>
+        <p class={['body', { folded: !expanded }]} bind:this={bodyEl}>{reflow(d.body)}</p>
         {#if overflows}
           <button class="more" aria-expanded={expanded} onclick={() => (expanded = !expanded)}>
             {expanded ? m().commit.showLess : m().commit.showMore}
@@ -208,11 +208,10 @@
           <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
           <ul class="files" onkeydown={onFilesKey}>
             {#each d.changes.files as f (`${f.kind}:${f.path}`)}
-              {@const { name, dir } = splitPath(f.path)}
+              {const { name, dir } = $derived(splitPath(f.path))}
               <li>
                 <button
-                  class="file"
-                  class:open={f.path === openPath}
+                  class={['file', { open: f.path === openPath }]}
                   data-path={f.path}
                   title={changeTitle(f)}
                   onclick={() => onopen(f)}

@@ -506,7 +506,7 @@
 <!-- A change can be missed where the date of a file is kept with little precision (spec 0016). -->
 <svelte:window bind:innerWidth onkeydown={onWindowKey} onfocus={changed} />
 
-<div class="view" class:behind={!chosen} role="tabpanel" id="view-{tab.id}" aria-labelledby="tab-{tab.id}">
+<div class={['view', { behind: !chosen }]} role="tabpanel" id="view-{tab.id}" aria-labelledby="tab-{tab.id}">
   <header class="toolbar">
     <div class="brand">
       <svg viewBox="0 0 512 512" aria-hidden="true">
@@ -552,7 +552,7 @@
     {/if}
 
     {#if repo}
-      <div class="search" class:none={found?.result.total === 0} role="search">
+      <div class={['search', { none: found?.result.total === 0 }]} role="search">
         <svg class="lens" viewBox="0 0 16 16" aria-hidden="true">
           <circle cx="7" cy="7" r="4.25" />
           <path d="m10.25 10.25 3.25 3.25" />
@@ -653,9 +653,9 @@
   {/if}
 
   {#if repo && store}
-    <div class="body" class:resizing={drag !== null}>
+    <div class={['body', { resizing: drag !== null }]}>
       {#if branches}
-        <div class="side" class:hidden={sidebarHidden} style:width="{width}px">
+        <div class={['side', { hidden: sidebarHidden }]} style:width="{width}px">
           <Sidebar {branches} {busy} onjump={(row) => graph?.jumpTo(row)} {onswitch} {onopenworktree} {oncopy} />
         </div>
         {#if !sidebarHidden || drag}
@@ -728,7 +728,7 @@
         <h2 id="recent-{tab.id}">{m().app.recent}</h2>
         <ul class="recent" aria-labelledby="recent-{tab.id}">
           {#each recent as path (path)}
-            {@const { name, folder } = splitRepoPath(path)}
+            {const { name, folder } = $derived(splitRepoPath(path))}
             <li>
               <button class="ghost" title={path} onclick={() => pickRecent(path)}>
                 <span class="recent-name">{name}</span><span class="dim">{folder}</span>
